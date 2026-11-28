@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.management.testsupport.IntegrationTestBase;
-import io.swagger.v3.core.util.Yaml;
+import io.swagger.v3.core.util.Yaml31;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,7 +24,7 @@ import org.springframework.context.ConfigurableApplicationContext;
  * to it. The file is never edited by hand: {@link #REGENERATE} writes it.
  *
  * <p>The parsed content is compared, not the text, so the order of keys never fails it. Read and
- * written with the generator's own YAML mapper, Jackson 2, which is why Jackson 2 appears here.
+ * written with the mapper the generator writes an OpenAPI 3.1 description with, which is Jackson 2.
  */
 class ApiContractIT {
 
@@ -53,14 +53,17 @@ class ApiContractIT {
   void contract_isTheDescriptionTheCodeGenerates() throws Exception {
     JsonNode generated = generated();
     if (Boolean.getBoolean(WRITE)) {
+      assertThat(System.getenv("CI"))
+          .withFailMessage("CI checks the contract and never writes it")
+          .isNull();
       Files.createDirectories(Path.of(CONTRACT).getParent());
-      Files.writeString(Path.of(CONTRACT), Yaml.pretty().writeValueAsString(generated));
+      Files.writeString(Path.of(CONTRACT), Yaml31.pretty().writeValueAsString(generated));
     }
 
     assertThat(Files.exists(Path.of(CONTRACT)))
         .withFailMessage("%s is missing. Write it with: %s", CONTRACT, REGENERATE)
         .isTrue();
-    assertThat(Yaml.mapper().readTree(Files.readString(Path.of(CONTRACT))))
+    assertThat(Yaml31.mapper().readTree(Files.readString(Path.of(CONTRACT))))
         .withFailMessage(
             "%s is not the description the code generates. Regenerate it with %s, and commit it.",
             CONTRACT, REGENERATE)
@@ -69,13 +72,12 @@ class ApiContractIT {
 
   /**
    * The description as served, without its {@code servers}: the generator names the address it was
-   * asked at, a random port here. With none, a client resolves the paths against the address it
-   * read the description from.
+   * asked at, a random port here. With none, a client sets the address of the deployment it calls.
    */
   private static JsonNode generated() throws Exception {
     HttpResponse<String> response = send(request(dev, "/v3/api-docs.yaml").GET());
     assertThat(response.statusCode()).isEqualTo(200);
-    ObjectNode description = (ObjectNode) Yaml.mapper().readTree(response.body());
+    ObjectNode description = (ObjectNode) Yaml31.mapper().readTree(response.body());
     description.remove("servers");
     return description;
   }
