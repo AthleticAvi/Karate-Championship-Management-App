@@ -624,8 +624,15 @@ class SuggestionTest {
       return Map.of(Side.AKA, aka, Side.AO, ao);
     }
 
+    /** KIKEN disqualifies from the category (Articles 6.4, 12.2.11), before the start too. */
     @ParameterizedTest
-    @CsvSource({"HANSOKU, true", "SHIKKAKU, true", "SHIKKAKU, false"})
+    @CsvSource({
+      "HANSOKU, true",
+      "SHIKKAKU, true",
+      "SHIKKAKU, false",
+      "KIKEN, true",
+      "KIKEN, false"
+    })
     void winByDisqualification_withNoPenalty_disqualifiesTheLoserOnly(
         ResultReason reason, boolean started) {
       if (started) {
@@ -653,9 +660,9 @@ class SuggestionTest {
       assertThat(disqualified()).isEqualTo(disqualified(true, true));
     }
 
-    /** KIKEN is a withdrawal, and a result with no winner names no loser. */
+    /** A result with no winner names no loser, and a WIN on the score disqualifies no one. */
     @ParameterizedTest
-    @CsvSource({"WIN, AO, KIKEN", "NO_RESULT, , HANSOKU"})
+    @CsvSource({"NO_RESULT, , HANSOKU", "WIN, AO, POINTS"})
     void resultDisqualifyingNoOne_withNoPenalty_disqualifiesNeither(
         Outcome outcome, @Nullable Side winner, ResultReason reason) {
       result(outcome, winner, reason);

@@ -39,6 +39,10 @@ public record GameState(
     List<GameWarning> warnings,
     int lastOrder) {
 
+  /** A WIN by one of these disqualifies the side that lost it. */
+  private static final Set<ResultReason> DISQUALIFYING_WINS =
+      Set.of(ResultReason.HANSOKU, ResultReason.SHIKKAKU, ResultReason.KIKEN);
+
   public GameState {
     medicalClocks = Map.copyOf(medicalClocks);
     sides = Map.copyOf(sides);
@@ -58,9 +62,10 @@ public record GameState(
 
   /**
    * Whether the side is out of the game: a HANSOKU or SHIKKAKU stands against it, or the result
-   * that stands disqualifies it. That is a WIN by HANSOKU or SHIKKAKU it lost, or a result that
-   * disqualifies both sides. A KIKEN is a withdrawal, not a disqualification. The result rules read
-   * the penalties alone: see {@link SideState#isDisqualified()}.
+   * that stands disqualifies it. That is a WIN by HANSOKU, SHIKKAKU or KIKEN it lost, or a result
+   * that disqualifies both sides. KIKEN disqualifies the athlete from the category (WKF Kumite
+   * Competition Rules 2026.01, Articles 6.4, 12.2.11). The result rules read the penalties alone:
+   * see {@link SideState#isDisqualified()}.
    */
   public boolean isDisqualified(Side side) {
     return side(side).isDisqualified()
@@ -90,7 +95,6 @@ public record GameState(
     if (result.bothDisqualified() || result.reason() == ResultReason.DOUBLE_DISQUALIFICATION) {
       return true;
     }
-    return result.winner() == side.opponent()
-        && (result.reason() == ResultReason.HANSOKU || result.reason() == ResultReason.SHIKKAKU);
+    return result.winner() == side.opponent() && DISQUALIFYING_WINS.contains(result.reason());
   }
 }
