@@ -95,7 +95,8 @@ package one. No cycle is accepted. A feature is any top-level package split into
 one falls under the feature rule without editing the test.
 
 Exception types sit in the `domain` package of the feature that throws them, and
-`GlobalExceptionHandler`, the gateway, in `web`. The bases an athlete's and a referee's extend sit in
+`GlobalExceptionHandler`, the gateway, in `web`. The one exception is `GameChangedException`, in
+`kumitegame.service`, because it holds the `GameRead` the service composes there. The bases an athlete's and a referee's extend sit in
 the shared `domain` package.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each

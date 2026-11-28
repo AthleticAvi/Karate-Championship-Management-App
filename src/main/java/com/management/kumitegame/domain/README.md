@@ -46,10 +46,12 @@ a game, by recording a result, and only an Admin annuls one.
   - The rules: `EntryKind`, the status matrix, and one class per warning, `ClockTolerance`,
     `LateScore`, `PenaltyLadder`, `SenshuWarnings` and `FormatCombination`, each reading the
     settings snapshot.
-  - `GameRead`, the game with the athletes and referees it names and the stored version it was read
-    at, and `Recording`, what a mutation answers. `KumiteGame` never sees the version.
-- The exception types each feature throws. `GlobalExceptionHandler` maps them: see `[errors]` in
-  `src/main/java/com/management/web/README.md`.
+- The exception types each feature throws, except `GameChangedException`, which holds a
+  `GameRead` and so sits with it in `kumitegame.service`. `GlobalExceptionHandler` maps them: see
+  `[errors]` in `src/main/java/com/management/web/README.md`.
+
+The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`, sit in
+`kumitegame.service`: see `[owns]` in `src/main/java/com/management/kumitegame/service/README.md`.
 
 ## [may-call] May call
 

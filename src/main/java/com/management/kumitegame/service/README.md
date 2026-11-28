@@ -25,6 +25,10 @@ covers the `service` package of each feature.
   and of each athlete and referee it shows, each from the same read as what it describes: the
   gateway builds the game's tag from them. The fold waits until the gateway asks for the read, and
   reads nothing again, so a 304 costs only those reads. See `[conditional-reads]` in the web README.
+- The reads `KumiteGameService` composes, in `kumitegame.service`, because no domain logic uses
+  them: `GameRead`, the game with the athletes and referees it names and the stored version it was
+  read at; `Recording`, what a mutation answers; `VersionedGameRead`. `GameChangedException` sits
+  with them, because it holds a `GameRead`. `KumiteGame` never sees the version.
 - `KumiteGameWriter`, in `kumitegame.service`: reads a game, applies an action, saves it against the
   version it read. Appends retry; absolute actions do not, and are made against the version the
   caller read. See `[writes]`.
