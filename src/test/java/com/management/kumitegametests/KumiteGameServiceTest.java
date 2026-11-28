@@ -281,6 +281,15 @@ class KumiteGameServiceTest {
     assertThat(recording.raisedWarnings()).isEmpty();
   }
 
+  /** The read that checks the athletes and referees exist is the one the answer names them from. */
+  @Test
+  void create_readsTheAthletesAndRefereesOnce() {
+    service.create(TestGames.newGame(GameFormat.ELIMINATION, false, false), "scorekeeper");
+
+    verify(athletes).findAll(anyCollection());
+    verify(referees).findAll(anyCollection());
+  }
+
   /**
    * Each version comes from the record it describes: the game's from its document, each athlete's
    * and referee's from the same lookup as its name. One that no longer exists is absent.
