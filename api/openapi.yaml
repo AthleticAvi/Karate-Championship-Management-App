@@ -3208,6 +3208,7 @@ components:
           - "null"
           format: double
           exclusiveMinimum: 0
+          maximum: 250
       required:
       - name
     AthleteResponse:

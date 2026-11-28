@@ -732,6 +732,7 @@ class ApiDescriptionIT {
             "maxLength",
             "minimum",
             "exclusiveMinimum",
+            "maximum",
             "pattern",
             "minItems",
             "minProperties",

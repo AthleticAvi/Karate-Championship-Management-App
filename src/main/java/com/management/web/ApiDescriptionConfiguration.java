@@ -1,5 +1,6 @@
 package com.management.web;
 
+import com.management.config.AthleteProperties;
 import com.management.filters.RequestCorrelationFilter;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.oas.models.Components;
@@ -58,8 +59,8 @@ class ApiDescriptionConfiguration {
 
   /** The generator takes a converter bean as one of its own. */
   @Bean
-  ModelConverter recordSchemaConverter() {
-    return new RecordSchemaConverter();
+  ModelConverter recordSchemaConverter(AthleteProperties athletes) {
+    return new RecordSchemaConverter(athletes.weightLimitKg());
   }
 
   private static void complete(OpenAPI description) {

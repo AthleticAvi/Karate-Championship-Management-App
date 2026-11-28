@@ -203,9 +203,11 @@ with a wrong value and a broken constraint names only the wrong value. Query par
 unchanged: one a list does not take is ignored, as `sort` is.
 
 **Not refused by any setting:** Jackson reads the text `"Infinity"`, `"NaN"` and `"-Infinity"` as a
-`double`, and `1e400` as infinity, before any coercion check. `@Positive` refuses NaN and minus
-infinity, but an athlete's `weightKg` takes infinity, and is then written back as the text
-`"Infinity"`.
+`double`, and `1e400` as infinity, before any coercion check. A constraint refuses each instead:
+`@Positive` refuses NaN and minus infinity, and an athlete's `weightKg` is at most
+`athletes.weight-limit-kg`, through `@WithinWeightLimit`, so infinity is refused too. Taken, it
+would be written back as the text `"Infinity"`, which the response schema does not allow. A new
+`double` in a request needs a bound that refuses infinity.
 
 `ApiDescriptionIT` walks every request body the description states and proves both ways, one change
 at a time from a body that passes. What the description refuses is refused, naming the path: a
@@ -482,6 +484,8 @@ read one.
   `RecordSchemaConverterTest` holds it to the real validator, one character at a time.
 - A `@Pattern` is anchored with `^(?:` and `)$`: Bean Validation matches the whole value, a pattern
   in the description matches anywhere in it.
+- `@WithinWeightLimit` is the configured limit, stated as the `maximum`. The generator cannot read
+  a value from configuration, so the converter is given it.
 - A map states its keys, as `propertyNames`, and the constraints on its values. The generator reads
   the constraints on a list's items, but not on a map's type arguments, and a property customizer
   sees neither those nor the record.

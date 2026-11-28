@@ -21,6 +21,8 @@ import com.management.domain.IdentityChangedException;
 import com.management.testsupport.WebSliceTestBase;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
@@ -86,6 +88,41 @@ class AthleteControllerSliceTest extends WebSliceTestBase {
                 .content("{\"name\": \"Kenji\", \"weightKg\": 0}"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors.weightKg").exists());
+
+    then(athleteService()).shouldHaveNoInteractions();
+  }
+
+  /** The configured limit, 250 kg, is taken. */
+  @Test
+  void create_atTheWeightLimit_isTaken() throws Exception {
+    given(athleteService().create("Kenji", 250.0))
+        .willReturn(new Athlete("athlete-1", "Kenji", 250.0));
+
+    mockMvc
+        .perform(
+            post(ATHLETES)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"Kenji\", \"weightKg\": 250}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.weightKg").value(250.0));
+  }
+
+  /**
+   * Above the limit is refused, and so is infinity, which Jackson reads from the text {@code
+   * "Infinity"} and from a number past the range of a double. Taken, it would be written back as
+   * the text {@code "Infinity"}, which the response schema does not allow.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"250.5", "251", "\"Infinity\"", "1e400"})
+  void create_withWeightAboveTheLimit_isRefusedNamingTheField(String weight) throws Exception {
+    mockMvc
+        .perform(
+            post(ATHLETES)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"Kenji\", \"weightKg\": " + weight + "}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.weightKg").value("must be at most 250 kg"))
+        .andExpect(jsonPath("$.errors.length()").value(1));
 
     then(athleteService()).shouldHaveNoInteractions();
   }

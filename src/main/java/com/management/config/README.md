@@ -21,7 +21,8 @@ Typed settings, validated at startup.
 ## [owns] Owns
 
 `KumiteGameProperties`: a `@ConfigurationProperties("kumite-game")` record that binds every rule
-value a new game copies, and the colour each side is shown in. See `[facts]`.
+value a new game copies, and the colour each side is shown in. `AthleteProperties`: the heaviest
+weight an athlete may be given. See `[facts]`.
 
 `DatastoreProperties`, `DatastoreConfiguration`, `DatastoreGuaranteeCheck` and `DatastoreAccepted`:
 see `[datastore]`.
@@ -66,6 +67,12 @@ rulebook version and the panel limit, which stay what configuration gave it.
 | Setting | Default | Key |
 |---|---|---|
 | Colour each side is shown in | AKA red, AO blue (Article 2.2) | `kumite-game.side-colours.aka`, `.ao` |
+| The heaviest weight an athlete may be given, in kilograms: more is refused | 250, the owner's bound | `athletes.weight-limit-kg` |
+
+The weight limit is `AthleteProperties`, apart from the game's rules: no game copies it, and a
+change reaches every create and update from then on. The API description states it as the
+`maximum` of `weightKg`, so the committed contract changes with it: see `[description]` in the web
+README. `AthletePropertiesTest` proves a bad or missing value stops the application.
 
 A map key such as `waza-ari` binds to `WAZA_ARI`: the binder matches an enum name ignoring case,
 hyphens and underscores. A duration is a positive `java.time.Duration` such as `120s`, kept in a

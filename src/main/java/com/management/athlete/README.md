@@ -13,6 +13,10 @@ An athlete, kept once and outside any game: `id`, `name` and, when known, `weigh
 the athlete's id and looks the name up when it is read. It replaces the old `Player`, which also
 held scores and fouls: those live on the game now, so a score never writes an athlete.
 
+A weight is above zero and at most `athletes.weight-limit-kg`, 250 by default: see `[facts]` in
+`src/main/java/com/management/config/README.md`. `@WithinWeightLimit` holds the limit at the
+boundary, a field error like any other, and refuses infinity with it.
+
 It follows the referee's split of domain type, stored document and mapper: see `[pattern]` in
 `src/main/java/com/management/referee/README.md`. The collection is `athlete`.
 
@@ -20,7 +24,7 @@ It follows the referee's split of domain type, stored document and mapper: see `
 
 | Layer | Types |
 |---|---|
-| `web` | `AthleteController` at `/api/v1/athletes`, which also lists and searches them by name, `AthleteRequest`, `AthleteResponse`, `AthleteMapper` |
+| `web` | `AthleteController` at `/api/v1/athletes`, which also lists and searches them by name, `AthleteRequest`, `AthleteResponse`, `AthleteMapper`, `WithinWeightLimit` and its validator |
 | `service` | `AthleteService`, extending the shared `IdentityService`, and `AthleteReferences` |
 | `domain` | `Athlete`, and `AthleteNotFoundException`, `AthleteChangedException` and `AthleteInUseException`, extending the shared bases |
 | `data` | `AthleteDocument` and `AthleteRepository`, extending the shared bases, and `AthleteDocumentMapper` |
