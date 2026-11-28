@@ -661,6 +661,19 @@ class KumiteGameApiIT extends IntegrationTestBase {
     assertThat(body(read(gameId)).get("panel")).hasSize(9);
   }
 
+  /** The game is checked before the referee is looked up, so a missing game answers 404. */
+  @Test
+  void assignment_toMissingGame_namingMissingReferee_isNotFound() {
+    assertThat(
+            status(
+                post(
+                    asScorekeeper(),
+                    "no-game",
+                    "assignments",
+                    panelChange("a1", "PANEL_ADD", "no-referee"))))
+        .isEqualTo(404);
+  }
+
   /** Such as one stored by a newer build before a rollback: reading it fails, listing does not. */
   @Test
   void list_leavesOutGameThisBuildCannotRead() {

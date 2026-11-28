@@ -95,8 +95,10 @@ a retry.
 
 A game is created with one insert, after the athletes and referees it names have been read, once:
 the answer names them from that read. A missing one answers 400 and writes nothing. The game checks the request first, so a panel over its
-limit, or one athlete on both sides, is refused before any read. An assignment naming an athlete or referee reads it
-first the same way. The game's id and the ids of its first entries are given by the service, so
+limit, or one athlete on both sides, is refused before any read. An assignment takes the same
+order: the game is read and checks it, then the athlete or referee it names is read, then it is
+written. A missing game answers 404, whatever the assignment names, and one the game refuses costs
+no read. A retry already on record answers as the first did, with no read. The game's id and the ids of its first entries are given by the service, so
 the domain type is never without an id: a create is not retried by id, and a retried create makes a
 second game.
 

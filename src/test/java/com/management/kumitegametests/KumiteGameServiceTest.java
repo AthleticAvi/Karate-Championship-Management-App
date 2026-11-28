@@ -26,6 +26,7 @@ import com.management.kumitegame.domain.AssignmentKind;
 import com.management.kumitegame.domain.ClockActionKind;
 import com.management.kumitegame.domain.GameChangedException;
 import com.management.kumitegame.domain.GameFormat;
+import com.management.kumitegame.domain.GameNotFoundException;
 import com.management.kumitegame.domain.GameRead;
 import com.management.kumitegame.domain.GameStatus;
 import com.management.kumitegame.domain.GameWarning;
@@ -443,6 +444,35 @@ class KumiteGameServiceTest {
                 "scorekeeper"))
         .isInstanceOf(InvalidGameRequestException.class);
     verify(repository, never()).save(any(KumiteGameDocument.class));
+  }
+
+  /** The game is read first, so a missing one answers as missing, whatever the assignment names. */
+  @Test
+  void assignment_toMissingGame_isNotFound_beforeTheRefereeIsRead() {
+    assertThatThrownBy(() ->
+            service.recordAssignment(
+                "no-game",
+                new NewAssignment(
+                    "a1", AssignmentKind.PANEL_ADD, null, null, "nobody", PanelRole.JUDGE),
+                "scorekeeper"))
+        .isInstanceOf(GameNotFoundException.class);
+    verify(referees, never()).findAll(anyCollection());
+  }
+
+  /** An assignment the game refuses costs no read of the athlete it names. */
+  @Test
+  void assignment_theGameRefuses_isRefusedBeforeTheAthleteIsRead() {
+    String gameId = created();
+    clearInvocations(athletes);
+
+    assertThatThrownBy(() ->
+            service.recordAssignment(
+                gameId,
+                new NewAssignment(
+                    "a1", AssignmentKind.ATHLETE, Side.AKA, TestGames.AO_ATHLETE, null, null),
+                "scorekeeper"))
+        .isInstanceOf(ActionRefusedException.class);
+    verify(athletes, never()).findAll(anyCollection());
   }
 
   /** SET_TIME sets a value, so it takes the absolute path: a lost race is not retried. */

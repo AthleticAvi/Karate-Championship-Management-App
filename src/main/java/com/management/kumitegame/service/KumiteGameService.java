@@ -249,17 +249,21 @@ public class KumiteGameService {
     return append(gameId, game -> game.recordSenshu(record, recordedBy, clock.instant()));
   }
 
-  /** The athlete or referee it names must exist, and is read before anything is written. */
+  /**
+   * The game checks the assignment first, as a create does, so a missing game answers 404 and an
+   * assignment it refuses costs no read. Then the athlete or referee it names must exist, read
+   * before anything is written. A retry already on record answers as the first did, unread.
+   */
   public Recording recordAssignment(String gameId, NewAssignment assignment, String recordedBy) {
-    String athleteId = assignment.athleteId();
-    String refereeId = assignment.refereeId();
-    if (assignment.kind() == AssignmentKind.ATHLETE && athleteId != null) {
-      requireAthletes(List.of(athleteId));
-    }
-    if (assignment.kind() == AssignmentKind.PANEL_ADD && refereeId != null) {
-      requireReferees(List.of(refereeId));
-    }
-    return append(gameId, game -> game.recordAssignment(assignment, recordedBy, clock.instant()));
+    return append(
+        gameId,
+        game -> {
+          Recorded recorded = game.recordAssignment(assignment, recordedBy, clock.instant());
+          if (!recorded.replayed()) {
+            requireNamed(assignment);
+          }
+          return recorded;
+        });
   }
 
   public Recording recordAmendment(String gameId, NewAmendment amendment, String recordedBy) {
@@ -378,6 +382,18 @@ public class KumiteGameService {
   private static Set<String> refereeIds(KumiteGame game) {
     return Set.copyOf(
         game.assignments().stream().map(Assignment::refereeId).filter(Objects::nonNull).toList());
+  }
+
+  /** The athlete an athlete assignment puts on, or the referee a panel add adds, must exist. */
+  private void requireNamed(NewAssignment assignment) {
+    String athleteId = assignment.athleteId();
+    String refereeId = assignment.refereeId();
+    if (assignment.kind() == AssignmentKind.ATHLETE && athleteId != null) {
+      requireAthletes(List.of(athleteId));
+    }
+    if (assignment.kind() == AssignmentKind.PANEL_ADD && refereeId != null) {
+      requireReferees(List.of(refereeId));
+    }
   }
 
   /** Every athlete named, by id. */
