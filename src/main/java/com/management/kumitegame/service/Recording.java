@@ -1,5 +1,6 @@
-package com.management.kumitegame.domain;
+package com.management.kumitegame.service;
 
+import com.management.kumitegame.domain.Warning;
 import java.util.List;
 
 /** What a mutation answers: the game as it now stands, and the warnings the action raised. */

@@ -1,6 +1,8 @@
-package com.management.kumitegame.domain;
+package com.management.kumitegame.service;
 
 import com.management.athlete.domain.Athlete;
+import com.management.kumitegame.domain.GameState;
+import com.management.kumitegame.domain.KumiteGame;
 import com.management.referee.domain.Referee;
 import java.time.Instant;
 import java.util.Map;

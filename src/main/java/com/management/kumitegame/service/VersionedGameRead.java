@@ -1,6 +1,5 @@
 package com.management.kumitegame.service;
 
-import com.management.kumitegame.domain.GameRead;
 import java.util.Map;
 import java.util.function.Supplier;
 
