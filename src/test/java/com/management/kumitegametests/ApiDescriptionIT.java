@@ -678,14 +678,14 @@ class ApiDescriptionIT {
    * refused, and what it allows passes.
    *
    * <p>Each case changes one value of a body that answers anything but 400, so a 400 is for that
-   * value. Refused: a field taken away, a field added at every level, a value of each JSON type the
-   * schema does not take, and each stated bound broken, each answering a field error naming the
-   * path, a number past the range of its format included. Allowed: a field that is not required
-   * taken away, null where null is taken, and the edges of the text, numbers, lists, map keys and
-   * enum values the schema takes, the lowest and largest included. A 400 there from Jackson or Bean
-   * Validation is a rule the server enforces and the description does not state. A 400 from a rule
-   * the domain holds, across fields or against the game, carries no {@code errors} and passes: the
-   * description does not state those.
+   * value. Refused: a field taken away, a field added at every level, a field sent twice, a value
+   * of each JSON type the schema does not take, and each stated bound broken, each answering a
+   * field error naming the path, a number past the range of its format included. Allowed: a field
+   * that is not required taken away, null where null is taken, and the edges of the text, numbers,
+   * lists, map keys and enum values the schema takes, the lowest and largest included. A 400 there
+   * from Jackson or Bean Validation is a rule the server enforces and the description does not
+   * state. A 400 from a rule the domain holds, across fields or against the game, carries no {@code
+   * errors} and passes: the description does not state those.
    *
    * <p>A keyword this walk has no case for fails it, so a new one cannot go unproven, and a kind of
    * case that stops being made fails the count at the end.
@@ -704,6 +704,7 @@ class ApiDescriptionIT {
       JsonNode body = JsonMapper.shared().readTree(passing.get(record));
       List<Change> changes = new ArrayList<>();
       changes.add(new Change("no body", "", null, Answer.UNREADABLE));
+      changes.add(sentTwice(body));
       changeRecord(schema(record), body, List.of(), changes);
       changes.forEach(change -> kinds.add(change.kind()));
       String method = endpoint.substring(0, endpoint.indexOf(' '));
@@ -729,6 +730,7 @@ class ApiDescriptionIT {
         .contains(
             "required",
             "unknown field",
+            "field sent twice",
             "maxLength",
             "minimum",
             "exclusiveMinimum",
@@ -1100,6 +1102,22 @@ class ApiDescriptionIT {
       case "double" -> new BigDecimal(Double.MAX_VALUE);
       default -> throw new AssertionError("No largest number for format " + value.path("format"));
     };
+  }
+
+  /**
+   * The passing body with its first field sent again ahead of it, which the description says is
+   * refused. A tree holds a name once, so the text is written by hand.
+   */
+  private static Change sentTwice(JsonNode passing) {
+    String first = passing.propertyNames().iterator().next();
+    String twice =
+        "{"
+            + JsonMapper.shared().writeValueAsString(first)
+            + ":"
+            + passing.get(first)
+            + ","
+            + passing.toString().substring(1);
+    return new Change("field sent twice", first, twice, Answer.NAMED);
   }
 
   /** The passing body with the object at {@code at} changed, answering a field error. */

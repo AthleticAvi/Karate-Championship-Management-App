@@ -39,8 +39,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
 import tools.jackson.core.exc.InputCoercionException;
 import tools.jackson.core.exc.StreamConstraintsException;
+import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
@@ -261,8 +263,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   /**
-   * A body past the JSON parser's size limit is 413, and a field the request does not take, or a
-   * value its field does not take, is a field error, not the framework's bare 400.
+   * A body past the JSON parser's size limit is 413, and a field the request does not take, a field
+   * sent twice, or a value its field does not take, is a field error, not the framework's bare 400.
    *
    * <p>The caller's JSON may be perfectly valid, so a parse error would send them looking for the
    * wrong fault. Everything else unreadable stays with the base class, including the parser's other
@@ -274,6 +276,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
+    if (ex.getMostSpecificCause() instanceof StreamReadException twice
+        && twice.getOriginalMessage().startsWith("Duplicate Object property")
+        && twice.processor() instanceof JsonParser parser
+        && parser.currentName() instanceof String name) {
+      StringBuilder path = pathOf(twice);
+      appendStep(path, name, parser.currentValue() instanceof Map);
+      return fieldError(
+          path.toString(),
+          "The request has a field sent twice.",
+          "is sent more than once",
+          ex,
+          headers,
+          status,
+          request);
+    }
     if (ex.getMostSpecificCause() instanceof JacksonException field
         && (field instanceof MismatchedInputException || field instanceof InputCoercionException)
         && !field.getPath().isEmpty()) {
@@ -292,7 +309,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   /**
    * A field the request does not take, or a value its field does not take, in the shape of a field
    * error, keyed by its path as Bean Validation writes one, such as {@code panel[0].extra} or
-   * {@code pointValues[IPPON]}.
+   * {@code pointValues[IPPON]}. A field sent twice is named the same way, its name or map key too.
    *
    * <p>A value its field does not take is one of another JSON type, outside an enum, a number past
    * the range of its type, or a missing or null boolean or number. Jackson refuses each, through
@@ -307,29 +324,56 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
+    boolean unknown = field instanceof UnrecognizedPropertyException;
+    return fieldError(
+        pathOf(field).toString(),
+        unknown
+            ? "The request has a field it does not take."
+            : "The request has a value its field does not take.",
+        unknown ? "is not a field of this request" : "is not a value this field takes",
+        ex,
+        headers,
+        status,
+        request);
+  }
+
+  /**
+   * Where Jackson stopped, as Bean Validation writes a path. A field sent twice stops the parser
+   * between two fields, so its path ends at the object that holds it: the parser still holds the
+   * name, and what is being read, a map or a record.
+   */
+  private static StringBuilder pathOf(JacksonException field) {
     StringBuilder path = new StringBuilder();
     for (JacksonException.Reference step : field.getPath()) {
       if (step.getPropertyName() == null) {
         path.append('[').append(step.getIndex()).append(']');
-      } else if (step.from() instanceof Map) {
-        path.append('[').append(step.getPropertyName()).append(']');
       } else {
-        path.append(path.isEmpty() ? "" : ".").append(step.getPropertyName());
+        appendStep(path, step.getPropertyName(), step.from() instanceof Map);
       }
     }
-    boolean unknown = field instanceof UnrecognizedPropertyException;
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            status,
-            unknown
-                ? "The request has a field it does not take."
-                : "The request has a value its field does not take.");
+    return path;
+  }
+
+  private static void appendStep(StringBuilder path, String name, boolean inMap) {
+    if (inMap) {
+      path.append('[').append(name).append(']');
+    } else {
+      path.append(path.isEmpty() ? "" : ".").append(name);
+    }
+  }
+
+  /** A failure the body itself shows, in the shape of a field error naming its path. */
+  private @Nullable ResponseEntity<Object> fieldError(
+      String path,
+      String detail,
+      String message,
+      HttpMessageNotReadableException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setTitle("Invalid request");
-    problem.setProperty(
-        "errors",
-        Map.of(
-            path.toString(),
-            unknown ? "is not a field of this request" : "is not a value this field takes"));
+    problem.setProperty("errors", Map.of(path, message));
     return handleExceptionInternal(ex, problem, headers, status, request);
   }
 

@@ -4,6 +4,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -125,6 +127,46 @@ class AthleteControllerSliceTest extends WebSliceTestBase {
         .andExpect(jsonPath("$.errors.length()").value(1));
 
     then(athleteService()).shouldHaveNoInteractions();
+  }
+
+  /** JSON leaves a name sent twice to the reader: it is refused, never read as its last value. */
+  @Test
+  void create_withFieldSentTwice_isRefusedNamingTheField() throws Exception {
+    mockMvc
+        .perform(
+            post(ATHLETES)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\": \"Kenji\", \"weightKg\": 60, \"weightKg\": 90}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.title").value("Invalid request"))
+        .andExpect(jsonPath("$.detail").value("The request has a field sent twice."))
+        .andExpect(jsonPath("$.errors.weightKg").value("is sent more than once"))
+        .andExpect(jsonPath("$.errors.length()").value(1));
+
+    then(athleteService()).shouldHaveNoInteractions();
+  }
+
+  /** The body is read last: who is asking, and whether they may, are answered first. */
+  @Test
+  void fieldSentTwice_isCheckedAfterAuthenticationAndAuthorization() throws Exception {
+    String twice = "{\"name\": \"Kenji\", \"name\": \"Ken\"}";
+
+    mockMvc
+        .perform(
+            post(ATHLETES).with(anonymous()).contentType(MediaType.APPLICATION_JSON).content(twice))
+        .andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(
+            post(ATHLETES)
+                .with(user("someone").roles("SCOREKEEPER"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(twice))
+        .andExpect(status().isForbidden());
+    mockMvc
+        .perform(post(ATHLETES).contentType(MediaType.APPLICATION_JSON).content(twice))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.name").value("is sent more than once"));
   }
 
   /** A slice reads a body as the application does, so a number is not taken as a name. */

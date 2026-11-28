@@ -833,6 +833,33 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     then(kumiteGameService()).shouldHaveNoInteractions();
   }
 
+  /** A field sent twice is named by its path, inside a list and as a map key too. */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "/api/v1/kumite-games | POST | panel[0].role | {\"format\": \"ELIMINATION\","
+            + " \"medalGame\": false, \"extraGame\": false, \"akaAthleteId\": \"a\","
+            + " \"aoAthleteId\": \"b\", \"panel\": [{\"refereeId\": \"r\","
+            + " \"role\": \"JUDGE\", \"role\": \"REFEREE\"}]}",
+        "/api/v1/kumite-games/game-1/settings | PUT | pointValues[IPPON] | {\"durationMs\": 1,"
+            + " \"pointValues\": {\"IPPON\": 3, \"IPPON\": 2, \"WAZA_ARI\": 2,"
+            + " \"YUKO\": 1}}"
+      })
+  void nestedFieldSentTwice_isRefusedNamingItsPath(
+      String path, String method, String field, String body) throws Exception {
+    mockMvc
+        .perform(
+            request(HttpMethod.valueOf(method), path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors['" + field + "']").value("is sent more than once"))
+        .andExpect(jsonPath("$.errors.length()").value(1));
+
+    then(kumiteGameService()).shouldHaveNoInteractions();
+  }
+
   @Test
   void entryWithoutId_isRefusedNamingTheField() throws Exception {
     mockMvc

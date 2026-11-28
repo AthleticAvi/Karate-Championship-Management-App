@@ -189,6 +189,11 @@ Validation writes one, such as `panel[0].seat` or `pointValues[IPPON]`:
   used to answer 200 and change nothing.
 - `spring.jackson.datatype.enum.fail-on-numbers-for-enums`: an enum sent as a number, or a number
   in text. Jackson otherwise reads it as the constant at that position.
+- `spring.jackson.read.strict-duplicate-detection`: a field sent twice in one object, a map key
+  included, such as `{"weightKg": 60, "weightKg": 90}`. Jackson otherwise reads the last value, and
+  JSON leaves it to each reader. The parser stops between two fields, so the handler takes the name,
+  and whether it is a map key, from the parser. It answers after authentication and authorization,
+  as every body check does: the chain runs before the body is read.
 - `spring.jackson.mapper.allow-coercion-of-scalars`: text for a number or a boolean, such as `"5"`,
   and a number for a boolean.
 - `spring.jackson.deserialization.accept-float-as-int`: a fraction for a whole number. Jackson
@@ -466,6 +471,10 @@ has no body. It is not a failure a client can treat as refused.
 
 The same class marks every field of a response as required, because a response always carries them,
 and adds `null` to the values of a nullable enum, which the generator leaves out.
+
+**A request names each field once.** JSON Schema cannot say it, so the description's `info` does,
+from `springdoc.open-api.info.description`, and `ApiDescriptionIT` sends every body with its first
+field twice.
 
 **A request states that it takes no other field.** The same class sets `additionalProperties: false`
 on every record a request body reaches, nested ones such as `PanelMemberRequest` included, because
