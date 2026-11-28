@@ -617,7 +617,10 @@ class SuggestionTest {
     private Map<Side, Boolean> disqualified() {
       GameState state = state();
       return Map.of(
-          Side.AKA, state.isDisqualified(Side.AKA), Side.AO, state.isDisqualified(Side.AO));
+          Side.AKA,
+          state.isDisqualifiedByPenaltyOrResult(Side.AKA),
+          Side.AO,
+          state.isDisqualifiedByPenaltyOrResult(Side.AO));
     }
 
     private static Map<Side, Boolean> disqualified(boolean aka, boolean ao) {
@@ -650,7 +653,7 @@ class SuggestionTest {
       "NO_RESULT, , DOUBLE_DISQUALIFICATION, false",
       "WIN, AKA, POINTS, true"
     })
-    void resultDisqualifyingBoth_withNoPenalty_disqualifiesBoth(
+    void resultDisqualifyingBoth_withNoPenalty_isDoubleDisqualification(
         Outcome outcome, @Nullable Side winner, ResultReason reason, boolean bothDisqualified) {
       start();
 

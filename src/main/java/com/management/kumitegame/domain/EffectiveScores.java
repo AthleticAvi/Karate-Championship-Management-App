@@ -32,7 +32,7 @@ final class EffectiveScores {
     if (format != GameFormat.ROUND_ROBIN || result == null) {
       return scores;
     }
-    if (result.bothDisqualified() || result.reason() == ResultReason.DOUBLE_DISQUALIFICATION) {
+    if (result.reason().isDoubleDisqualification(result.bothDisqualified())) {
       scores.replaceAll((side, score) -> EffectiveScore.zero());
       return scores;
     }

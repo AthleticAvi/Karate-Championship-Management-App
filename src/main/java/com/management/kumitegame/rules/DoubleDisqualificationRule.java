@@ -25,7 +25,8 @@ public class DoubleDisqualificationRule implements SuggestionRule {
 
   @Override
   public Optional<SuggestedResult> suggest(Standing standing) {
-    if (!standing.side(Side.AKA).isDisqualified() || !standing.side(Side.AO).isDisqualified()) {
+    if (!standing.side(Side.AKA).isDisqualifiedByPenalty()
+        || !standing.side(Side.AO).isDisqualifiedByPenalty()) {
       return Optional.empty();
     }
     if (!standing.medalGame()) {

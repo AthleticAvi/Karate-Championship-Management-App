@@ -14,6 +14,17 @@ public enum ResultReason {
   KIKEN,
   DOUBLE_DISQUALIFICATION;
 
+  /**
+   * Whether a result for this reason disqualifies both sides: DOUBLE_DISQUALIFICATION does, flag or
+   * not, and any reason does with the flag, as in a medal game decided on points (WKF Kumite
+   * Competition Rules 2026.01, Article 12.2.11). The one place this is decided.
+   *
+   * @param bothDisqualified the flag the result or suggestion carries
+   */
+  public boolean isDoubleDisqualification(boolean bothDisqualified) {
+    return bothDisqualified || this == DOUBLE_DISQUALIFICATION;
+  }
+
   /** May end a game that never started: an athlete absent or disqualified before it. */
   public boolean isBeforeTheStart() {
     return this == KIKEN || this == SHIKKAKU;

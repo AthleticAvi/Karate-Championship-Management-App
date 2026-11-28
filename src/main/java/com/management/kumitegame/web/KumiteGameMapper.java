@@ -260,7 +260,7 @@ public final class KumiteGameMapper {
         tally.hansokuChuiCount(),
         tally.hansokuCount(),
         tally.shikkakuCount(),
-        state.isDisqualified(side),
+        state.isDisqualifiedByPenaltyOrResult(side),
         effectiveScore(state.effectiveScore(side)),
         read.game().scores(side).stream().map(score -> score(score, state)).toList(),
         read.game().penalties(side).stream().map(penalty -> penalty(penalty, state)).toList());
