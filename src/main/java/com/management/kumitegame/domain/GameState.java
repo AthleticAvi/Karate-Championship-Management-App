@@ -39,10 +39,6 @@ public record GameState(
     List<GameWarning> warnings,
     int lastOrder) {
 
-  /** A WIN by one of these disqualifies the side that lost it. */
-  private static final Set<ResultReason> DISQUALIFYING_WINS =
-      Set.of(ResultReason.HANSOKU, ResultReason.SHIKKAKU, ResultReason.KIKEN);
-
   public GameState {
     medicalClocks = Map.copyOf(medicalClocks);
     sides = Map.copyOf(sides);
@@ -95,6 +91,6 @@ public record GameState(
     if (result.reason().isDoubleDisqualification(result.bothDisqualified())) {
       return true;
     }
-    return result.winner() == side.opponent() && DISQUALIFYING_WINS.contains(result.reason());
+    return result.winner() == side.opponent() && result.reason().isDisqualification();
   }
 }

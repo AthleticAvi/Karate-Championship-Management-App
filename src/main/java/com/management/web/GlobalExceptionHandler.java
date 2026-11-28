@@ -277,6 +277,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     if (ex.getMostSpecificCause() instanceof StreamReadException twice
+        && twice.getOriginalMessage() != null
         && twice.getOriginalMessage().startsWith("Duplicate Object property")
         && twice.processor() instanceof JsonParser parser
         && parser.currentName() instanceof String name) {
@@ -338,7 +339,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   /**
-   * Where Jackson stopped, as Bean Validation writes a path. A field sent twice stops the parser
+   * Where Jackson stopped, as Bean Validation writes a path. Jackson has no type of its own for a
+   * field sent twice, so only its wording tells one apart: {@code ApiDescriptionIT} sends every
+   * body with a field twice, so a reworded message fails it. A field sent twice stops the parser
    * between two fields, so its path ends at the object that holds it: the parser still holds the
    * name, and what is being read, a map or a record.
    */

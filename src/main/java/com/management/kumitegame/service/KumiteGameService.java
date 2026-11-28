@@ -252,7 +252,8 @@ public class KumiteGameService {
   /**
    * The game checks the assignment first, as a create does, so a missing game answers 404 and an
    * assignment it refuses costs no read. Then the athlete or referee it names must exist, read
-   * before anything is written. A retry already on record answers as the first did, unread.
+   * before anything is written. A retry already on record answers as the first did, unread. The
+   * lookup is part of the action, so a lost race reads it again with the game.
    */
   public Recording recordAssignment(String gameId, NewAssignment assignment, String recordedBy) {
     return append(

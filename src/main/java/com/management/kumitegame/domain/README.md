@@ -114,7 +114,8 @@ fail leave the game with no suggestion: see `[may-call]`.
   side, or while the current result is a WIN by HANSOKU, SHIKKAKU or KIKEN the side lost, or
   disqualifies both sides. A SHIKKAKU given off the mat, or before the start, is often only the
   result. KIKEN disqualifies the athlete from the category (Articles 6.4, 12.2.11), by the owner's
-  ruling, reversing #195. A result with no winner disqualifies no one unless it disqualifies both.
+  ruling, reversing #195. `ResultReason.isDisqualification` names the three, for this and for the
+  effective score. A result with no winner disqualifies no one unless it disqualifies both.
   A reopen to before the result, or a void, leaves no result standing, so only the penalties count.
   The HANSOKU and SHIKKAKU counts stay penalty entries, and the result rules read the penalties
   alone, through `SideState.isDisqualifiedByPenalty`, so a result never feeds the suggestion.
