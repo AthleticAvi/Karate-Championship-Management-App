@@ -55,9 +55,9 @@ The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`,
 
 ## [may-call] May call
 
-Other `domain` types: `kumitegame.domain` uses `athlete.domain` and `referee.domain`. Never a
-`service`, `rules`, `data` or `web` package, and no Spring Data type: strict rules in
-`ArchitectureTest`.
+Other `domain` types. Never a `service`, `rules`, `data` or `web` package, and no Spring Data
+type: strict rules in `ArchitectureTest`. The athletes and referees a game names reach it only
+through `GameRead`, in `kumitegame.service`.
 
 The suggestion comes from `kumitegame.rules` through `ResultRules`, a port the domain owns. A game
 is built with it, through `KumiteGame.create` or the data mapper, so its fold includes the

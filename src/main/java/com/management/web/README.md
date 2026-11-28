@@ -550,7 +550,9 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 ## [mappers] Mappers
 
 Each feature's mapper turns domain types into API responses, and requests into domain input. A
-mapper reads `domain` types and its feature's records, never a `service`, `data` or `rules` package.
+mapper reads `domain` types, its feature's records, and the reads its feature's `service`
+composes, such as `GameRead` and `Recording`. It never calls a service, and never reads a `data` or
+`rules` package.
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.
@@ -563,8 +565,9 @@ mapper reads `domain` types and its feature's records, never a `service`, `data`
 `GlobalExceptionHandler` is the one place a failure becomes an HTTP response. It extends
 `ResponseEntityExceptionHandler`, so framework exceptions map too rather than falling through to the
 catch-all as 500s. The types it maps sit in the `domain` package of the feature that throws them,
-one exception type per meaning. Those an athlete and a referee share extend one base each in the
-shared `domain` package, and one handler answers that base.
+one exception type per meaning, apart from `GameChangedException`: see `[boundaries]` in
+`src/main/java/com/management/README.md`. Those an athlete and a referee share extend one base
+each in the shared `domain` package, and one handler answers that base.
 
 Errors are RFC 9457 problem details: `application/problem+json`, with `status`, `title`, `detail`
 and `instance`. `type` is not sent, because no problem has a page to point at.

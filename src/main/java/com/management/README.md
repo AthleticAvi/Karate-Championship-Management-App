@@ -96,8 +96,8 @@ one falls under the feature rule without editing the test.
 
 Exception types sit in the `domain` package of the feature that throws them, and
 `GlobalExceptionHandler`, the gateway, in `web`. The one exception is `GameChangedException`, in
-`kumitegame.service`, because it holds the `GameRead` the service composes there. The bases an athlete's and a referee's extend sit in
-the shared `domain` package.
+`kumitegame.service`, because it holds the `GameRead` the service composes there. The bases an
+athlete's and a referee's extend sit in the shared `domain` package.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each
 one slice and the feature rule does not see them as a feature: both `athlete` and `referee` may use
