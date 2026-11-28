@@ -1,0 +1,4503 @@
+openapi: 3.1.0
+info:
+  title: Karate Championship Management API
+  version: v1
+paths:
+  /api/v1/referees/{refereeId}:
+    get:
+      tags:
+      - referee-controller
+      operationId: getReferee
+      parameters:
+      - name: refereeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefereeResponse"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      tags:
+      - referee-controller
+      operationId: renameReferee
+      parameters:
+      - name: refereeId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefereeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefereeResponse"
+        "409":
+          description: "Conflict. Another write won: `current` holds the referee as\
+            \ it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+    delete:
+      tags:
+      - referee-controller
+      operationId: deleteReferee
+      parameters:
+      - name: refereeId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/settings:
+    put:
+      tags:
+      - kumite-game-controller
+      operationId: changeSettings
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "409":
+          description: "Conflict. Refused, or the game changed since expectedVersion:\
+            \ then `current` holds the game as it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/athletes/{athleteId}:
+    get:
+      tags:
+      - athlete-controller
+      operationId: getAthlete
+      parameters:
+      - name: athleteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteResponse"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    put:
+      tags:
+      - athlete-controller
+      operationId: updateAthlete
+      parameters:
+      - name: athleteId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteResponse"
+        "409":
+          description: "Conflict. Another write won: `current` holds the athlete as\
+            \ it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+    delete:
+      tags:
+      - athlete-controller
+      operationId: deleteAthlete
+      parameters:
+      - name: athleteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/referees:
+    get:
+      tags:
+      - referee-controller
+      operationId: listReferees
+      parameters:
+      - name: name
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ""
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedModelRefereeResponse"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    post:
+      tags:
+      - referee-controller
+      operationId: createReferee
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefereeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+            Location:
+              description: The relative path of what was created
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefereeResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games:
+    get:
+      tags:
+      - kumite-game-controller
+      operationId: listGames
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type:
+          - array
+          - "null"
+          items:
+            type: string
+            enum:
+            - NOT_STARTED
+            - FIGHTING
+            - TIME_UP
+            - DECIDED
+            - APPROVED
+            - VOIDED
+          uniqueItems: true
+      - name: athleteId
+        in: query
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedModelKumiteGameSummaryResponse"
+        "400":
+          description: Bad Request. A status that does not exist
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: createGame
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KumiteGameRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+            Location:
+              description: The relative path of what was created
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/status-changes:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordStatusChange
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "403":
+          description: "Forbidden. Reopening an APPROVED game and voiding are an Admin's\
+            \ moves, whatever the role table admits"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Conflict. Refused, or the game changed since expectedVersion:\
+            \ then `current` holds the game as it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/senshu-records:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordSenshu
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SenshuRecordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/scores:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordScore
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScoreRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/results:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordResult
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "409":
+          description: "Conflict. Refused, or the game changed since expectedVersion:\
+            \ then `current` holds the game as it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/penalties:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordPenalty
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PenaltyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/clock-actions:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordClockAction
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClockActionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "409":
+          description: "Conflict. Refused, or the game changed since expectedVersion:\
+            \ then `current` holds the game as it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/assignments:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordAssignment
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}/amendments:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordAmendment
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AmendmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/athletes:
+    get:
+      tags:
+      - athlete-controller
+      operationId: listAthletes
+      parameters:
+      - name: name
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ""
+      - name: page
+        in: query
+        description: Zero-based page index (0..N)
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        description: The size of the page to be returned
+        required: false
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedModelAthleteResponse"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+    post:
+      tags:
+      - athlete-controller
+      operationId: createAthlete
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+            Location:
+              description: The relative path of what was created
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteResponse"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/accounts:
+    post:
+      tags:
+      - account-controller
+      operationId: createAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+            Location:
+              description: The relative path of what was created
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/kumite-games/{gameId}:
+    get:
+      tags:
+      - kumite-game-controller
+      operationId: getGame
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "OK, with the game's tag"
+          headers:
+            Cache-Control:
+              description: "no-cache: a browser may keep the game, and asks with its\
+                \ tag before showing it again"
+              style: simple
+            ETag:
+              description: "Changes when the game, or an athlete or referee it names,\
+                \ changes. Send it back in If-None-Match"
+              style: simple
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KumiteGameResponse_Public"
+        "304":
+          description: "Not Modified. The tag sent in If-None-Match is still current:\
+            \ keep the game already held. No body"
+          headers:
+            Cache-Control:
+              description: "no-cache: a browser may keep the game, and asks with its\
+                \ tag before showing it again"
+              style: simple
+            ETag:
+              description: "Changes when the game, or an athlete or referee it names,\
+                \ changes. Send it back in If-None-Match"
+              style: simple
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+  /api/v1/kumite-games/{gameId}/full-view:
+    get:
+      tags:
+      - kumite-game-controller
+      operationId: getFullView
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "OK, with the game's tag"
+          headers:
+            ETag:
+              description: "Changes when the game, or an athlete or referee it names,\
+                \ changes. Send it back in If-None-Match"
+              style: simple
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KumiteGameResponse"
+        "304":
+          description: "Not Modified. The tag sent in If-None-Match is still current:\
+            \ keep the game already held. No body"
+          headers:
+            ETag:
+              description: "Changes when the game, or an athlete or referee it names,\
+                \ changes. Send it back in If-None-Match"
+              style: simple
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+  /api/v1/accounts/{username}:
+    delete:
+      tags:
+      - account-controller
+      operationId: deleteAccount
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: Conflict
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "403":
+          description: Forbidden
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
+components:
+  schemas:
+    RefereeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+      required:
+      - name
+    RefereeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+    SettingsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        durationMs:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        durationsOfferedMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+            exclusiveMinimum: 0
+          minItems: 1
+        pointValues:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+            exclusiveMinimum: 0
+          minProperties: 1
+          propertyNames:
+            type: string
+            enum:
+            - IPPON
+            - WAZA_ARI
+            - YUKO
+        leadToWin:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        finalWindowMs:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        lateScoreWindowMs:
+          type: integer
+          format: int64
+          minimum: 0
+        chuiLimit:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        roundRobinForfeitPoints:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+        addTimeStepsMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+            exclusiveMinimum: 0
+          minItems: 1
+        medicalTimeMs:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        timeShownToleranceMs:
+          type: integer
+          format: int64
+          minimum: 0
+        expectedVersion:
+          type: integer
+          format: int64
+          description: The game's version the screen showed. A stale one answers 409
+            with the game as it now stands
+      required:
+      - addTimeStepsMs
+      - chuiLimit
+      - durationMs
+      - durationsOfferedMs
+      - expectedVersion
+      - finalWindowMs
+      - lateScoreWindowMs
+      - leadToWin
+      - medicalTimeMs
+      - pointValues
+      - roundRobinForfeitPoints
+      - timeShownToleranceMs
+    AmendmentResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - CANCEL
+          - ACKNOWLEDGE
+        targetId:
+          type: string
+        reason:
+          type:
+          - string
+          - "null"
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - kind
+      - meta
+      - reason
+      - targetId
+    AssignmentResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - ATHLETE
+          - PANEL_ADD
+          - PANEL_REMOVE
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        athleteId:
+          type:
+          - string
+          - "null"
+        refereeId:
+          type:
+          - string
+          - "null"
+        role:
+          type:
+          - string
+          - "null"
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+          - null
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - athleteId
+      - kind
+      - meta
+      - refereeId
+      - role
+      - side
+    ClockActionResponse:
+      type: object
+      properties:
+        timer:
+          type: string
+          enum:
+          - MAIN
+          - MEDICAL
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        action:
+          type: string
+          enum:
+          - START
+          - PAUSE
+          - RESTART
+          - ADD_TIME
+          - SET_TIME
+          - TIME_UP
+        timeShownMs:
+          type: integer
+          format: int64
+        amountMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        pauseReason:
+          type:
+          - string
+          - "null"
+          enum:
+          - VIDEO_REVIEW
+          - INJURY
+          - KANSA
+          - OTHER
+          - null
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - action
+      - amountMs
+      - meta
+      - pauseReason
+      - side
+      - timeShownMs
+      - timer
+    ClockResponse:
+      type: object
+      properties:
+        running:
+          type: boolean
+        remainingMs:
+          type: integer
+          format: int64
+      required:
+      - remainingMs
+      - running
+    EffectiveScoreResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int32
+        ipponCount:
+          type: integer
+          format: int32
+        wazaAriCount:
+          type: integer
+          format: int32
+        addedPoints:
+          type: integer
+          format: int32
+      required:
+      - addedPoints
+      - ipponCount
+      - total
+      - wazaAriCount
+    EntryMetaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        order:
+          type: integer
+          format: int32
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          type: string
+        raisedWarnings:
+          type: array
+          items:
+            type: string
+            enum:
+            - TIME_SHOWN_OUT_OF_TOLERANCE
+            - CLOCK_REMAINING_OUT_OF_TOLERANCE
+            - SCORE_BEFORE_START
+            - SCORE_AFTER_LATE_SCORE_WINDOW
+            - SCORE_AFTER_RESULT
+            - CHUI_OVER_LIMIT
+            - HANSOKU_WITHOUT_HANSOKU_CHUI
+            - CLOCK_ACTION_AFTER_RESULT
+            - ASSIGNMENT_AFTER_START
+            - SETTINGS_CHANGE_AFTER_ENTRIES
+            - RESULT_BEFORE_START
+            - RESULT_WHILE_DECIDED
+            - RESULT_DIFFERS_FROM_SUGGESTION
+            - SUGGESTION_DIFFERS_FROM_RESULT
+            - SENSHU_BEFORE_START
+            - SENSHU_AFTER_RESULT
+            - SENSHU_WHEN_BOTH_SCORED
+            - SENSHU_WITHDRAWN_NOT_HELD
+            - SENSHU_AFTER_CLOSED
+            - SENSHU_HOLDER_AVOIDING_COMBAT
+            - SENSHU_HOLDER_WITHOUT_UNOPPOSED_SCORE
+            - FORMAT_COMBINATION
+            - SUGGESTION_UNAVAILABLE
+            - HISTORY_INCONSISTENT
+      required:
+      - id
+      - order
+      - raisedWarnings
+      - recordedAt
+      - recordedBy
+    GameWarningResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - TIME_SHOWN_OUT_OF_TOLERANCE
+          - CLOCK_REMAINING_OUT_OF_TOLERANCE
+          - SCORE_BEFORE_START
+          - SCORE_AFTER_LATE_SCORE_WINDOW
+          - SCORE_AFTER_RESULT
+          - CHUI_OVER_LIMIT
+          - HANSOKU_WITHOUT_HANSOKU_CHUI
+          - CLOCK_ACTION_AFTER_RESULT
+          - ASSIGNMENT_AFTER_START
+          - SETTINGS_CHANGE_AFTER_ENTRIES
+          - RESULT_BEFORE_START
+          - RESULT_WHILE_DECIDED
+          - RESULT_DIFFERS_FROM_SUGGESTION
+          - SUGGESTION_DIFFERS_FROM_RESULT
+          - SENSHU_BEFORE_START
+          - SENSHU_AFTER_RESULT
+          - SENSHU_WHEN_BOTH_SCORED
+          - SENSHU_WITHDRAWN_NOT_HELD
+          - SENSHU_AFTER_CLOSED
+          - SENSHU_HOLDER_AVOIDING_COMBAT
+          - SENSHU_HOLDER_WITHOUT_UNOPPOSED_SCORE
+          - FORMAT_COMBINATION
+          - SUGGESTION_UNAVAILABLE
+          - HISTORY_INCONSISTENT
+        entryId:
+          type:
+          - string
+          - "null"
+      required:
+      - code
+      - entryId
+    KumiteGameResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          format: int64
+        format:
+          type: string
+          enum:
+          - ELIMINATION
+          - ROUND_ROBIN
+        medalGame:
+          type: boolean
+        extraGame:
+          type: boolean
+        settings:
+          $ref: "#/components/schemas/SettingsResponse"
+        status:
+          type: string
+          enum:
+          - NOT_STARTED
+          - FIGHTING
+          - TIME_UP
+          - DECIDED
+          - APPROVED
+          - VOIDED
+        exchange:
+          type: integer
+          format: int32
+        mainClock:
+          $ref: "#/components/schemas/ClockResponse"
+        aka:
+          $ref: "#/components/schemas/SideResponse"
+        ao:
+          $ref: "#/components/schemas/SideResponse"
+        panel:
+          type: array
+          items:
+            $ref: "#/components/schemas/PanelMemberResponse"
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentResponse"
+        clockActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClockActionResponse"
+        senshuClosed:
+          type: boolean
+        senshuRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/SenshuRecordResponse"
+        amendments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AmendmentResponse"
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultResponse"
+        currentResult:
+          oneOf:
+          - $ref: "#/components/schemas/ResultResponse"
+          - type: "null"
+        suggestedResult:
+          oneOf:
+          - $ref: "#/components/schemas/SuggestedResultResponse"
+          - type: "null"
+        statusChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusChangeResponse"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameWarningResponse"
+        serverTime:
+          type: string
+          format: date-time
+      required:
+      - aka
+      - amendments
+      - ao
+      - assignments
+      - clockActions
+      - currentResult
+      - exchange
+      - extraGame
+      - format
+      - id
+      - mainClock
+      - medalGame
+      - panel
+      - results
+      - senshuClosed
+      - senshuRecords
+      - serverTime
+      - settings
+      - status
+      - statusChanges
+      - suggestedResult
+      - version
+      - warnings
+    PanelMemberResponse:
+      type: object
+      properties:
+        referee:
+          $ref: "#/components/schemas/ParticipantResponse"
+        role:
+          type: string
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+      required:
+      - referee
+      - role
+    ParticipantResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type:
+          - string
+          - "null"
+        known:
+          type: boolean
+      required:
+      - id
+      - known
+      - name
+    PenaltyResponse:
+      type: object
+      properties:
+        level:
+          type: string
+          enum:
+          - CHUI
+          - HANSOKU_CHUI
+          - HANSOKU
+          - SHIKKAKU
+        infraction:
+          type:
+          - string
+          - "null"
+          enum:
+          - EXCESSIVE_CONTACT
+          - ATTACK_TO_PROHIBITED_AREA
+          - OPEN_HAND_TO_FACE
+          - TECHNIQUE_AFTER_WAKARETE
+          - DANGEROUS_THROW
+          - FEIGNING_INJURY
+          - JOGAI
+          - MUBOBI
+          - AVOIDING_COMBAT
+          - PASSIVITY
+          - CLINCHING
+          - GRABBING_WITH_BOTH_HANDS
+          - GRABBING_WITH_ONE_HAND
+          - UNCONTROLLED_TECHNIQUE
+          - HEAD_KNEE_OR_ELBOW_ATTACK
+          - KICKING_DOWNED_OPPONENT
+          - DISCOURTESY
+          - null
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - infraction
+      - level
+      - meta
+    RecordedResponse:
+      type: object
+      properties:
+        game:
+          $ref: "#/components/schemas/KumiteGameResponse"
+        raisedWarnings:
+          type: array
+          items:
+            type: string
+            enum:
+            - TIME_SHOWN_OUT_OF_TOLERANCE
+            - CLOCK_REMAINING_OUT_OF_TOLERANCE
+            - SCORE_BEFORE_START
+            - SCORE_AFTER_LATE_SCORE_WINDOW
+            - SCORE_AFTER_RESULT
+            - CHUI_OVER_LIMIT
+            - HANSOKU_WITHOUT_HANSOKU_CHUI
+            - CLOCK_ACTION_AFTER_RESULT
+            - ASSIGNMENT_AFTER_START
+            - SETTINGS_CHANGE_AFTER_ENTRIES
+            - RESULT_BEFORE_START
+            - RESULT_WHILE_DECIDED
+            - RESULT_DIFFERS_FROM_SUGGESTION
+            - SUGGESTION_DIFFERS_FROM_RESULT
+            - SENSHU_BEFORE_START
+            - SENSHU_AFTER_RESULT
+            - SENSHU_WHEN_BOTH_SCORED
+            - SENSHU_WITHDRAWN_NOT_HELD
+            - SENSHU_AFTER_CLOSED
+            - SENSHU_HOLDER_AVOIDING_COMBAT
+            - SENSHU_HOLDER_WITHOUT_UNOPPOSED_SCORE
+            - FORMAT_COMBINATION
+            - SUGGESTION_UNAVAILABLE
+            - HISTORY_INCONSISTENT
+      required:
+      - game
+      - raisedWarnings
+    ResultResponse:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        reasonDetail:
+          type:
+          - string
+          - "null"
+        bothDisqualified:
+          type: boolean
+        suggested:
+          oneOf:
+          - $ref: "#/components/schemas/SuggestedResultResponse"
+          - type: "null"
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - bothDisqualified
+      - meta
+      - outcome
+      - reason
+      - reasonDetail
+      - suggested
+      - winner
+    ScoreResponse:
+      type: object
+      properties:
+        level:
+          type: string
+          enum:
+          - IPPON
+          - WAZA_ARI
+          - YUKO
+        source:
+          type: string
+          enum:
+          - JUDGES
+          - VIDEO_REVIEW
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - level
+      - meta
+      - source
+    SenshuRecordResponse:
+      type: object
+      properties:
+        side:
+          type: string
+          enum:
+          - AKA
+          - AO
+        kind:
+          type: string
+          enum:
+          - AWARDED
+          - WITHDRAWN
+        reason:
+          type:
+          - string
+          - "null"
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - kind
+      - meta
+      - reason
+      - side
+    SettingsResponse:
+      type: object
+      properties:
+        durationMs:
+          type: integer
+          format: int64
+        durationsOfferedMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+        pointValues:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+          propertyNames:
+            type: string
+            enum:
+            - IPPON
+            - WAZA_ARI
+            - YUKO
+        leadToWin:
+          type: integer
+          format: int32
+        finalWindowMs:
+          type: integer
+          format: int64
+        lateScoreWindowMs:
+          type: integer
+          format: int64
+        chuiLimit:
+          type: integer
+          format: int32
+        roundRobinForfeitPoints:
+          type: integer
+          format: int32
+        addTimeStepsMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+        medicalTimeMs:
+          type: integer
+          format: int64
+        timeShownToleranceMs:
+          type: integer
+          format: int64
+        panelLimit:
+          type:
+          - integer
+          - "null"
+          format: int32
+        rulebookVersion:
+          type: string
+      required:
+      - addTimeStepsMs
+      - chuiLimit
+      - durationMs
+      - durationsOfferedMs
+      - finalWindowMs
+      - lateScoreWindowMs
+      - leadToWin
+      - medicalTimeMs
+      - panelLimit
+      - pointValues
+      - roundRobinForfeitPoints
+      - rulebookVersion
+      - timeShownToleranceMs
+    SideResponse:
+      type: object
+      properties:
+        colour:
+          type: string
+        athlete:
+          oneOf:
+          - $ref: "#/components/schemas/ParticipantResponse"
+          - type: "null"
+        senshu:
+          type: boolean
+        medicalClock:
+          $ref: "#/components/schemas/ClockResponse"
+        total:
+          type: integer
+          format: int32
+        ipponCount:
+          type: integer
+          format: int32
+        wazaAriCount:
+          type: integer
+          format: int32
+        chuiCount:
+          type: integer
+          format: int32
+        hansokuChuiCount:
+          type: integer
+          format: int32
+        hansokuCount:
+          type: integer
+          format: int32
+        shikkakuCount:
+          type: integer
+          format: int32
+        disqualified:
+          type: boolean
+        effectiveScore:
+          $ref: "#/components/schemas/EffectiveScoreResponse"
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreResponse"
+        penalties:
+          type: array
+          items:
+            $ref: "#/components/schemas/PenaltyResponse"
+      required:
+      - athlete
+      - chuiCount
+      - colour
+      - disqualified
+      - effectiveScore
+      - hansokuChuiCount
+      - hansokuCount
+      - ipponCount
+      - medicalClock
+      - penalties
+      - scores
+      - senshu
+      - shikkakuCount
+      - total
+      - wazaAriCount
+    StatusChangeResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - APPROVE
+          - REOPEN
+          - VOID
+        reason:
+          type:
+          - string
+          - "null"
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse"
+      required:
+      - kind
+      - meta
+      - reason
+    SuggestedResultResponse:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        bothDisqualified:
+          type: boolean
+      required:
+      - bothDisqualified
+      - outcome
+      - reason
+      - winner
+    AthleteRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        weightKg:
+          type:
+          - number
+          - "null"
+          format: double
+          exclusiveMinimum: 0
+      required:
+      - name
+    AthleteResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        weightKg:
+          type:
+          - number
+          - "null"
+          format: double
+      required:
+      - id
+      - name
+      - weightKg
+    KumiteGameRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        format:
+          type: string
+          enum:
+          - ELIMINATION
+          - ROUND_ROBIN
+        medalGame:
+          type: boolean
+        extraGame:
+          type: boolean
+        akaAthleteId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        aoAthleteId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        panel:
+          type:
+          - array
+          - "null"
+          items:
+            $ref: "#/components/schemas/PanelMemberRequest"
+      required:
+      - akaAthleteId
+      - aoAthleteId
+      - extraGame
+      - format
+      - medalGame
+    PanelMemberRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        refereeId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        role:
+          type: string
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+      required:
+      - refereeId
+      - role
+    StatusChangeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        kind:
+          type: string
+          enum:
+          - APPROVE
+          - REOPEN
+          - VOID
+        reason:
+          type:
+          - string
+          - "null"
+          maxLength: 500
+          minLength: 0
+        expectedVersion:
+          type: integer
+          format: int64
+          description: The game's version the screen showed. A stale one answers 409
+            with the game as it now stands
+      required:
+      - expectedVersion
+      - id
+      - kind
+    SenshuRecordRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        side:
+          type: string
+          enum:
+          - AKA
+          - AO
+        kind:
+          type: string
+          enum:
+          - AWARDED
+          - WITHDRAWN
+        reason:
+          type:
+          - string
+          - "null"
+          maxLength: 500
+          minLength: 0
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+          exclusiveMinimum: 0
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+          minimum: 0
+      required:
+      - id
+      - kind
+      - side
+    ScoreRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        side:
+          type: string
+          enum:
+          - AKA
+          - AO
+        level:
+          type: string
+          enum:
+          - IPPON
+          - WAZA_ARI
+          - YUKO
+        source:
+          type: string
+          enum:
+          - JUDGES
+          - VIDEO_REVIEW
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+          exclusiveMinimum: 0
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+          minimum: 0
+      required:
+      - id
+      - level
+      - side
+      - source
+    ResultRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        reasonDetail:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+        bothDisqualified:
+          type: boolean
+        expectedVersion:
+          type: integer
+          format: int64
+          description: The game's version the screen showed. A stale one answers 409
+            with the game as it now stands
+      required:
+      - bothDisqualified
+      - expectedVersion
+      - id
+      - outcome
+      - reason
+    PenaltyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        side:
+          type: string
+          enum:
+          - AKA
+          - AO
+        level:
+          type: string
+          enum:
+          - CHUI
+          - HANSOKU_CHUI
+          - HANSOKU
+          - SHIKKAKU
+        infraction:
+          type:
+          - string
+          - "null"
+          enum:
+          - EXCESSIVE_CONTACT
+          - ATTACK_TO_PROHIBITED_AREA
+          - OPEN_HAND_TO_FACE
+          - TECHNIQUE_AFTER_WAKARETE
+          - DANGEROUS_THROW
+          - FEIGNING_INJURY
+          - JOGAI
+          - MUBOBI
+          - AVOIDING_COMBAT
+          - PASSIVITY
+          - CLINCHING
+          - GRABBING_WITH_BOTH_HANDS
+          - GRABBING_WITH_ONE_HAND
+          - UNCONTROLLED_TECHNIQUE
+          - HEAD_KNEE_OR_ELBOW_ATTACK
+          - KICKING_DOWNED_OPPONENT
+          - DISCOURTESY
+          - null
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+          exclusiveMinimum: 0
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+          minimum: 0
+      required:
+      - id
+      - level
+      - side
+    ClockActionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        timer:
+          type: string
+          enum:
+          - MAIN
+          - MEDICAL
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        action:
+          type: string
+          enum:
+          - START
+          - PAUSE
+          - RESTART
+          - ADD_TIME
+          - SET_TIME
+          - TIME_UP
+        timeShownMs:
+          type: integer
+          format: int64
+          minimum: 0
+        amountMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        pauseReason:
+          type:
+          - string
+          - "null"
+          enum:
+          - VIDEO_REVIEW
+          - INJURY
+          - KANSA
+          - OTHER
+          - null
+        expectedVersion:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: "Required for SET_TIME: the game's version the screen showed.\
+            \ A stale one answers 409 with the game as it now stands. Refused on any\
+            \ other action"
+      required:
+      - action
+      - id
+      - timeShownMs
+      - timer
+    AssignmentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        kind:
+          type: string
+          enum:
+          - ATHLETE
+          - PANEL_ADD
+          - PANEL_REMOVE
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        athleteId:
+          type:
+          - string
+          - "null"
+          maxLength: 64
+          minLength: 0
+        refereeId:
+          type:
+          - string
+          - "null"
+          maxLength: 64
+          minLength: 0
+        role:
+          type:
+          - string
+          - "null"
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+          - null
+      required:
+      - id
+      - kind
+    AmendmentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        kind:
+          type: string
+          enum:
+          - CANCEL
+          - ACKNOWLEDGE
+        targetId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        reason:
+          type:
+          - string
+          - "null"
+          maxLength: 500
+          minLength: 0
+      required:
+      - id
+      - kind
+      - targetId
+    AccountRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          pattern: "^(?:[A-Za-z0-9._-]{1,64})$"
+        password:
+          type: string
+          format: password
+          maxLength: 72
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        role:
+          type: string
+          enum:
+          - SCOREKEEPER
+          - ADMIN
+      required:
+      - password
+      - role
+      - username
+    AccountResponse:
+      type: object
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+          enum:
+          - SCOREKEEPER
+          - ADMIN
+      required:
+      - role
+      - username
+    PageMetadata:
+      type: object
+      properties:
+        size:
+          type: integer
+          format: int64
+        number:
+          type: integer
+          format: int64
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+      required:
+      - number
+      - size
+      - totalElements
+      - totalPages
+    PagedModelRefereeResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/RefereeResponse"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+      required:
+      - content
+      - page
+    KumiteGameSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+          - NOT_STARTED
+          - FIGHTING
+          - TIME_UP
+          - DECIDED
+          - APPROVED
+          - VOIDED
+        aka:
+          $ref: "#/components/schemas/SideSummaryResponse"
+        ao:
+          $ref: "#/components/schemas/SideSummaryResponse"
+        currentResult:
+          oneOf:
+          - $ref: "#/components/schemas/ResultSummaryResponse"
+          - type: "null"
+      required:
+      - aka
+      - ao
+      - currentResult
+      - id
+      - status
+    PagedModelKumiteGameSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/KumiteGameSummaryResponse"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+      required:
+      - content
+      - page
+    ResultSummaryResponse:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        bothDisqualified:
+          type: boolean
+      required:
+      - bothDisqualified
+      - outcome
+      - reason
+      - winner
+    SideSummaryResponse:
+      type: object
+      properties:
+        colour:
+          type: string
+        athlete:
+          oneOf:
+          - $ref: "#/components/schemas/ParticipantResponse"
+          - type: "null"
+      required:
+      - athlete
+      - colour
+    AmendmentResponse_Public:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - CANCEL
+          - ACKNOWLEDGE
+        targetId:
+          type: string
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - kind
+      - meta
+      - targetId
+    AssignmentResponse_Public:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - ATHLETE
+          - PANEL_ADD
+          - PANEL_REMOVE
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        athleteId:
+          type:
+          - string
+          - "null"
+        refereeId:
+          type:
+          - string
+          - "null"
+        role:
+          type:
+          - string
+          - "null"
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+          - null
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - athleteId
+      - kind
+      - meta
+      - refereeId
+      - role
+      - side
+    ClockActionResponse_Public:
+      type: object
+      properties:
+        timer:
+          type: string
+          enum:
+          - MAIN
+          - MEDICAL
+        side:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        action:
+          type: string
+          enum:
+          - START
+          - PAUSE
+          - RESTART
+          - ADD_TIME
+          - SET_TIME
+          - TIME_UP
+        timeShownMs:
+          type: integer
+          format: int64
+        amountMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        pauseReason:
+          type:
+          - string
+          - "null"
+          enum:
+          - VIDEO_REVIEW
+          - INJURY
+          - KANSA
+          - OTHER
+          - null
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - action
+      - amountMs
+      - meta
+      - pauseReason
+      - side
+      - timeShownMs
+      - timer
+    ClockResponse_Public:
+      type: object
+      properties:
+        running:
+          type: boolean
+        remainingMs:
+          type: integer
+          format: int64
+      required:
+      - remainingMs
+      - running
+    EffectiveScoreResponse_Public:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int32
+        ipponCount:
+          type: integer
+          format: int32
+        wazaAriCount:
+          type: integer
+          format: int32
+        addedPoints:
+          type: integer
+          format: int32
+      required:
+      - addedPoints
+      - ipponCount
+      - total
+      - wazaAriCount
+    EntryMetaResponse_Public:
+      type: object
+      properties:
+        id:
+          type: string
+        order:
+          type: integer
+          format: int32
+        recordedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - order
+      - recordedAt
+    KumiteGameResponse_Public:
+      type: object
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+          format: int64
+        format:
+          type: string
+          enum:
+          - ELIMINATION
+          - ROUND_ROBIN
+        medalGame:
+          type: boolean
+        extraGame:
+          type: boolean
+        settings:
+          $ref: "#/components/schemas/SettingsResponse_Public"
+        status:
+          type: string
+          enum:
+          - NOT_STARTED
+          - FIGHTING
+          - TIME_UP
+          - DECIDED
+          - APPROVED
+          - VOIDED
+        exchange:
+          type: integer
+          format: int32
+        mainClock:
+          $ref: "#/components/schemas/ClockResponse_Public"
+        aka:
+          $ref: "#/components/schemas/SideResponse_Public"
+        ao:
+          $ref: "#/components/schemas/SideResponse_Public"
+        panel:
+          type: array
+          items:
+            $ref: "#/components/schemas/PanelMemberResponse_Public"
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentResponse_Public"
+        clockActions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClockActionResponse_Public"
+        senshuClosed:
+          type: boolean
+        senshuRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/SenshuRecordResponse_Public"
+        amendments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AmendmentResponse_Public"
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResultResponse_Public"
+        currentResult:
+          oneOf:
+          - $ref: "#/components/schemas/ResultResponse_Public"
+          - type: "null"
+        suggestedResult:
+          oneOf:
+          - $ref: "#/components/schemas/SuggestedResultResponse_Public"
+          - type: "null"
+        statusChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusChangeResponse_Public"
+        serverTime:
+          type: string
+          format: date-time
+      required:
+      - aka
+      - amendments
+      - ao
+      - assignments
+      - clockActions
+      - currentResult
+      - exchange
+      - extraGame
+      - format
+      - id
+      - mainClock
+      - medalGame
+      - panel
+      - results
+      - senshuClosed
+      - senshuRecords
+      - serverTime
+      - settings
+      - status
+      - statusChanges
+      - suggestedResult
+      - version
+    PanelMemberResponse_Public:
+      type: object
+      properties:
+        referee:
+          $ref: "#/components/schemas/ParticipantResponse_Public"
+        role:
+          type: string
+          enum:
+          - REFEREE
+          - JUDGE
+          - KANSA
+          - VIDEO_REVIEW_JUDGE
+      required:
+      - referee
+      - role
+    ParticipantResponse_Public:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type:
+          - string
+          - "null"
+        known:
+          type: boolean
+      required:
+      - id
+      - known
+      - name
+    PenaltyResponse_Public:
+      type: object
+      properties:
+        level:
+          type: string
+          enum:
+          - CHUI
+          - HANSOKU_CHUI
+          - HANSOKU
+          - SHIKKAKU
+        infraction:
+          type:
+          - string
+          - "null"
+          enum:
+          - EXCESSIVE_CONTACT
+          - ATTACK_TO_PROHIBITED_AREA
+          - OPEN_HAND_TO_FACE
+          - TECHNIQUE_AFTER_WAKARETE
+          - DANGEROUS_THROW
+          - FEIGNING_INJURY
+          - JOGAI
+          - MUBOBI
+          - AVOIDING_COMBAT
+          - PASSIVITY
+          - CLINCHING
+          - GRABBING_WITH_BOTH_HANDS
+          - GRABBING_WITH_ONE_HAND
+          - UNCONTROLLED_TECHNIQUE
+          - HEAD_KNEE_OR_ELBOW_ATTACK
+          - KICKING_DOWNED_OPPONENT
+          - DISCOURTESY
+          - null
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - infraction
+      - level
+      - meta
+    ResultResponse_Public:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        bothDisqualified:
+          type: boolean
+        suggested:
+          oneOf:
+          - $ref: "#/components/schemas/SuggestedResultResponse_Public"
+          - type: "null"
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - bothDisqualified
+      - meta
+      - outcome
+      - reason
+      - suggested
+      - winner
+    ScoreResponse_Public:
+      type: object
+      properties:
+        level:
+          type: string
+          enum:
+          - IPPON
+          - WAZA_ARI
+          - YUKO
+        source:
+          type: string
+          enum:
+          - JUDGES
+          - VIDEO_REVIEW
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - level
+      - meta
+      - source
+    SenshuRecordResponse_Public:
+      type: object
+      properties:
+        side:
+          type: string
+          enum:
+          - AKA
+          - AO
+        kind:
+          type: string
+          enum:
+          - AWARDED
+          - WITHDRAWN
+        exchange:
+          type:
+          - integer
+          - "null"
+          format: int32
+        clockRemainingMs:
+          type:
+          - integer
+          - "null"
+          format: int64
+        cancelled:
+          type: boolean
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - cancelled
+      - clockRemainingMs
+      - exchange
+      - kind
+      - meta
+      - side
+    SettingsResponse_Public:
+      type: object
+      properties:
+        durationMs:
+          type: integer
+          format: int64
+        durationsOfferedMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+        pointValues:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+          propertyNames:
+            type: string
+            enum:
+            - IPPON
+            - WAZA_ARI
+            - YUKO
+        leadToWin:
+          type: integer
+          format: int32
+        finalWindowMs:
+          type: integer
+          format: int64
+        lateScoreWindowMs:
+          type: integer
+          format: int64
+        chuiLimit:
+          type: integer
+          format: int32
+        roundRobinForfeitPoints:
+          type: integer
+          format: int32
+        addTimeStepsMs:
+          type: array
+          items:
+            type: integer
+            format: int64
+        medicalTimeMs:
+          type: integer
+          format: int64
+        timeShownToleranceMs:
+          type: integer
+          format: int64
+        panelLimit:
+          type:
+          - integer
+          - "null"
+          format: int32
+        rulebookVersion:
+          type: string
+      required:
+      - addTimeStepsMs
+      - chuiLimit
+      - durationMs
+      - durationsOfferedMs
+      - finalWindowMs
+      - lateScoreWindowMs
+      - leadToWin
+      - medicalTimeMs
+      - panelLimit
+      - pointValues
+      - roundRobinForfeitPoints
+      - rulebookVersion
+      - timeShownToleranceMs
+    SideResponse_Public:
+      type: object
+      properties:
+        colour:
+          type: string
+        athlete:
+          oneOf:
+          - $ref: "#/components/schemas/ParticipantResponse_Public"
+          - type: "null"
+        senshu:
+          type: boolean
+        medicalClock:
+          $ref: "#/components/schemas/ClockResponse_Public"
+        total:
+          type: integer
+          format: int32
+        ipponCount:
+          type: integer
+          format: int32
+        wazaAriCount:
+          type: integer
+          format: int32
+        chuiCount:
+          type: integer
+          format: int32
+        hansokuChuiCount:
+          type: integer
+          format: int32
+        hansokuCount:
+          type: integer
+          format: int32
+        shikkakuCount:
+          type: integer
+          format: int32
+        disqualified:
+          type: boolean
+        effectiveScore:
+          $ref: "#/components/schemas/EffectiveScoreResponse_Public"
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreResponse_Public"
+        penalties:
+          type: array
+          items:
+            $ref: "#/components/schemas/PenaltyResponse_Public"
+      required:
+      - athlete
+      - chuiCount
+      - colour
+      - disqualified
+      - effectiveScore
+      - hansokuChuiCount
+      - hansokuCount
+      - ipponCount
+      - medicalClock
+      - penalties
+      - scores
+      - senshu
+      - shikkakuCount
+      - total
+      - wazaAriCount
+    StatusChangeResponse_Public:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - APPROVE
+          - REOPEN
+          - VOID
+        meta:
+          $ref: "#/components/schemas/EntryMetaResponse_Public"
+      required:
+      - kind
+      - meta
+    SuggestedResultResponse_Public:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        bothDisqualified:
+          type: boolean
+      required:
+      - bothDisqualified
+      - outcome
+      - reason
+      - winner
+    PagedModelAthleteResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteResponse"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+      required:
+      - content
+      - page
+    ProblemDetail:
+      type: object
+      description: An RFC 9457 problem detail
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Each failing field and why, on a failed validation, a field\
+            \ the request does not take, or a value its field does not take"
+      required:
+      - detail
+      - instance
+      - status
+      - title
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
