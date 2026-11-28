@@ -678,14 +678,15 @@ class ApiDescriptionIT {
    * refused, and what it allows passes.
    *
    * <p>Each case changes one value of a body that answers anything but 400, so a 400 is for that
-   * value. Refused: a field taken away, a field added at every level, a field sent twice, a value
-   * of each JSON type the schema does not take, and each stated bound broken, each answering a
-   * field error naming the path, a number past the range of its format included. Allowed: a field
-   * that is not required taken away, null where null is taken, and the edges of the text, numbers,
-   * lists, map keys and enum values the schema takes, the lowest and largest included. A 400 there
-   * from Jackson or Bean Validation is a rule the server enforces and the description does not
-   * state. A 400 from a rule the domain holds, across fields or against the game, carries no {@code
-   * errors} and passes: the description does not state those.
+   * value. Refused: a field taken away, a map key it requires taken away, a field added at every
+   * level, a field sent twice, a value of each JSON type the schema does not take, and each stated
+   * bound broken, each answering a field error naming the path, a number past the range of its
+   * format included. Allowed: a field that is not required taken away, null where null is taken,
+   * and the edges of the text, numbers, lists, map keys and enum values the schema takes, the
+   * lowest and largest included. A 400 there from Jackson or Bean Validation is a rule the server
+   * enforces and the description does not state. A 400 from a rule the domain holds, across fields
+   * or against the game, carries no {@code errors} and passes: the description does not state
+   * those.
    *
    * <p>A keyword this walk has no case for fails it, so a new one cannot go unproven, and a kind of
    * case that stops being made fails the count at the end.
@@ -737,7 +738,7 @@ class ApiDescriptionIT {
             "maximum",
             "pattern",
             "minItems",
-            "minProperties",
+            "required key",
             "enum",
             "enum by number",
             "enum by number as text",
@@ -906,9 +907,9 @@ class ApiDescriptionIT {
                   .containsExactlyInAnyOrder("type", "enum");
               assertThat(namesOf(bound.get("enum"))).doesNotContain("NOT_A_KEY");
               JsonNode first = valueAt(passing, at).valueStream().findFirst().orElseThrow();
+              // Into the passing map, so the keys it must hold are still there.
               changes.add(
-                  replaced(
-                      "propertyNames", passing, at, nodes.objectNode().set("NOT_A_KEY", first)));
+                  replaced("propertyNames", passing, at, withKey(passing, at, "NOT_A_KEY", first)));
               bound
                   .get("enum")
                   .valueStream()
@@ -918,8 +919,21 @@ class ApiDescriptionIT {
                               "allows a listed key",
                               passing,
                               at,
-                              nodes.objectNode().set(key.asString(), first))));
+                              withKey(passing, at, key.asString(), first))));
             }
+            case "required" ->
+                bound
+                    .valueStream()
+                    .forEach(key -> {
+                      JsonNode body = passing.deepCopy();
+                      ((ObjectNode) valueAt(body, at)).remove(key.asString());
+                      changes.add(
+                          new Change(
+                              "required key",
+                              pathOf(append(at, new Key(key.asString()))),
+                              body.toString(),
+                              Answer.NAMED));
+                    });
             case "maxLength" -> {
               changes.add(
                   replaced(
@@ -1068,7 +1082,7 @@ class ApiDescriptionIT {
     }
     if (types.contains("object") && value.path("additionalProperties").isObject()) {
       JsonNode first = valueAt(passing, at).valueStream().findFirst().orElseThrow();
-      if (!value.has("minProperties")) {
+      if (!value.has("minProperties") && !value.has("required")) {
         changes.add(allowed("allows an empty map", passing, at, nodes.objectNode()));
       }
       if (!value.has("propertyNames")) {
@@ -1118,6 +1132,13 @@ class ApiDescriptionIT {
             + ","
             + passing.toString().substring(1);
     return new Change("field sent twice", first, twice, Answer.NAMED);
+  }
+
+  /** The map at {@code at} in the passing body, with one key set. */
+  private static ObjectNode withKey(JsonNode passing, List<Object> at, String key, JsonNode value) {
+    ObjectNode map = (ObjectNode) valueAt(passing, at).deepCopy();
+    map.set(key, value);
+    return map;
   }
 
   /** The passing body with the object at {@code at} changed, answering a field error. */

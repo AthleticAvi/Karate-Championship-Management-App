@@ -493,16 +493,19 @@ read one.
   `RecordSchemaConverterTest` holds it to the real validator, one character at a time.
 - A `@Pattern` is anchored with `^(?:` and `)$`: Bean Validation matches the whole value, a pattern
   in the description matches anywhere in it.
+- `@EveryKeyOf` lists the keys a map must hold as its `required`: `pointValues` holds IPPON,
+  WAZA_ARI and YUKO. A missing one is a field error at its key, such as `pointValues[WAZA_ARI]`, and
+  `Settings` still refuses one, for every caller below the boundary.
 - `@WithinWeightLimit` is the configured limit, stated as the `maximum`. The generator cannot read
   a value from configuration, so the converter is given it.
 - A map states its keys, as `propertyNames`, and the constraints on its values. The generator reads
   the constraints on a list's items, but not on a map's type arguments, and a property customizer
   sees neither those nor the record.
 
-**Not in the description:** values that come from configuration, such as the side colours; the
-`X-Correlation-ID` a caller may send; and the rules the domain holds after the boundary, such as a WIN
-naming a winner, or `pointValues` holding every score level. Those answer 400 with a `detail` and no
-`errors`. Two rules differ from JSON Schema's and cannot be stated: an integer written with a fraction
+**Not in the description:** values that come from configuration, such as the side colours, but for
+the weight limit a request is held to; the `X-Correlation-ID` a caller may send; and the rules the
+domain holds after the boundary, such as a WIN naming a winner. Those answer 400 with a `detail` and
+no `errors`. Two rules differ from JSON Schema's and cannot be stated: an integer written with a fraction
 or an exponent, such as `1.0`, is refused, and a length counts UTF-16 units, so a character outside
 the Basic Multilingual Plane counts twice against a `maxLength`. Required response fields follow
 references into lists, maps and nullable references, so nested response records are held to the same

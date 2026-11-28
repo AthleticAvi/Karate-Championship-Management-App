@@ -2360,13 +2360,16 @@ components:
             type: integer
             format: int32
             exclusiveMinimum: 0
-          minProperties: 1
           propertyNames:
             type: string
             enum:
             - IPPON
             - WAZA_ARI
             - YUKO
+          required:
+          - IPPON
+          - WAZA_ARI
+          - YUKO
         leadToWin:
           type: integer
           format: int32

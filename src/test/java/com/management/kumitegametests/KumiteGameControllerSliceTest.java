@@ -895,6 +895,44 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     then(kumiteGameService()).shouldHaveNoInteractions();
   }
 
+  /**
+   * Every score level needs a value. A missing one is a field error at its key, as every schema
+   * failure is, so it is refused before the game is read.
+   */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "{\"IPPON\": 3, \"YUKO\": 1} | pointValues[WAZA_ARI]",
+        "{} | pointValues[IPPON], pointValues[WAZA_ARI], pointValues[YUKO]"
+      })
+  void settingsMissingScoreLevels_areRefusedNamingEachLevel(String pointValues, String missing)
+      throws Exception {
+    String[] fields = missing.split(", ");
+    var answer =
+        mockMvc
+            .perform(
+                put(GAME + "/settings", "game-1")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {"durationMs": 120000, "durationsOfferedMs": [120000],
+                         "pointValues": %s, "leadToWin": 8,
+                         "finalWindowMs": 15000, "lateScoreWindowMs": 1500, "chuiLimit": 3,
+                         "roundRobinForfeitPoints": 4, "addTimeStepsMs": [10000],
+                         "medicalTimeMs": 180000, "timeShownToleranceMs": 1000,
+                         "expectedVersion": 7}
+                        """
+                            .formatted(pointValues)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.length()").value(fields.length));
+    for (String field : fields) {
+      answer.andExpect(jsonPath("$.errors['" + field + "']").value("must have a value"));
+    }
+
+    then(kumiteGameService()).shouldHaveNoInteractions();
+  }
+
   @Test
   void refusedAction_isConflict_withTheReason() throws Exception {
     given(kumiteGameService().recordScore(eq("game-1"), any(), anyString()))
