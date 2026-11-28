@@ -82,8 +82,9 @@ Do not add a test that depends on a database running on your machine. Tests that
 1. **Fork** this repository and clone your fork.
 2. **Branch off `main`**, named `<type>/<issue-number>-<task-name>`, such as `feature/12-user-login`. Types: `feature`, `bug`, `change`, `enhancement`, `docs`, `chore`.
 3. Make your change, with tests. Start each commit message with an action verb, such as `Add login form`: see [`commits.md`](context/workflow/git/commits.md). CI checks this.
-4. Run `mvn verify` and make sure it passes.
-5. Push to your fork and open a pull request against `main`.
+4. If the change touches the API, update the API contract, `api/openapi.yaml`, in the same pull request. It is generated from the code and never edited by hand: `mvn verify -Dit.test=ApiContractIT -Dapi-contract.write=true` rewrites it, and `mvn verify` fails while it differs from the code.
+5. Run `mvn verify` and make sure it passes.
+6. Push to your fork and open a pull request against `main`.
 
 Keep your branch focused. If you discover a second problem while working, open an issue for it rather than fixing it in the same pull request.
 
