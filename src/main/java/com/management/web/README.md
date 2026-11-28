@@ -393,12 +393,26 @@ every list.
 ## [description] API description
 
 Generated from the code by springdoc, at `/v3/api-docs` and `/v3/api-docs.yaml`, under `dev` only:
-see `[cors]` in the config README for where settings live. There is no copy in the repo. No UI is
-included: the description is what a client needs, and any viewer can open it.
+see `[cors]` in the config README for where settings live. No UI is included: the description is
+what a client needs, and any viewer can open it.
 
-**Off in `prod`.** It would hand anyone a map of every write, and a client team can read it from
-`dev`, where it needs no login. It is a property, so no beans are created while it is off. The chain
-leaves its paths open in every profile, so turning it on in `prod` makes it public there too.
+**The contract is committed, as `api/openapi.yaml`.** It is the file a client builds against and
+generates a typed client from. It is the generated description, never edited by hand, so an API
+change updates it in the same PR, and the PR shows the change to the contract. `ApiContractIT`
+fails when the two differ, and its message names the one command that rewrites the file:
+
+```
+mvn verify -Dit.test=ApiContractIT -Dapi-contract.write=true
+```
+
+The test compares the parsed content, so the order of keys never fails it. The file leaves out
+`servers`: the generator names the address it was asked at, a random port in the test, and with none
+a client resolves the paths against where it read the file. The test reads and writes the file with
+swagger-core's YAML mapper, the one the generator writes with.
+
+**Off in `prod`.** It would hand anyone a map of every write, and the committed file is the
+published contract. It is a property, so no beans are created while it is off. The chain leaves its
+paths open in every profile, so turning it on in `prod` makes it public there too.
 
 **The generator cannot see runtime statuses.** On its own it lists no failure at all, and a 200 for
 every success. So:
