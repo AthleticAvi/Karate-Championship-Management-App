@@ -27,7 +27,9 @@ import org.springframework.stereotype.Service;
  * proxy, so a service calling its own annotated method would bypass it.
  *
  * <p>The action is applied to a freshly read game on every attempt, and reads the time itself, so a
- * retried entry takes the instant and order of the attempt that lands.
+ * retried entry takes the instant and order of the attempt that lands. An action may also read
+ * another aggregate, as an assignment reads the athlete or referee it names: that read is repeated
+ * on every attempt too.
  */
 @Service
 public class KumiteGameWriter {

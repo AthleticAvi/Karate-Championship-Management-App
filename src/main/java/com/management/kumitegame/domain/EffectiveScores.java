@@ -3,7 +3,6 @@ package com.management.kumitegame.domain;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -18,9 +17,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class EffectiveScores {
 
-  private static final Set<ResultReason> FORFEITS =
-      Set.of(ResultReason.HANSOKU, ResultReason.KIKEN, ResultReason.SHIKKAKU);
-
   private EffectiveScores() {
     throw new IllegalStateException("Utility class cannot be instantiated");
   }
@@ -32,12 +28,12 @@ final class EffectiveScores {
     if (format != GameFormat.ROUND_ROBIN || result == null) {
       return scores;
     }
-    if (result.bothDisqualified() || result.reason() == ResultReason.DOUBLE_DISQUALIFICATION) {
+    if (result.reason().isDoubleDisqualification(result.bothDisqualified())) {
       scores.replaceAll((side, score) -> EffectiveScore.zero());
       return scores;
     }
     Side winner = result.winner();
-    if (winner == null || !FORFEITS.contains(result.reason())) {
+    if (winner == null || !result.reason().isDisqualification()) {
       return scores;
     }
     EffectiveScore earned = Objects.requireNonNull(scores.get(winner));

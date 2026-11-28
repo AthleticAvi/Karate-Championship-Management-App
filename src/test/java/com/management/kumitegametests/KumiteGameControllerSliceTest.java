@@ -833,6 +833,33 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     then(kumiteGameService()).shouldHaveNoInteractions();
   }
 
+  /** A field sent twice is named by its path, inside a list and as a map key too. */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "/api/v1/kumite-games | POST | panel[0].role | {\"format\": \"ELIMINATION\","
+            + " \"medalGame\": false, \"extraGame\": false, \"akaAthleteId\": \"a\","
+            + " \"aoAthleteId\": \"b\", \"panel\": [{\"refereeId\": \"r\","
+            + " \"role\": \"JUDGE\", \"role\": \"REFEREE\"}]}",
+        "/api/v1/kumite-games/game-1/settings | PUT | pointValues[IPPON] | {\"durationMs\": 1,"
+            + " \"pointValues\": {\"IPPON\": 3, \"IPPON\": 2, \"WAZA_ARI\": 2,"
+            + " \"YUKO\": 1}}"
+      })
+  void nestedFieldSentTwice_isRefusedNamingItsPath(
+      String path, String method, String field, String body) throws Exception {
+    mockMvc
+        .perform(
+            request(HttpMethod.valueOf(method), path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors['" + field + "']").value("is sent more than once"))
+        .andExpect(jsonPath("$.errors.length()").value(1));
+
+    then(kumiteGameService()).shouldHaveNoInteractions();
+  }
+
   @Test
   void entryWithoutId_isRefusedNamingTheField() throws Exception {
     mockMvc
@@ -864,6 +891,44 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
                     """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors.durationMs").exists());
+
+    then(kumiteGameService()).shouldHaveNoInteractions();
+  }
+
+  /**
+   * Every score level needs a value. A missing one is a field error at its key, as every schema
+   * failure is, so it is refused before the game is read.
+   */
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "{\"IPPON\": 3, \"YUKO\": 1} | pointValues[WAZA_ARI]",
+        "{} | pointValues[IPPON], pointValues[WAZA_ARI], pointValues[YUKO]"
+      })
+  void settingsMissingScoreLevels_areRefusedNamingEachLevel(String pointValues, String missing)
+      throws Exception {
+    String[] fields = missing.split(", ");
+    var answer =
+        mockMvc
+            .perform(
+                put(GAME + "/settings", "game-1")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """
+                        {"durationMs": 120000, "durationsOfferedMs": [120000],
+                         "pointValues": %s, "leadToWin": 8,
+                         "finalWindowMs": 15000, "lateScoreWindowMs": 1500, "chuiLimit": 3,
+                         "roundRobinForfeitPoints": 4, "addTimeStepsMs": [10000],
+                         "medicalTimeMs": 180000, "timeShownToleranceMs": 1000,
+                         "expectedVersion": 7}
+                        """
+                            .formatted(pointValues)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.length()").value(fields.length));
+    for (String field : fields) {
+      answer.andExpect(jsonPath("$.errors['" + field + "']").value("must have a value"));
+    }
 
     then(kumiteGameService()).shouldHaveNoInteractions();
   }

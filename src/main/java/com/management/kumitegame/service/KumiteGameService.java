@@ -109,7 +109,8 @@ public class KumiteGameService {
   /**
    * Creates a game with a copy of the configured settings. Everything that can fail does so before
    * the one insert. The game checks what it was sent first, such as the size of the panel, so a
-   * request it refuses costs no read; then the athletes and referees are read.
+   * request it refuses costs no read; then the athletes and referees are read, once: the answer
+   * names them as that read found them.
    *
    * <p>Not retried by id: a retried create makes a second game. The id and the ids of the first
    * entries are given here.
@@ -124,11 +125,18 @@ public class KumiteGameService {
             recordedBy,
             clock.instant(),
             rules);
-    requireAthletes(List.of(newGame.akaAthleteId(), newGame.aoAthleteId()));
-    requireReferees(newGame.panel().stream().map(PanelMember::refereeId).toList());
+    Map<String, Athlete> athletes =
+        requireAthletes(List.of(newGame.akaAthleteId(), newGame.aoAthleteId()));
+    Map<String, Referee> referees =
+        requireReferees(newGame.panel().stream().map(PanelMember::refereeId).toList());
     KumiteGameDocument inserted =
         kumiteGameRepository.insert(KumiteGameDocumentMapper.toNewDocument(game));
-    GameRead read = read(KumiteGameDocumentMapper.toDomain(inserted, rules), inserted.getVersion());
+    GameRead read =
+        read(
+            KumiteGameDocumentMapper.toDomain(inserted, rules),
+            inserted.getVersion(),
+            athletes,
+            referees);
     return new Recording(read, read.state().warnings().stream().map(GameWarning::code).toList());
   }
 
@@ -241,17 +249,22 @@ public class KumiteGameService {
     return append(gameId, game -> game.recordSenshu(record, recordedBy, clock.instant()));
   }
 
-  /** The athlete or referee it names must exist, and is read before anything is written. */
+  /**
+   * The game checks the assignment first, as a create does, so a missing game answers 404 and an
+   * assignment it refuses costs no read. Then the athlete or referee it names must exist, read
+   * before anything is written. A retry already on record answers as the first did, unread. The
+   * lookup is part of the action, so a lost race reads it again with the game.
+   */
   public Recording recordAssignment(String gameId, NewAssignment assignment, String recordedBy) {
-    String athleteId = assignment.athleteId();
-    String refereeId = assignment.refereeId();
-    if (assignment.kind() == AssignmentKind.ATHLETE && athleteId != null) {
-      requireAthletes(List.of(athleteId));
-    }
-    if (assignment.kind() == AssignmentKind.PANEL_ADD && refereeId != null) {
-      requireReferees(List.of(refereeId));
-    }
-    return append(gameId, game -> game.recordAssignment(assignment, recordedBy, clock.instant()));
+    return append(
+        gameId,
+        game -> {
+          Recorded recorded = game.recordAssignment(assignment, recordedBy, clock.instant());
+          if (!recorded.replayed()) {
+            requireNamed(assignment);
+          }
+          return recorded;
+        });
   }
 
   public Recording recordAmendment(String gameId, NewAmendment amendment, String recordedBy) {
@@ -372,21 +385,37 @@ public class KumiteGameService {
         game.assignments().stream().map(Assignment::refereeId).filter(Objects::nonNull).toList());
   }
 
-  private void requireAthletes(Collection<String> athleteIds) {
-    requireAll(athleteIds, athleteService.findAll(athleteIds).keySet(), "athlete");
+  /** The athlete an athlete assignment puts on, or the referee a panel add adds, must exist. */
+  private void requireNamed(NewAssignment assignment) {
+    String athleteId = assignment.athleteId();
+    String refereeId = assignment.refereeId();
+    if (assignment.kind() == AssignmentKind.ATHLETE && athleteId != null) {
+      requireAthletes(List.of(athleteId));
+    }
+    if (assignment.kind() == AssignmentKind.PANEL_ADD && refereeId != null) {
+      requireReferees(List.of(refereeId));
+    }
   }
 
-  private void requireReferees(Collection<String> refereeIds) {
-    requireAll(refereeIds, refereeService.findAll(refereeIds).keySet(), "referee");
+  /** Every athlete named, by id. */
+  private Map<String, Athlete> requireAthletes(Collection<String> athleteIds) {
+    return requireAll(athleteIds, athleteService.findAll(athleteIds), "athlete");
   }
 
-  /** Refuses the first id that was not found, before anything is written. */
-  private static void requireAll(Collection<String> ids, Set<String> found, String noun) {
+  /** Every referee named, by id. */
+  private Map<String, Referee> requireReferees(Collection<String> refereeIds) {
+    return requireAll(refereeIds, refereeService.findAll(refereeIds), "referee");
+  }
+
+  /** Refuses the first id that was not found, before anything is written, or answers them all. */
+  private static <T> Map<String, T> requireAll(
+      Collection<String> ids, Map<String, T> found, String noun) {
     ids.stream()
-        .filter(id -> !found.contains(id))
+        .filter(id -> !found.containsKey(id))
         .findFirst()
         .ifPresent(missing -> {
           throw new InvalidGameRequestException("No " + noun + " has the id " + missing + ".");
         });
+    return found;
   }
 }

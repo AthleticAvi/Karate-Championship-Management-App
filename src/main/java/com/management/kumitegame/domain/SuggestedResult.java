@@ -64,12 +64,8 @@ public record SuggestedResult(
     }
     return suggested.outcome == outcome
         && suggested.reason == reason
-        && suggested.isDoubleDisqualification()
-            == (bothDisqualified || reason == ResultReason.DOUBLE_DISQUALIFICATION)
+        && suggested.reason.isDoubleDisqualification(suggested.bothDisqualified)
+            == reason.isDoubleDisqualification(bothDisqualified)
         && (suggested.winner == null || suggested.winner == winner);
-  }
-
-  private boolean isDoubleDisqualification() {
-    return bothDisqualified || reason == ResultReason.DOUBLE_DISQUALIFICATION;
   }
 }

@@ -93,10 +93,14 @@ a retry.
 
 ## [creation] Everything is read before anything is written
 
-A game is created with one insert, after the athletes and referees it names have been read. A
-missing one answers 400 and writes nothing. The game checks the request first, so a panel over its
-limit, or one athlete on both sides, is refused before any read. An assignment naming an athlete or referee reads it
-first the same way. The game's id and the ids of its first entries are given by the service, so
+A game is created with one insert, after the athletes and referees it names have been read, once:
+the answer names them from that read. A missing one answers 400 and writes nothing. The game checks the request first, so a panel over its
+limit, or one athlete on both sides, is refused before any read. An assignment takes the same
+order: the game is read and checks it, then the athlete or referee it names is read, then it is
+written. A missing game answers 404, whatever the assignment names, and one the game refuses costs
+no read. A retry already on record answers as the first did, with no read. The lookup runs inside
+the action the writer retries, so each attempt after a lost race reads the athlete or referee again
+with the game: a few small reads at this load, and the check holds for the attempt that lands. The game's id and the ids of its first entries are given by the service, so
 the domain type is never without an id: a create is not retried by id, and a retried create makes a
 second game.
 

@@ -13,12 +13,14 @@ import java.util.Map;
  * Every setting a game may change before it starts, in whole milliseconds. The rulebook version and
  * the panel limit are not here: they stay what configuration gave the game.
  *
+ * @param pointValues what each score level is worth: every level, IPPON, WAZA_ARI and YUKO
  * @param expectedVersion the game's {@code version} the change was chosen against
  */
 public record SettingsRequest(
     @Positive long durationMs,
     @NotEmpty List<@NotNull @Positive Long> durationsOfferedMs,
-    @NotEmpty Map<@NotNull ScoreLevel, @NotNull @Positive Integer> pointValues,
+    @NotNull @EveryKeyOf(ScoreLevel.class)
+        Map<@NotNull ScoreLevel, @NotNull @Positive Integer> pointValues,
     @Positive int leadToWin,
     @Positive long finalWindowMs,
     @PositiveOrZero long lateScoreWindowMs,

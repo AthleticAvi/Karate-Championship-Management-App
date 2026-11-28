@@ -19,10 +19,10 @@ public record SideState(
 
   /**
    * A standing HANSOKU or SHIKKAKU disqualifies the side from the game (Articles 10.3, 10.4). The
-   * penalties alone, as the result rules read them: {@link GameState#isDisqualified(Side)} adds the
-   * result that stands.
+   * penalties alone, as the result rules read them: {@link
+   * GameState#isDisqualifiedByPenaltyOrResult(Side)} adds the result that stands.
    */
-  public boolean isDisqualified() {
+  public boolean isDisqualifiedByPenalty() {
     return hansokuCount > 0 || shikkakuCount > 0;
   }
 }

@@ -21,8 +21,8 @@ public class DisqualificationRule implements SuggestionRule {
   @Override
   public Optional<SuggestedResult> suggest(Standing standing) {
     return Stream.of(Side.values())
-        .filter(side -> standing.side(side).isDisqualified())
-        .filter(side -> !standing.side(side.opponent()).isDisqualified())
+        .filter(side -> standing.side(side).isDisqualifiedByPenalty())
+        .filter(side -> !standing.side(side.opponent()).isDisqualifiedByPenalty())
         .findFirst()
         .map(offender -> SuggestedResult.win(offender.opponent(), reason(standing.side(offender))));
   }

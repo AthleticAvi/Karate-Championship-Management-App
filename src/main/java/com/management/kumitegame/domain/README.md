@@ -109,15 +109,20 @@ fail leave the game with no suggestion: see `[may-call]`.
   `roundRobinForfeitPoints` and what it scored, the points added as YUKO; a double disqualification
   gives both 0 (Articles 10.7.1, 6.2, 12.3.2). A HANSOKU with no result yet changes nothing.
   Elimination keeps what was scored. No score entry is ever added.
-- **A side is disqualified by a penalty or by the result that stands.** `GameState.isDisqualified`
-  is true while a HANSOKU or SHIKKAKU stands against the side, or while the current result is a WIN
-  by HANSOKU or SHIKKAKU the side lost, or disqualifies both sides (`bothDisqualified`, or
-  DOUBLE_DISQUALIFICATION). A SHIKKAKU given off the mat, or before the start, is often only the
-  result. KIKEN is a withdrawal, not a disqualification. A result with no winner disqualifies no
-  one unless it disqualifies both. A reopen to before the result, or a void, leaves no result
-  standing, so only the penalties count. The HANSOKU and SHIKKAKU counts stay penalty entries, and
-  the result rules read the penalties alone, through `SideState.isDisqualified`, so a result never
-  feeds the suggestion.
+- **A side is disqualified by a penalty or by the result that stands.**
+  `GameState.isDisqualifiedByPenaltyOrResult` is true while a HANSOKU or SHIKKAKU stands against the
+  side, or while the current result is a WIN by HANSOKU, SHIKKAKU or KIKEN the side lost, or
+  disqualifies both sides. A SHIKKAKU given off the mat, or before the start, is often only the
+  result. KIKEN disqualifies the athlete from the category (Articles 6.4, 12.2.11), by the owner's
+  ruling, reversing #195. `ResultReason.isDisqualification` names the three, for this and for the
+  effective score. A result with no winner disqualifies no one unless it disqualifies both.
+  A reopen to before the result, or a void, leaves no result standing, so only the penalties count.
+  The HANSOKU and SHIKKAKU counts stay penalty entries, and the result rules read the penalties
+  alone, through `SideState.isDisqualifiedByPenalty`, so a result never feeds the suggestion.
+- **A result disqualifies both sides** when it carries `bothDisqualified` or is a
+  DOUBLE_DISQUALIFICATION, flag or not. `ResultReason.isDoubleDisqualification` is the one place
+  that decides it, for the effective score, the side's disqualification and whether a result
+  agrees with the suggestion.
 - **The panel holds each referee once, and at most `panelLimit`,** 10 by default, from the settings
   snapshot. Both are refused at creation, a 400, and when a referee is added, a 409. A
   role changes by removing the referee and adding them again. Removing one not on it changes

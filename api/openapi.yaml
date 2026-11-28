@@ -1,6 +1,8 @@
 openapi: 3.1.0
 info:
   title: Karate Championship Management API
+  description: "A request body follows its schema and names each field once: a field\
+    \ sent twice is refused."
   version: v1
 paths:
   /api/v1/referees/{refereeId}:
@@ -2358,13 +2360,16 @@ components:
             type: integer
             format: int32
             exclusiveMinimum: 0
-          minProperties: 1
           propertyNames:
             type: string
             enum:
             - IPPON
             - WAZA_ARI
             - YUKO
+          required:
+          - IPPON
+          - WAZA_ARI
+          - YUKO
         leadToWin:
           type: integer
           format: int32
@@ -3208,6 +3213,7 @@ components:
           - "null"
           format: double
           exclusiveMinimum: 0
+          maximum: 250
       required:
       - name
     AthleteResponse:
@@ -4491,7 +4497,8 @@ components:
           additionalProperties:
             type: string
           description: "Each failing field and why, on a failed validation, a field\
-            \ the request does not take, or a value its field does not take"
+            \ the request does not take, a field sent twice, or a value its field\
+            \ does not take"
       required:
       - detail
       - instance

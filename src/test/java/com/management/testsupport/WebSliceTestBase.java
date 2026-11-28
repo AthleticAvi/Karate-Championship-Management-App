@@ -2,6 +2,7 @@ package com.management.testsupport;
 
 import com.management.account.service.AccountService;
 import com.management.athlete.service.AthleteService;
+import com.management.config.AthleteProperties;
 import com.management.config.KumiteGameProperties;
 import com.management.kumitegame.service.KumiteGameService;
 import com.management.referee.service.RefereeService;
@@ -40,12 +41,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * default security instead, because a configuration class is not part of it. Importing the real one
  * means every slice test goes through the real chain, and a test that writes names who is asking.
  *
- * <p><strong>The game settings, bound as in the application.</strong> A slice binds no settings
- * record of its own, and the game controller and the exception handler read the side colours.
+ * <p><strong>The settings, bound as in the application.</strong> A slice binds no settings record
+ * of its own: the game controller and the exception handler read the side colours, and an athlete's
+ * weight is checked against its limit.
  */
 @WebMvcTest
 @Import(SecurityConfiguration.class)
-@EnableConfigurationProperties(KumiteGameProperties.class)
+@EnableConfigurationProperties({KumiteGameProperties.class, AthleteProperties.class})
 @ActiveProfiles("test")
 public abstract class WebSliceTestBase {
 

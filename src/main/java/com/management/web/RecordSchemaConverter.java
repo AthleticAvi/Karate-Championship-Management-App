@@ -1,5 +1,7 @@
 package com.management.web;
 
+import com.management.athlete.web.WithinWeightLimit;
+import com.management.kumitegame.web.EveryKeyOf;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -10,6 +12,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +32,9 @@ import org.jspecify.annotations.Nullable;
  *   <li>The generator reads the constraints on a list's items, but not those on a map's keys and
  *       values. They are resolved here the way the generator resolves an item. No map holds
  *       records: such values would be written out whole, without their JSON view.
+ *   <li>{@link EveryKeyOf} names the keys a map must hold, which are the map's {@code required}.
+ *   <li>{@link WithinWeightLimit} takes its limit from configuration, which the generator cannot
+ *       read, so the limit it is given here is the {@code maximum}.
  * </ul>
  *
  * <p>A converter rather than a property customizer, because only the record holds a component's
@@ -43,6 +50,13 @@ final class RecordSchemaConverter implements ModelConverter {
   static final String NOT_BLANK =
       "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029"
           + "\\u205F\\u3000]";
+
+  private final BigDecimal weightLimitKg;
+
+  /** Takes the configured limit {@link WithinWeightLimit} holds a weight to. */
+  RecordSchemaConverter(BigDecimal weightLimitKg) {
+    this.weightLimitKg = weightLimitKg;
+  }
 
   @Override
   @SuppressWarnings("rawtypes")
@@ -75,7 +89,7 @@ final class RecordSchemaConverter implements ModelConverter {
     return resolved;
   }
 
-  private static void state(
+  private void state(
       RecordComponent component,
       Schema<?> property,
       Schema<?> record,
@@ -90,6 +104,14 @@ final class RecordSchemaConverter implements ModelConverter {
     Pattern pattern = component.getAnnotatedType().getAnnotation(Pattern.class);
     if (pattern != null) {
       property.setPattern("^(?:" + pattern.regexp() + ")$");
+    }
+    EveryKeyOf everyKey = component.getAnnotatedType().getAnnotation(EveryKeyOf.class);
+    if (everyKey != null) {
+      property.setRequired(
+          Arrays.stream(everyKey.value().getEnumConstants()).map(Enum::name).toList());
+    }
+    if (component.getAnnotatedType().isAnnotationPresent(WithinWeightLimit.class)) {
+      property.setMaximum(weightLimitKg);
     }
     if (Map.class.isAssignableFrom(component.getType())
         && component.getAnnotatedType() instanceof AnnotatedParameterizedType map) {

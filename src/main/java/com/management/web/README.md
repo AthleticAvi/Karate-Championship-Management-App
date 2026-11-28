@@ -153,9 +153,9 @@ between this contract and a silent shift under a dependency upgrade.
 - **A disqualification is `hansokuCount`, `shikkakuCount` and `disqualified` on each side,** derived
   on every read and never stored, in both views. The counts are the penalties standing after
   CANCELs. `disqualified` is true while either is above zero, or while `currentResult` disqualifies
-  the side: a WIN by HANSOKU or SHIKKAKU it lost, or a result disqualifying both, by
-  `bothDisqualified` or DOUBLE_DISQUALIFICATION. KIKEN is not a disqualification. A screen never
-  replays the penalties or reads the result to show it. See `[model]` in
+  the side: a WIN by HANSOKU, SHIKKAKU or KIKEN it lost, or a result disqualifying both, by
+  `bothDisqualified` or DOUBLE_DISQUALIFICATION. A screen never replays the penalties or reads the
+  result to show it. See `[model]` in
   `src/main/java/com/management/kumitegame/domain/README.md`.
 - **Enums serialise as their names**, uppercase, exactly as declared. An absent value is `null`.
 
@@ -189,6 +189,11 @@ Validation writes one, such as `panel[0].seat` or `pointValues[IPPON]`:
   used to answer 200 and change nothing.
 - `spring.jackson.datatype.enum.fail-on-numbers-for-enums`: an enum sent as a number, or a number
   in text. Jackson otherwise reads it as the constant at that position.
+- `spring.jackson.read.strict-duplicate-detection`: a field sent twice in one object, a map key
+  included, such as `{"weightKg": 60, "weightKg": 90}`. Jackson otherwise reads the last value, and
+  JSON leaves it to each reader. The parser stops between two fields, so the handler takes the name,
+  and whether it is a map key, from the parser. It answers after authentication and authorization,
+  as every body check does: the chain runs before the body is read.
 - `spring.jackson.mapper.allow-coercion-of-scalars`: text for a number or a boolean, such as `"5"`,
   and a number for a boolean.
 - `spring.jackson.deserialization.accept-float-as-int`: a fraction for a whole number. Jackson
@@ -203,9 +208,11 @@ with a wrong value and a broken constraint names only the wrong value. Query par
 unchanged: one a list does not take is ignored, as `sort` is.
 
 **Not refused by any setting:** Jackson reads the text `"Infinity"`, `"NaN"` and `"-Infinity"` as a
-`double`, and `1e400` as infinity, before any coercion check. `@Positive` refuses NaN and minus
-infinity, but an athlete's `weightKg` takes infinity, and is then written back as the text
-`"Infinity"`.
+`double`, and `1e400` as infinity, before any coercion check. A constraint refuses each instead:
+`@Positive` refuses NaN and minus infinity, and an athlete's `weightKg` is at most
+`athletes.weight-limit-kg`, through `@WithinWeightLimit`, so infinity is refused too. Taken, it
+would be written back as the text `"Infinity"`, which the response schema does not allow. A new
+`double` in a request needs a bound that refuses infinity.
 
 `ApiDescriptionIT` walks every request body the description states and proves both ways, one change
 at a time from a body that passes. What the description refuses is refused, naming the path: a
@@ -465,6 +472,10 @@ has no body. It is not a failure a client can treat as refused.
 The same class marks every field of a response as required, because a response always carries them,
 and adds `null` to the values of a nullable enum, which the generator leaves out.
 
+**A request names each field once.** JSON Schema cannot say it, so the description's `info` does,
+from `springdoc.open-api.info.description`, and `ApiDescriptionIT` sends every body with its first
+field twice.
+
 **A request states that it takes no other field.** The same class sets `additionalProperties: false`
 on every record a request body reaches, nested ones such as `PanelMemberRequest` included, because
 the API refuses any other: see `[validation]`. A map keeps the schema of its values. Responses do not
@@ -482,14 +493,19 @@ read one.
   `RecordSchemaConverterTest` holds it to the real validator, one character at a time.
 - A `@Pattern` is anchored with `^(?:` and `)$`: Bean Validation matches the whole value, a pattern
   in the description matches anywhere in it.
+- `@EveryKeyOf` lists the keys a map must hold as its `required`: `pointValues` holds IPPON,
+  WAZA_ARI and YUKO. A missing one is a field error at its key, such as `pointValues[WAZA_ARI]`, and
+  `Settings` still refuses one, for every caller below the boundary.
+- `@WithinWeightLimit` is the configured limit, stated as the `maximum`. The generator cannot read
+  a value from configuration, so the converter is given it.
 - A map states its keys, as `propertyNames`, and the constraints on its values. The generator reads
   the constraints on a list's items, but not on a map's type arguments, and a property customizer
   sees neither those nor the record.
 
-**Not in the description:** values that come from configuration, such as the side colours; the
-`X-Correlation-ID` a caller may send; and the rules the domain holds after the boundary, such as a WIN
-naming a winner, or `pointValues` holding every score level. Those answer 400 with a `detail` and no
-`errors`. Two rules differ from JSON Schema's and cannot be stated: an integer written with a fraction
+**Not in the description:** values that come from configuration, such as the side colours, but for
+the weight limit a request is held to; the `X-Correlation-ID` a caller may send; and the rules the
+domain holds after the boundary, such as a WIN naming a winner. Those answer 400 with a `detail` and
+no `errors`. Two rules differ from JSON Schema's and cannot be stated: an integer written with a fraction
 or an exponent, such as `1.0`, is refused, and a length counts UTF-16 units, so a character outside
 the Basic Multilingual Plane counts twice against a `maxLength`. Required response fields follow
 references into lists, maps and nullable references, so nested response records are held to the same
