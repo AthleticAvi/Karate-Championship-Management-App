@@ -1,11 +1,16 @@
 package com.management.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -58,6 +63,18 @@ class ArchitectureTest {
   private static final String[] GATEWAYS = {WEB, "..filters..", "..security.."};
   private static final String[] BUSINESS = {SERVICE, RULES};
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
+
+  /**
+   * Anything in a {@code service} package but a record or an exception: a bean such as {@code
+   * KumiteGameService}, an interface such as {@code AthleteReferences}, or a plain class an
+   * {@code @Bean} method registers. Not the reads and results a service returns, such as {@code
+   * GameRead}, or the exceptions it throws. An array is judged by its element type.
+   */
+  private static final DescribedPredicate<JavaClass> IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION =
+      resideInAPackage(SERVICE)
+          .and(not(RECORDS.or(assignableTo(Throwable.class))))
+          .onResultOf(JavaClass::getBaseComponentType)
+          .as("reside in a service package and are not a record or an exception");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -134,14 +151,15 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
+  /** Every feature's domain and the shared one. It does not cover the wiring in {@code config}. */
   @Test
-  void domainTypes_neverKnowTheApiShapes() {
+  void domain_neverDependsOnServiceRulesDataOrWeb() {
     noClasses()
         .that()
         .resideInAPackage(DOMAIN)
         .should()
         .dependOnClassesThat()
-        .resideInAPackage(WEB)
+        .resideInAnyPackage(SERVICE, RULES, DATA, WEB)
         .check(CLASSES);
   }
 
@@ -173,6 +191,48 @@ class ArchitectureTest {
                         feature,
                         feature.equals("kumitegame") ? Set.of("athlete", "referee") : Set.of()))
                 .toList())
+        .check(CLASSES);
+  }
+
+  /**
+   * A mapper translates and calls nothing: see {@code [mappers]} in the web README. A class nested
+   * in a mapper counts as the mapper.
+   */
+  @Test
+  void mappers_neverDependOnServices() {
+    assertThat(
+            CLASSES.stream()
+                .filter(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
+                .map(JavaClass::getSimpleName))
+        .contains(
+            "KumiteGameService",
+            "KumiteGameWriter",
+            "AthleteService",
+            "AccountRemoval",
+            "AthleteReferences",
+            "RefereeReferences",
+            "IdentityService")
+        .doesNotContain(
+            "GameRead", "Recording", "VersionedGameRead", "GameChangedException", "Versioned");
+    noClasses()
+        .that()
+        .resideInAPackage(WEB)
+        .and()
+        .haveNameMatching(".+Mapper(\\$.+)?")
+        .should()
+        .dependOnClassesThat(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
+        .check(CLASSES);
+  }
+
+  /** A game meets the athletes and referees it names only in the reads its service composes. */
+  @Test
+  void kumiteGameDomain_neverDependsOnAthleteOrReferee() {
+    noClasses()
+        .that()
+        .resideInAPackage(ROOT + ".kumitegame.domain..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(ROOT + ".athlete..", ROOT + ".referee..")
         .check(CLASSES);
   }
 

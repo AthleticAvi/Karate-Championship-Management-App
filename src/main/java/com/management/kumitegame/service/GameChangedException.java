@@ -1,4 +1,4 @@
-package com.management.kumitegame.domain;
+package com.management.kumitegame.service;
 
 /**
  * An absolute action chosen against a version the game has since moved past, or that lost to

@@ -72,6 +72,8 @@ Builds on: `tooling/static-analysis.md`
   edit to either package reads as a new cycle. Keep the rule strict and name the known edge with
   `ignoreDependency`.
 - The default matcher ignores line numbers, so ordinary edits do not count as new violations.
+- A predicate on what kind of type a dependency is, such as a record, sees an array as a type of
+  its own. Judge it by `getBaseComponentType()`, or an array of an allowed type is flagged.
 
 ## [verify] Verify
 
