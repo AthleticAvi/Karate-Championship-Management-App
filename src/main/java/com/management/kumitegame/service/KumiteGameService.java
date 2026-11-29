@@ -143,10 +143,10 @@ public class KumiteGameService {
   }
 
   /**
-   * The version of every stored record the game's read shows, so a reader can tell whether anything
-   * it shows has changed, and the read as {@link #get} gives it, folded only when asked. Each
-   * version is read with what it describes: the game's with the game, an athlete's or a referee's
-   * with its name. Nothing is read again for the fold, so the read matches the versions.
+   * What the game's read is made from, with the version of every stored record it shows, so a
+   * reader can tell whether anything it shows has changed. Each version is read with what it
+   * describes: the game's with the game, an athlete's or a referee's with its name. Nothing is
+   * folded: see {@link #read(VersionedGameRead)}.
    */
   public VersionedGameRead getVersioned(String gameId) {
     KumiteGameDocument stored = stored(gameId);
@@ -155,11 +155,11 @@ public class KumiteGameService {
     Map<String, Versioned<Referee>> referees = refereeService.findAllVersioned(refereeIds(game));
     return new VersionedGameRead(
         stored.getVersion(),
+        game,
+        Versioned.values(athletes),
         Versioned.versions(athletes),
-        Versioned.versions(referees),
-        () ->
-            read(
-                game, stored.getVersion(), Versioned.values(athletes), Versioned.values(referees)));
+        Versioned.values(referees),
+        Versioned.versions(referees));
   }
 
   /**
@@ -354,6 +354,16 @@ public class KumiteGameService {
     return kumiteGameRepository
         .findById(gameId)
         .orElseThrow(() -> new GameNotFoundException("No game has the id " + gameId));
+  }
+
+  /**
+   * The read as {@link #get} gives it, from what {@link #getVersioned} read: the history folded, at
+   * the server's time now. It reads nothing, so the read shows exactly the versions it came with,
+   * and a body built from it matches the tag built from them. Each call folds again, at a new time.
+   */
+  public GameRead read(VersionedGameRead versioned) {
+    return read(
+        versioned.game(), versioned.gameVersion(), versioned.athletes(), versioned.referees());
   }
 
   /** The game at that stored version, with the athletes and referees it names as they now stand. */

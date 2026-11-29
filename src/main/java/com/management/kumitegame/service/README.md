@@ -21,14 +21,17 @@ covers the `service` package of each feature.
   action on one. Reads the athletes and referees a game names, and composes `GameRead`; a list
   reads them once for the whole page, and filters on what the entries fold to: see `[lists]` in
   the web README. Builds every game with the `ResultRules` bean from `kumitegame.rules`, as
-  `KumiteGameWriter` does, so each read and action sees the suggestion. `getVersioned` answers, as `VersionedGameRead`, the version of the game
-  and of each athlete and referee it shows, each from the same read as what it describes: the
-  gateway builds the game's tag from them. The fold waits until the gateway asks for the read, and
-  reads nothing again, so a 304 costs only those reads. See `[conditional-reads]` in the web README.
+  `KumiteGameWriter` does, so each read and action sees the suggestion. `getVersioned` answers
+  `VersionedGameRead`: the game as stored and not folded, the athletes and referees it names, and
+  the version of each, each from the same read as what it describes. The gateway builds the game's
+  tag from them. `read` folds that record into a `GameRead` at the server's time and reads nothing,
+  so a 304 costs only the reads and a body always matches its tag. See `[conditional-reads]` in the
+  web README.
 - The reads `KumiteGameService` composes, in `kumitegame.service`, because no domain logic uses
   them: `GameRead`, the game with the athletes and referees it names and the stored version it was
-  read at; `Recording`, what a mutation answers; `VersionedGameRead`. `GameChangedException` sits
-  with them, because it holds a `GameRead`. `KumiteGame` never sees the version.
+  read at; `Recording`, what a mutation answers; `VersionedGameRead`, plain data with no function
+  in it. `GameChangedException` sits with them, because it holds a `GameRead`. `KumiteGame` never
+  sees the version.
 - `KumiteGameWriter`, in `kumitegame.service`: reads a game, applies an action, saves it against the
   version it read. Appends retry; absolute actions do not, and are made against the version the
   caller read. See `[writes]`.

@@ -315,9 +315,10 @@ answers at the same versions. The 304 carries no `serverTime`: the caller keeps 
 with that answer's own time, and `Date` gives the server's time to the second.
 
 **A 304 costs the reads of the versions and nothing more.** `getVersioned` reads the game and the
-athletes and referees it names, each with its version, and folds the history only when the handler
-asks for the read, which it does after the tag check. Nothing is read again for the fold, so a body
-always matches its tag.
+athletes and referees it names, each with its version, and folds nothing. The handler builds the tag
+from that record, and only on a 200 hands the same record to `read`, which folds the history and
+reads nothing. Two separate reads would have no transaction across them, so a change between them
+could give a body that does not match its tag: one record serves both, so a body always matches.
 
 **Cache policy.** The public view answers `Cache-Control: no-cache`, on its 200 and its 304: a
 browser keeps it and asks with the tag before showing it again. It is the same for every caller, so

@@ -370,7 +370,9 @@ public class KumiteGameController {
     return ResponseEntity.ok()
         .eTag(tag)
         .cacheControl(policy)
-        .body(KumiteGameMapper.toResponse(versioned.read(), properties.sideColours()));
+        .body(
+            KumiteGameMapper.toResponse(
+                kumiteGameService.read(versioned), properties.sideColours()));
   }
 
   /**
