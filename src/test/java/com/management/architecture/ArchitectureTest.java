@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -58,6 +60,25 @@ class ArchitectureTest {
   private static final String[] GATEWAYS = {WEB, "..filters..", "..security.."};
   private static final String[] BUSINESS = {SERVICE, RULES};
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
+
+  /** The beans in the {@code service} packages, such as {@code KumiteGameService}. */
+  private static final List<JavaClass> SERVICE_BEANS =
+      CLASSES.stream()
+          .filter(JavaClass.Predicates.resideInAPackage(SERVICE))
+          .filter(type -> type.isMetaAnnotatedWith(Component.class))
+          .toList();
+
+  /**
+   * A service bean, or a service type one extends or implements, such as {@code IdentityService} or
+   * {@code AthleteReferences}. Not the reads and results a service returns, such as {@code
+   * GameRead}.
+   */
+  private static final DescribedPredicate<JavaClass> A_SERVICE =
+      DescribedPredicate.describe(
+          "are a service, or a service type a service extends or implements",
+          type ->
+              JavaClass.Predicates.resideInAPackage(SERVICE).test(type)
+                  && SERVICE_BEANS.stream().anyMatch(bean -> bean.isAssignableTo(type.getName())));
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -173,6 +194,31 @@ class ArchitectureTest {
                         feature,
                         feature.equals("kumitegame") ? Set.of("athlete", "referee") : Set.of()))
                 .toList())
+        .check(CLASSES);
+  }
+
+  /** A mapper translates and calls nothing: see {@code [mappers]} in the web README. */
+  @Test
+  void mappers_neverDependOnServices() {
+    noClasses()
+        .that()
+        .resideInAPackage(WEB)
+        .and()
+        .haveSimpleNameEndingWith("Mapper")
+        .should()
+        .dependOnClassesThat(A_SERVICE)
+        .check(CLASSES);
+  }
+
+  /** A game meets the athletes and referees it names only in the reads its service composes. */
+  @Test
+  void kumiteGameDomain_neverDependsOnAthleteOrReferee() {
+    noClasses()
+        .that()
+        .resideInAPackage(ROOT + ".kumitegame.domain..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(ROOT + ".athlete..", ROOT + ".referee..")
         .check(CLASSES);
   }
 
