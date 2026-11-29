@@ -151,14 +151,15 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
+  /** Every feature's domain, and the shared one, sits below the other layers and reaches none. */
   @Test
-  void domainTypes_neverKnowTheApiShapes() {
+  void domain_neverDependsOnServiceRulesDataOrWeb() {
     noClasses()
         .that()
         .resideInAPackage(DOMAIN)
         .should()
         .dependOnClassesThat()
-        .resideInAPackage(WEB)
+        .resideInAnyPackage(SERVICE, RULES, DATA, WEB)
         .check(CLASSES);
   }
 

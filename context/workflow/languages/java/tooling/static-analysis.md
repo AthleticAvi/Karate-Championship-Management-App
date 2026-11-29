@@ -55,8 +55,6 @@ Builds on: `tooling/static-analysis.md`
 - Adding a second agent to the test JVM: use `@{argLine}` so JaCoCo's agent stays, and default the
   property to empty so a run with JaCoCo skipped still resolves it. Coverage staying the same proves
   the agent survived.
-- Two builds writing one output folder at once mix their execution data, and coverage falls for no
-  reason in the code. Run the gate alone, from clean, before reading a coverage failure.
 
 ## [archunit] ArchUnit
 
