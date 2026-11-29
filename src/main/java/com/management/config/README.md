@@ -44,8 +44,9 @@ local date-time, `localDateTime_isNeverUsed`.
 ## [may-call] May call
 
 Any feature's `domain` and the shared `domain`, the framework and the JDK. Never a `service`,
-`rules`, `data`, `web`, `filters` or `security` package. A feature's `service` and `web`,
-`security` and the starter may use this package; a `domain`, `rules` or `data` package never does.
+`rules`, `data`, `web`, `filters` or `security` package. A feature's `service` and `web`, the
+shared `web`, `security` and the starter may use this package; a `domain`, `rules` or `data`
+package never does.
 A strict rule each: `sharedPackages_useOnlyWhatTheirMayCallAllows` and
 `featureLayers_useOnlyWhatTheirMayCallAllows`.
 

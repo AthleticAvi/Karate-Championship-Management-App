@@ -37,8 +37,8 @@ class RepositoryDocsTest {
   private static final Path ARCHITECTURE_TEST =
       ROOT.resolve("src/test/java/com/management/architecture/ArchitectureTest.java");
   private static final Pattern RULE_CITATION =
-      Pattern.compile("`([a-z][A-Za-z0-9]*_[a-z][A-Za-z0-9]*)`");
-  private static final Pattern TEST_METHOD = Pattern.compile("\\bvoid (\\w+)\\(\\)");
+      Pattern.compile("`([a-z][A-Za-z0-9]*(?:_[a-z][A-Za-z0-9]*)+)`");
+  private static final Pattern TEST_METHOD = Pattern.compile("@Test\\s+void (\\w+)\\(\\)");
   private static final List<String> PROJECT_TERMS =
       List.of(
           "kumite",
@@ -139,6 +139,8 @@ class RepositoryDocsTest {
     assertThat(unknownRules("a strict rule, `layers_areFreeOfCycles`", rules)).isEmpty();
     assertThat(unknownRules("a strict rule, `layers_areFreeOfLoops`", rules))
         .containsExactly("layers_areFreeOfLoops");
+    assertThat(unknownRules("a strict rule, `layers_areFree_ofCycles`", rules))
+        .containsExactly("layers_areFree_ofCycles");
     assertThat(unknownRules("on `pull_request`, `snake_case` and `spring.main`", rules)).isEmpty();
   }
 

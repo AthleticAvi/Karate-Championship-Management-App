@@ -21,7 +21,8 @@ once.
 
 ## [may-call] May call
 
-Nothing in this application. Only a feature's `data` and `service` depend on it. A strict rule,
+Nothing in this application. Only a feature's `data` and `service`, and the shared `service`,
+depend on it. A strict rule,
 `sharedPackages_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Project facts

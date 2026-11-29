@@ -62,6 +62,13 @@ carrier holds data and no behaviour; static pure functions on a record are allow
 `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a carrier, and so would an abstract
 exception, as both a port and a carrier.
 
+A sealed carrier lists top-level types: one nested in it is not a carrier, so the interface is
+none of the three kinds.
+
+A bean that answers another feature's port, such as `GameReferences`, depends on no service bean:
+a strict rule, `portImplementations_dependOnNoServiceBean`. The owner of the port calls it, so a
+service bean behind it would close a cycle between beans that no cycle between classes shows.
+
 A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
 
 ## [may-call] May call

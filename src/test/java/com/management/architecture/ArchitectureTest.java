@@ -116,6 +116,17 @@ class ArchitectureTest {
   private static final DescribedPredicate<JavaClass> CARRIER =
       DescribedPredicate.describe("a carrier", ArchitectureTest::isCarrier);
 
+  /** A class in a service package that implements a port another feature's service package owns. */
+  private static final DescribedPredicate<JavaClass> ANSWERS_ANOTHER_FEATURES_PORT =
+      DescribedPredicate.describe(
+          "answer a port of another feature",
+          type ->
+              resideInAPackage(SERVICE).test(type)
+                  && type.getAllRawInterfaces().stream()
+                      .anyMatch(port ->
+                          resideInAPackage(SERVICE).test(port)
+                              && !port.getPackageName().equals(type.getPackageName())));
+
   /**
    * A {@code service} class a gateway other than a controller may not use. An array by its kind.
    */
@@ -256,6 +267,23 @@ class ArchitectureTest {
   @Test
   void serviceClasses_areFreeOfCycles() {
     slices().assignedFrom(SERVICE_CLASSES).should().beFreeOfCycles().check(CLASSES);
+  }
+
+  /**
+   * A bean that answers another feature's port, such as {@code GameReferences}, depends on no
+   * service bean. The feature that owns the port calls it, so a service bean behind it closes a
+   * cycle between beans that no cycle between classes shows: the athlete service needs the port,
+   * the port the game service, and the game service the athlete service.
+   */
+  @Test
+  void portImplementations_dependOnNoServiceBean() {
+    assertThat(CLASSES.stream().filter(ANSWERS_ANOTHER_FEATURES_PORT).map(JavaClass::getSimpleName))
+        .contains("GameReferences");
+    noClasses()
+        .that(ANSWERS_ANOTHER_FEATURES_PORT)
+        .should()
+        .dependOnClassesThat(resideInAPackage(SERVICE).and(BEAN))
+        .check(CLASSES);
   }
 
   /**
