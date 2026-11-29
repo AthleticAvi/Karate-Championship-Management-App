@@ -4,6 +4,7 @@
 
 - [purpose] Purpose
 - [owns] Owns
+- [kinds] Every class is a bean, a port or a carrier
 - [may-call] May call
 - [dependencies] Dependencies are one way
 - [writes] Every write a game takes
@@ -43,6 +44,24 @@ covers the `service` package of each feature.
   password reaches it already hashed.
 - `AccountRemoval`, in `account.service`: the one transaction in this application. See
   `[last-admin]`.
+
+## [kinds] Every class is a bean, a port or a carrier
+
+Each top-level class in a `service` package, of every feature and the shared one, is exactly one of:
+
+| Kind | What it is | Today |
+|---|---|---|
+| Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, each feature's service, `AccountRemoval` |
+| Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
+| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
+
+A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is judged with
+the class it sits in, and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A
+carrier holds data and no behaviour; static pure functions on a record are allowed, as in
+`Versioned`. A `@Service` record fails, as both a bean and a carrier, and so would an abstract
+exception, as both a port and a carrier.
+
+A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
 
 ## [may-call] May call
 

@@ -86,8 +86,9 @@ The store only changes on purpose. A fixed violation fails the build until you r
 `mvn test -Dtest=ArchitectureTest -Darchunit.freeze.store.default.allowStoreUpdate=true` and commit
 the store.
 
-Documentation types from the API description library stay in the web packages, never in a mapper. A
-strict rule fails on any other class using them. Spring Security types stay in `security`, the
+Documentation types from the API description library appear only in a web package, and there only
+in a controller, a record or a bean, never in a mapper, a validator or a helper: a strict rule,
+`documentationTypes_stayInTheGateways`. Spring Security types stay in `security`, the
 controllers and the shared `web` the same way.
 
 The cycle rule gives each layer of each feature a slice, such as `kumitegame.domain`, and each shared
@@ -98,9 +99,9 @@ An exception type sits in its feature, beside the types it carries. That is `dom
 carries a read the service composes, in which case it is `service`. The bases shared by athletes and
 referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`.
 
-A mapper in a `web` package depends on nothing in a `service` package except records and
-exceptions, and `kumitegame.domain` never depends on `athlete` or `referee`: a strict rule each. A
-game meets the athletes and referees it names only in the reads the service composes, and the cycle
+In a `web` package only a controller depends on a service bean or port: every other class uses a
+`service` package only for its carriers, a strict rule, `nonControllerWebClasses_useOnlyServiceCarriers`.
+`kumitegame.domain` never depends on `athlete` or `referee`: a strict rule. A game meets the athletes and referees it names only in the reads the service composes, and the cycle
 rule keeps a type that holds such a read out of `domain`.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each

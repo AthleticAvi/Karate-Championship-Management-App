@@ -512,8 +512,9 @@ the Basic Multilingual Plane counts twice against a `maxLength`. Required respon
 references into lists, maps and nullable references, so nested response records are held to the same
 rule.
 
-**Documentation annotations stay in the web packages, never in a mapper.** `ArchitectureTest` fails on
-any other class using them.
+**Documentation types stay in the web packages, and there in a controller, a record or a bean.**
+Never in a mapper, a validator or a helper: a strict rule, `documentationTypes_stayInTheGateways`.
+So `RecordSchemaConverter` is a bean, and so is any converter that joins it.
 
 **Jackson 2 is here for this.** springdoc reads types through swagger-core, which needs Jackson 2 and
 its YAML format. Spring MVC still uses Jackson 3 for every request and response. The framework adds
@@ -551,10 +552,10 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 ## [mappers] Mappers
 
 Each feature's mapper turns domain types into API responses, and requests into domain input. A
-mapper translates and calls nothing. It reads the `domain` types its feature may use, the results
-its feature's `service` returns, and its own records. It never reads a `data` or `rules` package. A
-strict rule in `ArchitectureTest` fails on a mapper, or a class nested in one, that depends on
-anything in a `service` package except records and exceptions.
+mapper holds no logic and depends on no service bean or port. Like every class in a `web` package
+but a controller, it uses a `service` package only for its carriers: a strict rule,
+`nonControllerWebClasses_useOnlyServiceCarriers`. What a bean, a port and a carrier are is in
+`[kinds]` in `src/main/java/com/management/kumitegame/service/README.md`.
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.

@@ -3,9 +3,10 @@ package com.management.architecture;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
-import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,18 +14,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -64,17 +71,47 @@ class ArchitectureTest {
   private static final String[] BUSINESS = {SERVICE, RULES};
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
 
+  /** A Spring bean: a class meta-annotated {@code @Component}, as {@code @Service} is. */
+  private static final DescribedPredicate<JavaClass> BEAN =
+      DescribedPredicate.describe("a bean", type -> type.isMetaAnnotatedWith(Component.class));
+
   /**
-   * Anything in a {@code service} package but a record or an exception: a bean such as {@code
-   * KumiteGameService}, an interface such as {@code AthleteReferences}, or a plain class an
-   * {@code @Bean} method registers. Not the reads and results a service returns, such as {@code
-   * GameRead}, or the exceptions it throws. An array is judged by its element type.
+   * What a bean implements or extends: an interface that is not sealed, such as {@code
+   * AthleteReferences}, or an abstract class, such as {@code IdentityService}. An enum or a record
+   * is never one, though the compiler marks an enum with an abstract method abstract. An abstract
+   * exception would be a port and a carrier both, so it fails the classification: none exists.
    */
-  private static final DescribedPredicate<JavaClass> IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION =
+  private static final DescribedPredicate<JavaClass> PORT =
+      DescribedPredicate.describe(
+          "a port",
+          type ->
+              type.isInterface()
+                  ? !type.reflect().isSealed()
+                  : !type.isEnum()
+                      && !type.isRecord()
+                      && type.getModifiers().contains(JavaModifier.ABSTRACT));
+
+  /**
+   * What a service hands out: a top-level record, enum, exception, or sealed interface whose every
+   * permitted type is a carrier. A nested type is never one, so a record nested in a bean is not.
+   */
+  private static final DescribedPredicate<JavaClass> CARRIER =
+      DescribedPredicate.describe("a carrier", ArchitectureTest::isCarrier);
+
+  /**
+   * A {@code service} class a gateway other than a controller may not use. An array by its kind.
+   */
+  private static final DescribedPredicate<JavaClass> IN_A_SERVICE_BUT_NOT_A_CARRIER =
       resideInAPackage(SERVICE)
-          .and(not(RECORDS.or(assignableTo(Throwable.class))))
+          .and(not(CARRIER))
           .onResultOf(JavaClass::getBaseComponentType)
-          .as("reside in a service package and are not a record or an exception");
+          .as("reside in a service package and are not a carrier");
+
+  /** Where the API description's types may appear: what describes the API, and what builds it. */
+  private static final DescribedPredicate<JavaClass> DESCRIBES_THE_API =
+      resideInAPackage(WEB)
+          .and(BEAN.or(RECORDS).or(metaAnnotatedWith(RestController.class)))
+          .as("reside in a web package and are a controller, a bean or a record");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -195,32 +232,46 @@ class ArchitectureTest {
   }
 
   /**
-   * A mapper translates and calls nothing: see {@code [mappers]} in the web README. A class nested
-   * in a mapper counts as the mapper.
+   * Every class in a {@code service} package is exactly one kind. A nested class is judged with the
+   * class it sits in, so only top-level classes are classified.
    */
   @Test
-  void mappers_neverDependOnServices() {
-    assertThat(
-            CLASSES.stream()
-                .filter(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
-                .map(JavaClass::getSimpleName))
+  void serviceClasses_areEachOneOfBeanPortOrCarrier() {
+    assertThat(kindOf(BEAN))
         .contains(
             "KumiteGameService",
             "KumiteGameWriter",
+            "GameReferences",
             "AthleteService",
-            "AccountRemoval",
-            "AthleteReferences",
-            "RefereeReferences",
-            "IdentityService")
-        .doesNotContain(
+            "RefereeService",
+            "AccountService",
+            "AccountRemoval");
+    assertThat(kindOf(PORT)).contains("AthleteReferences", "RefereeReferences", "IdentityService");
+    assertThat(kindOf(CARRIER))
+        .contains(
             "GameRead", "Recording", "VersionedGameRead", "GameChangedException", "Versioned");
+    classes()
+        .that()
+        .resideInAPackage(SERVICE)
+        .and()
+        .areTopLevelClasses()
+        .should(beExactlyOneOf(List.of(BEAN, PORT, CARRIER)))
+        .check(CLASSES);
+  }
+
+  /**
+   * In a web package only a controller calls a service: every other class, a mapper among them,
+   * uses a service package only for its carriers. See {@code [mappers]} in the web README.
+   */
+  @Test
+  void nonControllerWebClasses_useOnlyServiceCarriers() {
     noClasses()
         .that()
         .resideInAPackage(WEB)
         .and()
-        .haveNameMatching(".+Mapper(\\$.+)?")
+        .areNotMetaAnnotatedWith(RestController.class)
         .should()
-        .dependOnClassesThat(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
+        .dependOnClassesThat(IN_A_SERVICE_BUT_NOT_A_CARRIER)
         .check(CLASSES);
   }
 
@@ -236,14 +287,14 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
-  /** The shared web package, the controllers, and the request and response records. */
+  /**
+   * The controllers, the request and response records, and the beans that complete the description,
+   * all in web packages. Never a mapper, a validator or any other web class.
+   */
   @Test
   void documentationTypes_stayInTheGateways() {
     noClasses()
-        .that()
-        .resideOutsideOfPackage(WEB)
-        .or()
-        .haveSimpleNameEndingWith("Mapper")
+        .that(not(DESCRIBES_THE_API))
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage("io.swagger..", "org.springdoc..")
@@ -322,6 +373,48 @@ class ArchitectureTest {
   @Test
   void noUtilityPackage() {
     noClasses().should().resideInAPackage("..util..").check(CLASSES);
+  }
+
+  private static boolean isCarrier(JavaClass type) {
+    if (!type.isTopLevelClass()) {
+      return false;
+    }
+    if (type.isRecord() || type.isEnum() || type.isAssignableTo(Throwable.class)) {
+      return true;
+    }
+    Class<?> reflected = type.reflect();
+    return type.isInterface()
+        && reflected.isSealed()
+        && Arrays.stream(reflected.getPermittedSubclasses())
+            .allMatch(permitted -> isCarrier(CLASSES.get(permitted)));
+  }
+
+  private static List<String> kindOf(DescribedPredicate<JavaClass> kind) {
+    return CLASSES.stream()
+        .filter(resideInAPackage(SERVICE).and(kind))
+        .map(JavaClass::getSimpleName)
+        .toList();
+  }
+
+  private static ArchCondition<JavaClass> beExactlyOneOf(
+      List<DescribedPredicate<JavaClass>> kinds) {
+    return new ArchCondition<>("be exactly one of a bean, a port or a carrier") {
+      @Override
+      public void check(JavaClass type, ConditionEvents events) {
+        List<String> found =
+            kinds.stream()
+                .filter(kind -> kind.test(type))
+                .map(DescribedPredicate::getDescription)
+                .toList();
+        events.add(
+            new SimpleConditionEvent(
+                type,
+                found.size() == 1,
+                type.getName()
+                    + " is "
+                    + (found.isEmpty() ? "none of them" : String.join(" and ", found))));
+      }
+    };
   }
 
   private static List<String> packagePath(JavaClass type) {

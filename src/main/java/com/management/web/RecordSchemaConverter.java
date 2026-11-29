@@ -1,6 +1,7 @@
 package com.management.web;
 
 import com.management.athlete.web.WithinWeightLimit;
+import com.management.config.AthleteProperties;
 import com.management.kumitegame.web.EveryKeyOf;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
@@ -17,6 +18,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
 
 /**
  * States on a record's schema what the API enforces on it and the generator leaves out.
@@ -38,8 +40,10 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  *
  * <p>A converter rather than a property customizer, because only the record holds a component's
- * type arguments and their annotations: a property customizer sees neither.
+ * type arguments and their annotations: a property customizer sees neither. A bean, because the
+ * generator takes every converter bean as one of its own.
  */
+@Component
 final class RecordSchemaConverter implements ModelConverter {
 
   /**
@@ -54,8 +58,8 @@ final class RecordSchemaConverter implements ModelConverter {
   private final BigDecimal weightLimitKg;
 
   /** Takes the configured limit {@link WithinWeightLimit} holds a weight to. */
-  RecordSchemaConverter(BigDecimal weightLimitKg) {
-    this.weightLimitKg = weightLimitKg;
+  RecordSchemaConverter(AthleteProperties athletes) {
+    this.weightLimitKg = athletes.weightLimitKg();
   }
 
   @Override
