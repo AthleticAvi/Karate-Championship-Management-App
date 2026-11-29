@@ -55,6 +55,8 @@ Builds on: `tooling/static-analysis.md`
 - Adding a second agent to the test JVM: use `@{argLine}` so JaCoCo's agent stays, and default the
   property to empty so a run with JaCoCo skipped still resolves it. Coverage staying the same proves
   the agent survived.
+- Two builds writing one output folder at once mix their execution data, and coverage falls for no
+  reason in the code. Run the gate alone, from clean, before reading a coverage failure.
 
 ## [archunit] ArchUnit
 
@@ -72,6 +74,8 @@ Builds on: `tooling/static-analysis.md`
   edit to either package reads as a new cycle. Keep the rule strict and name the known edge with
   `ignoreDependency`.
 - The default matcher ignores line numbers, so ordinary edits do not count as new violations.
+- A predicate on what kind of type a dependency is, such as a record, sees an array as a type of
+  its own. Judge it by `getBaseComponentType()`, or an array of an allowed type is flagged.
 
 ## [verify] Verify
 
