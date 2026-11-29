@@ -550,9 +550,9 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 ## [mappers] Mappers
 
 Each feature's mapper turns domain types into API responses, and requests into domain input. A
-mapper reads `domain` types, its feature's records, and the reads its feature's `service`
-composes, such as `GameRead` and `Recording`. It never calls a service, and never reads a `data` or
-`rules` package.
+mapper translates and calls nothing. It reads its feature's `domain` types, the results its
+feature's `service` returns, and its own records. It never reads a `data` or `rules` package. A
+strict rule in `ArchitectureTest` fails on a mapper that depends on a service.
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.
@@ -564,10 +564,10 @@ composes, such as `GameRead` and `Recording`. It never calls a service, and neve
 
 `GlobalExceptionHandler` is the one place a failure becomes an HTTP response. It extends
 `ResponseEntityExceptionHandler`, so framework exceptions map too rather than falling through to the
-catch-all as 500s. The types it maps sit in the `domain` package of the feature that throws them,
-one exception type per meaning, apart from `GameChangedException`: see `[boundaries]` in
-`src/main/java/com/management/README.md`. Those an athlete and a referee share extend one base
-each in the shared `domain` package, and one handler answers that base.
+catch-all as 500s. One exception type per meaning. An exception type sits in its feature, beside
+the types it carries. That is `domain`, unless it carries a read the service composes, in which case
+it is `service`. The bases shared by athletes and referees sit in the shared `domain`, and one
+handler answers each base. See `[boundaries]` in `src/main/java/com/management/README.md`.
 
 Errors are RFC 9457 problem details: `application/problem+json`, with `status`, `title`, `detail`
 and `instance`. `type` is not sent, because no problem has a page to point at.

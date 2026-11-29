@@ -30,9 +30,9 @@ split by layer. Shared code sits in its own top-level packages.
 |---|---|---|
 | `<feature>.web` | The feature's controller, request and response records, and mapper | `web/README.md` |
 | `web` | What every feature's API shares: version prefix, role table, CORS, API description, `GlobalExceptionHandler` | `web/README.md` |
-| `<feature>.service` | Services | `kumitegame/service/README.md` |
+| `<feature>.service` | Services, the reads they compose, and the exception types that carry those reads | `kumitegame/service/README.md` |
 | `<feature>.rules` | The suggested-result chain, Spring beans behind a port the domain owns | `kumitegame/rules/README.md` |
-| `<feature>.domain` | Domain types, the vocabulary, the game's rules, and the exception types the feature throws | `kumitegame/domain/README.md` |
+| `<feature>.domain` | Domain types, the vocabulary, the game's rules, and the exception types that carry them | `kumitegame/domain/README.md` |
 | `<feature>.data` | Repositories, stored documents and their mappers | `kumitegame/data/README.md` |
 | `athlete` | The athlete aggregate | `athlete/README.md` |
 | `referee` | The referee aggregate, and the domain, document and mapper split every feature follows | `referee/README.md` |
@@ -94,10 +94,14 @@ The cycle rule gives each layer of each feature a slice, such as `kumitegame.dom
 package one. No cycle is accepted. A feature is any top-level package split into layers, so a new
 one falls under the feature rule without editing the test.
 
-Exception types sit in the `domain` package of the feature that throws them, and
-`GlobalExceptionHandler`, the gateway, in `web`. The one exception is `GameChangedException`, in
-`kumitegame.service`, because it holds the `GameRead` the service composes there. The bases an
-athlete's and a referee's extend sit in the shared `domain` package.
+An exception type sits in its feature, beside the types it carries. That is `domain`, unless it
+carries a read the service composes, in which case it is `service`. The bases shared by athletes and
+referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`.
+
+A mapper in a `web` package never depends on a service, and `kumitegame.domain` never depends on
+`athlete` or `referee`: a strict rule each. A game meets the athletes and referees it names only in
+the reads the service composes, and the cycle rule keeps a type that holds such a read out of
+`domain`.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each
 one slice and the feature rule does not see them as a feature: both `athlete` and `referee` may use

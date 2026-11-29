@@ -46,18 +46,20 @@ a game, by recording a result, and only an Admin annuls one.
   - The rules: `EntryKind`, the status matrix, and one class per warning, `ClockTolerance`,
     `LateScore`, `PenaltyLadder`, `SenshuWarnings` and `FormatCombination`, each reading the
     settings snapshot.
-- The exception types each feature throws, except `GameChangedException`, which holds a
-  `GameRead` and so sits with it in `kumitegame.service`. `GlobalExceptionHandler` maps them: see
-  `[errors]` in `src/main/java/com/management/web/README.md`.
+- The exception types each feature throws. An exception type sits in its feature, beside the
+  types it carries. That is `domain`, unless it carries a read the service composes, in which case
+  it is `service`. The bases shared by athletes and referees sit in the shared `domain`.
+  `GlobalExceptionHandler` maps them: see `[errors]` in
+  `src/main/java/com/management/web/README.md`.
 
 The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`, sit in
 `kumitegame.service`: see `[owns]` in `src/main/java/com/management/kumitegame/service/README.md`.
 
 ## [may-call] May call
 
-Other `domain` types. Never a `service`, `rules`, `data` or `web` package, and no Spring Data
-type: strict rules in `ArchitectureTest`. The athletes and referees a game names reach it only
-through `GameRead`, in `kumitegame.service`.
+Other `domain` types, but never an `athlete` or `referee` one. Never a `service`, `rules`, `data`
+or `web` package, and no Spring Data type: strict rules in `ArchitectureTest`. The athletes and
+referees a game names reach the gateway through `GameRead`, in `kumitegame.service`.
 
 The suggestion comes from `kumitegame.rules` through `ResultRules`, a port the domain owns. A game
 is built with it, through `KumiteGame.create` or the data mapper, so its fold includes the
