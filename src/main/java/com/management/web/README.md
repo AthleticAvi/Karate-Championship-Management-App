@@ -566,7 +566,9 @@ Each feature's mapper turns domain types into API responses, and requests into d
 mapper holds no logic and depends on no service bean or port. Like every class in a `web` package
 but a controller, it uses a `service` package only for its carriers: a strict rule,
 `nonControllerWebClasses_useOnlyServiceCarriers`. What a bean, a port and a carrier are is in
-`[kinds]` in `src/main/java/com/management/kumitegame/service/README.md`.
+`[kinds]` in `src/main/java/com/management/kumitegame/service/README.md`. That a mapper holds no
+logic and only translates is for review: see `[review-only-rules]` in
+`context/workflow/tooling/static-analysis.md`.
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.

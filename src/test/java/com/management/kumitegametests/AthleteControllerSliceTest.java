@@ -257,7 +257,7 @@ class AthleteControllerSliceTest extends WebSliceTestBase {
         .andExpect(jsonPath("$.current.name").value("Kenta"));
   }
 
-  /** A kind the handler has no response shape for is a server fault, and nothing of it is sent. */
+  /** A kind no feature's handler answers is a server fault, and nothing of it is sent. */
   @Test
   void update_whenTheChangedKindHasNoResponseShape_isServerError() throws Exception {
     given(athleteService().update("athlete-1", "Ken", 61.5))

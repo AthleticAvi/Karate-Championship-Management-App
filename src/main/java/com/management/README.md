@@ -28,7 +28,7 @@ split by layer. Shared code sits in its own top-level packages.
 
 | Package | Holds | README |
 |---|---|---|
-| `<feature>.web` | The feature's controller, request and response records, and mapper | `web/README.md` |
+| `<feature>.web` | The feature's controller, request and response records, mapper, and the handler for its own conflict | `web/README.md` |
 | `web` | What every feature's API shares: version prefix, resource paths, role table, CORS, API description, `GlobalExceptionHandler` | `web/README.md` |
 | `<feature>.service` | Services, the reads they compose, and the exception types that carry those reads | `kumitegame/service/README.md` |
 | `<feature>.rules` | The suggested-result chain, Spring beans behind a port the domain owns | `kumitegame/rules/README.md` |

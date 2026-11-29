@@ -58,7 +58,8 @@ Each top-level class in a `service` package, of every feature and the shared one
 A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is judged with
 the class it sits in, and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A
 carrier holds data and no behaviour; static pure functions on a record are allowed, as in
-`Versioned`. A `@Service` record fails, as both a bean and a carrier, and so would an abstract
+`Versioned`. No rule can tell behaviour from data, so that part is for review: see
+`[review-only-rules]` in `context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a carrier, and so would an abstract
 exception, as both a port and a carrier.
 
 A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
