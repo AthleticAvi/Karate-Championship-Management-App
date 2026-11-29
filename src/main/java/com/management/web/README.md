@@ -68,13 +68,14 @@ In this package:
 
 A feature's `web` package calls only its own `service`. It reads its own `domain`, the `domain` of
 each feature it may use, and the shared `domain`; it uses this package and `config`. Never `data`,
-`rules`, another feature's `web` or service: a strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
+`rules`, another feature's `web` or service. A strict rule,
+`featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 This package never uses a feature's `web`, a `service`, `data` or `rules`. It reads every feature's
-`domain` for the failures it maps, the shared `domain`, `config` for `CorsProperties`, and the header
-name in `filters`: a strict rule, `sharedPackages_useOnlyWhatTheirMayCallAllows`. A feature's `web` uses this package, one
-way. `security` depends on this package, never the reverse. `config` never depends back on this
-package, so the CORS wiring sits here.
+`domain` for the failures it maps, the shared `domain`, `config` for `CorsProperties`, and the
+header name in `filters`. A strict rule, `sharedPackages_useOnlyWhatTheirMayCallAllows`, which also
+keeps `config` off this package. A feature's `web` uses it one way, and `security` uses it for
+`ApiAccess`. So the CORS wiring sits here, and not in `config`.
 
 ## [contract] Response contract
 

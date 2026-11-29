@@ -43,7 +43,7 @@ The game's rules sit in `kumitegame.domain`: the aggregate refuses what is impos
 rule class per warning reads the game's settings. The suggested result is a chain of beans in
 `kumitegame.rules`, so adding a step adds a class. The domain owns the question, `ResultRules`, and
 each game is built with the bean, so its fold includes the suggestion and the domain never depends
-on the rules.
+on the rules: a strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 `[package-layout]` in `context/workflow/web-frameworks/spring-boot/standards/standards.md` names
 `web`, `domain` and `data` only. `service` is kept as a layer of its own, because the Spring Boot
@@ -127,10 +127,11 @@ referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits
 feature's conflict handler in that feature's `web`.
 
 In a `web` package only a controller depends on a service bean or port: every other class uses a
-`service` package only for its carriers, a strict rule, `nonControllerWebClasses_useOnlyServiceCarriers`.
-`kumitegame.domain` never depends on `athlete` or `referee`: its row allows only the shared
-`domain`. A game meets the athletes and referees it names only in the reads the service composes, and the cycle
-rule keeps a type that holds such a read out of `domain`.
+`service` package only for its carriers. A strict rule,
+`nonControllerWebClasses_useOnlyServiceCarriers`. `kumitegame.domain` never depends on `athlete` or
+`referee`: its row in `featureLayers_useOnlyWhatTheirMayCallAllows` allows only the shared
+`domain`. A game meets the athletes and referees it names only in the reads the service composes,
+and the same row keeps a type that holds such a read out of `domain`.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each
 one slice and neither matrix rule sees them as a feature: every feature may use them, as its rows

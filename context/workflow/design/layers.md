@@ -71,7 +71,7 @@ A folder with many files doing many things gets a nested one.
 | `[purpose]` | Its one job |
 | `[owns]` | The facts and files it owns |
 | `[contract]` | What it offers, and what it requires |
-| `[may-call]` | The layers it may depend on |
+| `[may-call]` | The layers it may depend on: an allowlist, and the source of the architecture test |
 | `[facts]` | Project facts an agent would not guess |
 
 Project facts live here, never in the workflow.

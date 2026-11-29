@@ -20,7 +20,7 @@ Status: enforced
 
 ## [principle] Principle
 
-A rule that only a reviewer enforces decays. Every rule in `standards/` is either mechanically checked or explicitly marked as review-only. When a defect class is found twice, the second fix includes the check that prevents the third.
+A rule that only a reviewer enforces decays. Every rule in `standards/`, and every structural rule any README states, is either mechanically checked or explicitly marked as review-only. When a defect class is found twice, the second fix includes the check that prevents the third.
 
 ## [gate-order] Gate order
 
@@ -93,6 +93,18 @@ Layer boundaries are checkable, so a test checks them rather than a reviewer. Ru
 already passes stay strict. Rules it does not pass are frozen: recorded violations pass, new
 ones fail, and the record only shrinks. This is the ratchet applied to architecture.
 
+- **`[may-call]` is an allowlist, and the architecture test is that same matrix.** Each layer's
+  row names what it may use, and anything not named fails. Every class sits in a row, so a new
+  layer or package fails until someone writes its row. A list of "never X" rules misses whatever
+  nobody thought to forbid.
+- **Rules key on package or framework stereotype, never on class name.** A name is a convention a
+  rename breaks silently, and a new class with another name escapes it.
+- **Every structural sentence names its rule.** A README that says a layer never does something
+  cites the test that fails when it does, or points to its review-only entry. A docs check fails
+  on a cited rule that does not exist.
+- **Prose never claims more than the check covers.** Where the rule is narrower than the sentence,
+  narrow the sentence or mark the rest review-only.
+
 ## [ci] CI
 
 Every gate that runs locally runs in CI on every change. A gate that runs only locally does not exist. CI runs against a clean checkout so nothing passes because of stale local state.
@@ -105,6 +117,14 @@ These cannot be mechanically checked and remain reviewer responsibility:
 - Whether a name describes what the thing does.
 - Whether a test asserts behaviour or restates the implementation.
 - Whether an abstraction earns itself.
+- **A dependency the compiled code does not show.** A compile-time constant is copied into the
+  class that uses it, so a rule that reads compiled code cannot see the edge, a cycle through it
+  included. Review question: does any new constant reference point against the matrix? Each stack's
+  how-to names which constants are copied, and the project records its proof.
+- **A gateway decides nothing, and a mapper only translates.** Whether a branch in a gateway is a
+  business decision or a translation is judgement: a rule can check what a gateway depends on,
+  never what it decides. Review question: would this branch change if a rule of the business
+  changed?
 
 ## [verify] Verify
 

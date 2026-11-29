@@ -59,8 +59,8 @@ The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`,
 
 Its own types and the shared `domain`, nothing else in this application: never an `athlete` or
 `referee` type, and never a `service`, `rules`, `data`, `web` or `config` package. A strict rule,
-`featureLayers_useOnlyWhatTheirMayCallAllows`. No Spring type: `domain_usesNoSpringType`. The athletes and referees a
-game names reach the gateway through `GameRead`, in `kumitegame.service`.
+`featureLayers_useOnlyWhatTheirMayCallAllows`. No Spring type: `domain_usesNoSpringType`. The
+athletes and referees a game names reach the gateway through `GameRead`, in `kumitegame.service`.
 
 The suggestion comes from `kumitegame.rules` through `ResultRules`, a port the domain owns. A game
 is built with it, through `KumiteGame.create` or the data mapper, so its fold includes the
