@@ -178,9 +178,12 @@ class ArchitectureTest {
       new SliceAssignment() {
         @Override
         public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
-          return javaClass.getPackageName().matches(".+\\.service(\\..+)?")
-              ? SliceIdentifier.of(javaClass.getName().split("\\$")[0])
-              : SliceIdentifier.ignore();
+          if (!resideInAPackage(SERVICE).test(javaClass)) {
+            return SliceIdentifier.ignore();
+          }
+          String name = javaClass.getName();
+          int nested = name.indexOf('$');
+          return SliceIdentifier.of(nested < 0 ? name : name.substring(0, nested));
         }
 
         @Override
