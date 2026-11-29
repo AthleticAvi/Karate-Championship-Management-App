@@ -48,27 +48,33 @@ In this package:
 
 - `ApiAccess`: the role table. See `[access]`.
 - `ApiVersionConfiguration`: `PREFIX`, the one place the version is named. It adds the prefix to
-  every feature controller through the framework's path matching, so a controller maps only its own
-  resource. It names one controller per feature, so a new feature's controller is added there.
-  Nothing else moves: the actuator, the error path and the API description stay where they are.
+  every `@RestController` under `com.management` through the framework's path matching, so a
+  controller maps only its own resource and a new feature's needs no change here. Nothing else
+  moves: the library controllers, the actuator, the error path and the API description stay where
+  they are.
+- `ApiPaths`: the path of each resource. Each controller's `@RequestMapping` and `ApiAccess` read it,
+  so this package names no feature's controller.
 - `ApiCorsConfiguration`: which browsers may call the API. See `[cors]`.
 - `ApiDescriptionConfiguration`: what the generated description cannot find. See `[description]`.
-- `RecordSchemaConverter`: what a request record enforces and the generator does not state. See
-  `[description]`.
+- `RecordSchemaConverter`: what a request record enforces and the generator does not state, and
+  the record lookup a feature's converter shares. `EveryKeyOf` and its validator, the constraint
+  any map of an enum's keys may take. See `[description]`.
 - `ApiMediaTypeConfiguration`: keeps the API on JSON, and text on text. See `[description]` and
   `[validation]`.
-- `GlobalExceptionHandler`: the inbound gateway for failures. See `[errors]`.
+- `GlobalExceptionHandler`: the inbound gateway for failures, and `ConflictProblem`, the 409 every
+  feature's conflict handler builds. See `[errors]`.
 
 ## [may-call] May call
 
-A feature's `web` package calls its own `service`, and the `domain` types its mapper reads and its
-records carry. Never `data` or `rules`.
+A feature's `web` package calls only its own `service`. It reads its own `domain`, the `domain` of
+each feature it may use, and the shared `domain`; it uses this package and `config`. Never `data`,
+`rules`, another feature's `web` or service: a strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
-Three narrow additions: `config` for `CorsProperties` and the side colours in
-`KumiteGameProperties`, the header name in `filters`, and `domain` enums for the values a request
-or response carries. `security` depends on this package, never the
-reverse. `config` never depends back on this package, because
-services depend on `config`, so that would be a cycle. That is why the CORS wiring sits here.
+This package never uses a feature's `web`, a `service`, `data` or `rules`. It reads every feature's
+`domain` for the failures it maps, the shared `domain`, `config` for `CorsProperties`, and the header
+name in `filters`: a strict rule, `sharedPackages_useOnlyWhatTheirMayCallAllows`. A feature's `web` uses this package, one
+way. `security` depends on this package, never the reverse. `config` never depends back on this
+package, so the CORS wiring sits here.
 
 ## [contract] Response contract
 
@@ -97,7 +103,8 @@ sees a document: each feature keeps its stored form in `data`.
 
 `ApiAccess` is the one statement of the role table. The filter chain builds its rules from it, and
 the description reads it, so the two cannot disagree. It sits here because the description may only
-live in the web packages and `security` already depends on it, so the reverse would be a cycle.
+live in the web packages and `security` already depends on it, so the reverse would be a cycle. It
+names each path from `ApiPaths`, which each controller maps, so it reads no feature's controller.
 
 | Level | Endpoints under `/api/v1` |
 |---|---|
@@ -494,11 +501,13 @@ read one.
   `RecordSchemaConverterTest` holds it to the real validator, one character at a time.
 - A `@Pattern` is anchored with `^(?:` and `)$`: Bean Validation matches the whole value, a pattern
   in the description matches anywhere in it.
-- `@EveryKeyOf` lists the keys a map must hold as its `required`: `pointValues` holds IPPON,
-  WAZA_ARI and YUKO. A missing one is a field error at its key, such as `pointValues[WAZA_ARI]`, and
-  `Settings` still refuses one, for every caller below the boundary.
+- `@EveryKeyOf`, in this package, lists the keys a map must hold as its `required`: `pointValues`
+  holds IPPON, WAZA_ARI and YUKO. A missing one is a field error at its key, such as
+  `pointValues[WAZA_ARI]`, and `Settings` still refuses one, for every caller below the boundary.
 - `@WithinWeightLimit` is the configured limit, stated as the `maximum`. The generator cannot read
-  a value from configuration, so the converter is given it.
+  a value from configuration, so `WeightLimitSchemaConverter`, a converter bean in `athlete.web`, is
+  given it. It finds each record component through `RecordSchemaConverter`, so this package reads
+  no feature's annotation.
 - A map states its keys, as `propertyNames`, and the constraints on its values. The generator reads
   the constraints on a list's items, but not on a map's type arguments, and a property customizer
   sees neither those nor the record.
@@ -544,7 +553,8 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 - `SettingsRequest`, `ResultRequest` and `StatusChangeRequest` require `expectedVersion`;
   `ClockActionRequest` takes it for SET_TIME only. `KumiteGameResponse` carries `version`.
 - `@Schema` on them feeds the API description and nothing else: see `[description]`.
-- Requests stop at the gateway. No `service` package imports them.
+- Requests stop at the gateway. No `service` package imports them: a strict rule,
+  `featureLayers_useOnlyWhatTheirMayCallAllows`.
 - `AccountRequest` holds a password in clear, so its `toString` leaves it out. A password within the
   character limit can still pass the 72 bytes the hash takes: the encoder refuses it, and the handler
   for an illegal argument answers 400.
@@ -559,18 +569,27 @@ but a controller, it uses a `service` package only for its carriers: a strict ru
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.
-- `AthleteMapper`: `Athlete` to `AthleteResponse`. `GlobalExceptionHandler` uses it for `current`.
-- `RefereeMapper`: `Referee` to `RefereeResponse`. `GlobalExceptionHandler` uses it for `current`.
+- `AthleteMapper`: `Athlete` to `AthleteResponse`. `AthleteExceptionHandler` uses it for `current`.
+- `RefereeMapper`: `Referee` to `RefereeResponse`. `RefereeExceptionHandler` uses it for `current`.
 - `AccountMapper`: `AccountRequest` and a hash to `NewAccount`, `Account` to `AccountResponse`.
 
 ## [errors] Error contract
 
-`GlobalExceptionHandler` is the one place a failure becomes an HTTP response. It extends
-`ResponseEntityExceptionHandler`, so framework exceptions map too rather than falling through to the
-catch-all as 500s. One exception type per meaning. An exception type sits in its feature, beside
+`GlobalExceptionHandler` is one place a failure becomes an HTTP response, plus each feature's
+conflict body. It extends `ResponseEntityExceptionHandler`, so framework exceptions map too rather
+than falling through to the catch-all as 500s.
+
+**Each feature answers its own 409 with `current`.** The record goes back in its feature's response
+shape, which only that feature's mapper builds, and this package never reads a feature's `web`. So
+`KumiteGameExceptionHandler`, `AthleteExceptionHandler` and `RefereeExceptionHandler` each sit in
+their feature's `web`, as `@RestControllerAdvice(basePackageClasses = <its controller>)` with
+`@Order(Ordered.HIGHEST_PRECEDENCE)`, and build the body with `ConflictProblem`. The global advice
+stays unordered, so it comes last: Spring takes the first advice in order that maps the exception,
+and the global one maps `Exception`. A new feature with a conflict that carries `current` adds its
+own handler the same way. One exception type per meaning. An exception type sits in its feature, beside
 the types it carries. That is `domain`, unless it carries a read the service composes, in which case
 it is `service`. The bases shared by athletes and referees sit in the shared `domain`, and one
-handler answers each base. See `[boundaries]` in `src/main/java/com/management/README.md`.
+handler answers each base, but for the changed one: each feature answers its own kind. See `[boundaries]` in `src/main/java/com/management/README.md`.
 
 Errors are RFC 9457 problem details: `application/problem+json`, with `status`, `title`, `detail`
 and `instance`. `type` is not sent, because no problem has a page to point at.
@@ -590,7 +609,7 @@ and `instance`. `type` is not sent, because no problem has a page to point at.
 | A username already taken | 409 | `AccountAlreadyExistsException` | the message |
 | Removing the last Admin | 409 | `LastAdminException` | the message |
 | A write that lost to another through every retry | 409 | `OptimisticLockingFailureException`, `DataIntegrityViolationException` (framework) | generic |
-| An athlete update or a referee rename that lost to another write | 409 | `IdentityChangedException`: `AthleteChangedException`, `RefereeChangedException` | fixed, plus a `current` extension property holding the athlete or referee as it now stands. Not retried. A kind with no response shape in the handler answers 500 |
+| An athlete update or a referee rename that lost to another write | 409 | `IdentityChangedException`: `AthleteChangedException`, `RefereeChangedException` | fixed, plus a `current` extension property holding the athlete or referee as it now stands, from its feature's handler. Not retried. A kind no feature's handler answers reaches the catch-all, a 500 |
 | Setting the time, a result, a settings change, or an approve, reopen or void sent with a stale `expectedVersion`, or that lost to another write | 409 | `GameChangedException` | fixed, plus `current`, the game as it now stands, with its `version`. Not retried |
 | An action the data would contradict: an entry id reused for another action, a CANCEL of something missing or cancelled, a settings change after the start, one athlete on both sides, a referee already on the panel, a full panel, an exchange that has not happened | 409 | `ActionRefusedException` | the message |
 | Deleting an athlete or referee a game names | 409 | `IdentityInUseException`: `AthleteInUseException`, `RefereeInUseException` | the message |

@@ -38,7 +38,7 @@ The request line is `Request completed` at INFO, with these fields:
 
 ## [may-call] May call
 
-Nothing in this application. Never a `service`, `data` or `rules` package.
+Nothing in this application. A strict rule, `sharedPackages_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Project facts
 

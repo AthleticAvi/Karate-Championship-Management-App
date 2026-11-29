@@ -3,20 +3,12 @@ package com.management.web;
 import com.management.account.domain.AccountAlreadyExistsException;
 import com.management.account.domain.AccountNotFoundException;
 import com.management.account.domain.LastAdminException;
-import com.management.athlete.domain.Athlete;
-import com.management.athlete.web.AthleteMapper;
-import com.management.config.KumiteGameProperties;
-import com.management.domain.IdentityChangedException;
 import com.management.domain.IdentityInUseException;
 import com.management.domain.IdentityNotFoundException;
 import com.management.kumitegame.domain.ActionForbiddenException;
 import com.management.kumitegame.domain.ActionRefusedException;
 import com.management.kumitegame.domain.GameNotFoundException;
 import com.management.kumitegame.domain.InvalidGameRequestException;
-import com.management.kumitegame.service.GameChangedException;
-import com.management.kumitegame.web.KumiteGameMapper;
-import com.management.referee.domain.Referee;
-import com.management.referee.web.RefereeMapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -66,6 +58,12 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
  * an absent type as {@code about:blank}, and a URI pointing at documentation that does not exist is
  * worse than no URI. Add one per problem when there is somewhere real to point it.
  *
+ * <p><strong>Each feature answers its own conflicts.</strong> A 409 that carries the record as it
+ * now stands, in {@code current}, needs that feature's mapper, so it is answered by an advice in
+ * the feature's web package, ordered first and scoped to that feature's controllers. This one stays
+ * unordered, so it comes last: the first advice in order that maps an exception answers it, and
+ * this one maps {@link Exception}.
+ *
  * <p><strong>Logging follows the status class.</strong> A 4xx is normal traffic and is logged at
  * debug, if at all; logging client mistakes at error level trains people to ignore the error log. A
  * 5xx is logged at error with the throwable, because it is the server's fault and someone has to be
@@ -75,13 +73,6 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-  private final KumiteGameProperties gameProperties;
-
-  /** The side colours, so a game sent back in {@code current} reads as every other answer does. */
-  public GlobalExceptionHandler(KumiteGameProperties gameProperties) {
-    this.gameProperties = gameProperties;
-  }
 
   /**
    * The catch-all.
@@ -162,35 +153,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(IdentityNotFoundException.class)
   public ProblemDetail handleIdentityNotFound(IdentityNotFoundException ex) {
     return notFound(StringUtils.capitalize(ex.noun()) + " not found", ex);
-  }
-
-  /**
-   * A change to an athlete or referee that lost to another write: 409, with it as it now stands.
-   *
-   * <p>A change sets values, so retrying it would overwrite what the caller never saw. The current
-   * one goes back in a {@code current} extension property, in its own response shape, so the caller
-   * can decide without a second read. A kind with no case here is a server fault.
-   */
-  @ExceptionHandler(IdentityChangedException.class)
-  public ProblemDetail handleIdentityChanged(IdentityChangedException ex) {
-    return switch (ex.current()) {
-      case Athlete athlete -> changed(ex, ex.noun(), AthleteMapper.toResponse(athlete));
-      case Referee referee -> changed(ex, ex.noun(), RefereeMapper.toResponse(referee));
-      default -> handleUnexpectedException(ex);
-    };
-  }
-
-  /**
-   * An absolute action on a game that has changed since the version the caller sent, or that lost
-   * to another write inside the request: 409, with the game as it now stands.
-   *
-   * <p>Setting the time, recording a result, changing the settings or a status change sets a value,
-   * so applying it anyway would overwrite what the caller never saw.
-   */
-  @ExceptionHandler(GameChangedException.class)
-  public ProblemDetail handleGameChanged(GameChangedException ex) {
-    return changed(
-        ex, "game", KumiteGameMapper.toResponse(ex.current(), gameProperties.sideColours()));
   }
 
   /** Deleting an athlete or referee a game names: the title names which. */
@@ -441,20 +403,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST, "The request contained an invalid value.");
     problem.setTitle("Invalid request");
-    return problem;
-  }
-
-  /** A write that lost to another: 409, with what it lost to in {@code current}. */
-  private static ProblemDetail changed(Exception ex, String noun, Object current) {
-    log.debug("Concurrent update (409): {}", ex.getMessage());
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.CONFLICT,
-            "Someone else changed this "
-                + noun
-                + " at the same moment. It is returned as it now stands.");
-    problem.setTitle("Concurrent update");
-    problem.setProperty("current", current);
     return problem;
   }
 

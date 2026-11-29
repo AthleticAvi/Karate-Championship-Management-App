@@ -49,7 +49,7 @@ a game, by recording a result, and only an Admin annuls one.
 - The exception types each feature throws. An exception type sits in its feature, beside the
   types it carries. That is `domain`, unless it carries a read the service composes, in which case
   it is `service`. The bases shared by athletes and referees sit in the shared `domain`.
-  `GlobalExceptionHandler` maps them: see `[errors]` in
+  `GlobalExceptionHandler` maps them, and each feature's handler its conflict: see `[errors]` in
   `src/main/java/com/management/web/README.md`.
 
 The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`, sit in
@@ -57,11 +57,10 @@ The reads the service composes, `GameRead`, `Recording` and `VersionedGameRead`,
 
 ## [may-call] May call
 
-Other `domain` types, but never an `athlete` or `referee` one:
-`kumiteGameDomain_neverDependsOnAthleteOrReferee`. Never a `service`, `rules`, `data` or `web`
-package: `domain_neverDependsOnServiceRulesDataOrWeb`. No Spring Data type:
-`domainTypes_carryNoPersistenceMapping`. All three are strict rules in `ArchitectureTest`. The
-athletes and referees a game names reach the gateway through `GameRead`, in `kumitegame.service`.
+Its own types and the shared `domain`, nothing else in this application: never an `athlete` or
+`referee` type, and never a `service`, `rules`, `data`, `web` or `config` package. A strict rule,
+`featureLayers_useOnlyWhatTheirMayCallAllows`. No Spring type: `domain_usesNoSpringType`. The athletes and referees a
+game names reach the gateway through `GameRead`, in `kumitegame.service`.
 
 The suggestion comes from `kumitegame.rules` through `ResultRules`, a port the domain owns. A game
 is built with it, through `KumiteGame.create` or the data mapper, so its fold includes the

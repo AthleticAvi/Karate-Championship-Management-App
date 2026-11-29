@@ -1,9 +1,5 @@
 package com.management.web;
 
-import com.management.account.web.AccountController;
-import com.management.athlete.web.AthleteController;
-import com.management.kumitegame.web.KumiteGameController;
-import com.management.referee.web.RefereeController;
 import java.util.List;
 import org.springframework.http.HttpMethod;
 
@@ -13,7 +9,8 @@ import org.springframework.http.HttpMethod;
  * <p>The filter chain builds its rules from this, and the API description reads it for the failures
  * and the scheme each operation states, so the two cannot disagree. It lives here because the
  * description may only sit in this package, and the {@code security} package already depends on
- * this one. Anything not listed is refused, whoever asks.
+ * this one. It names each path from {@link ApiPaths}, as each controller maps it, so this package
+ * reads no feature's. Anything not listed is refused, whoever asks.
  */
 public final class ApiAccess {
 
@@ -27,13 +24,13 @@ public final class ApiAccess {
   /** One endpoint. The path is the mapped pattern, as the description also names it. */
   public record Rule(HttpMethod method, String path, Level level) {}
 
-  private static final String GAMES = ApiVersionConfiguration.PREFIX + KumiteGameController.PATH;
+  private static final String GAMES = ApiVersionConfiguration.PREFIX + ApiPaths.GAMES;
   private static final String ONE_GAME = GAMES + "/{gameId}";
-  private static final String ATHLETES = ApiVersionConfiguration.PREFIX + AthleteController.PATH;
+  private static final String ATHLETES = ApiVersionConfiguration.PREFIX + ApiPaths.ATHLETES;
   private static final String ONE_ATHLETE = ATHLETES + "/{athleteId}";
-  private static final String REFEREES = ApiVersionConfiguration.PREFIX + RefereeController.PATH;
+  private static final String REFEREES = ApiVersionConfiguration.PREFIX + ApiPaths.REFEREES;
   private static final String ONE_REFEREE = REFEREES + "/{refereeId}";
-  private static final String ACCOUNTS = ApiVersionConfiguration.PREFIX + AccountController.PATH;
+  private static final String ACCOUNTS = ApiVersionConfiguration.PREFIX + ApiPaths.ACCOUNTS;
 
   /**
    * Anyone may list and read athletes, referees and games, a game as its public view; a game's full
@@ -50,7 +47,7 @@ public final class ApiAccess {
           new Rule(HttpMethod.GET, GAMES, Level.PUBLIC),
           new Rule(HttpMethod.GET, ONE_GAME, Level.PUBLIC),
           new Rule(HttpMethod.POST, GAMES, Level.SCOREKEEPER),
-          new Rule(HttpMethod.GET, ONE_GAME + KumiteGameController.FULL_VIEW, Level.SCOREKEEPER),
+          new Rule(HttpMethod.GET, ONE_GAME + ApiPaths.FULL_VIEW, Level.SCOREKEEPER),
           new Rule(HttpMethod.PUT, ONE_GAME + "/settings", Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + "/scores", Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + "/penalties", Level.SCOREKEEPER),

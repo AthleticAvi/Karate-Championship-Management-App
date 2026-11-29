@@ -5,7 +5,8 @@ package com.management.domain;
  *
  * <p>A change sets values, so it is not retried: that would overwrite what the caller never saw.
  * The identity as it now stands goes back instead, so the caller can decide. Each kind has its own
- * subclass, and the one handler for them all answers with {@link #current()}.
+ * subclass, and its feature's handler answers with {@link #current()}, in its own response shape. A
+ * kind no feature answers reaches the catch-all, a 500.
  *
  * <p>{@link #current()} is an {@code Object} because Java allows no generic exception type.
  */

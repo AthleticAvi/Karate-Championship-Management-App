@@ -66,13 +66,15 @@ A gateway other than a controller depends only on carriers here: see `[mappers]`
 ## [may-call] May call
 
 Its own feature's `data`, `rules` and `domain`, the `service` and `domain` of a feature it may use,
-and `config`. Never a `web` package: the gateway maps a request first, and a strict rule enforces it.
+the shared `service`, `domain` and `data` it extends, and `config`. Never a `web` package: the
+gateway maps a request first. A strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [dependencies] Dependencies are one way
 
 `KumiteGameService -> AthleteService, RefereeService`, acyclically. The athlete and referee services
 never call the game feature: the question they need answered is an interface they own, implemented
-in `kumitegame.service`. See `context/workflow/design/service-interaction.md`.
+in `kumitegame.service`. Strict rules: `featureLayers_useOnlyWhatTheirMayCallAllows` across features, and
+`serviceClasses_areFreeOfCycles` among the classes of a service package. See `context/workflow/design/service-interaction.md`.
 
 ## [writes] Every write a game takes
 

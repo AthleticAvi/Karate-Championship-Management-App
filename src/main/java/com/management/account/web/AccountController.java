@@ -1,6 +1,7 @@
 package com.management.account.web;
 
 import com.management.account.service.AccountService;
+import com.management.web.ApiPaths;
 import com.management.web.ApiVersionConfiguration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,10 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
  * business code.
  */
 @RestController
-@RequestMapping(AccountController.PATH)
+@RequestMapping(ApiPaths.ACCOUNTS)
 public class AccountController {
-
-  public static final String PATH = "/accounts";
 
   private final AccountService accountService;
   private final PasswordEncoder passwordEncoder;
@@ -54,7 +53,9 @@ public class AccountController {
                 AccountMapper.toNewAccount(
                     newAccount, passwordEncoder.encode(newAccount.password()))));
     return ResponseEntity.status(HttpStatus.CREATED)
-        .header("Location", ApiVersionConfiguration.PREFIX + PATH + "/" + created.username())
+        .header(
+            "Location",
+            ApiVersionConfiguration.PREFIX + ApiPaths.ACCOUNTS + "/" + created.username())
         .body(created);
   }
 

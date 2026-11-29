@@ -1,4 +1,4 @@
-package com.management.kumitegame.web;
+package com.management.web;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

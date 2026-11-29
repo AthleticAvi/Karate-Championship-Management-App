@@ -8,6 +8,7 @@ import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predica
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,20 +23,29 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.Architectures.LayeredArchitecture;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The layer boundaries: gateways, business and data stay apart, inside every feature.
+ *
+ * <p>The two matrix rules are allowlists: each layer uses only what its README's {@code [may-call]}
+ * names, and every class sits in a layer, so a new package is checked as soon as it exists. They
+ * see only what the bytecode names: a compile-time constant is copied into the class that uses it,
+ * so that edge is for review. See {@code [review-only-rules]} in {@code
+ * context/workflow/tooling/static-analysis.md}.
  *
  * <p>Every rule is strict. A rule the code cannot yet pass may be frozen, its known violations
  * recorded in {@code config/archunit/frozen}: none is today. See {@code
@@ -65,11 +75,19 @@ class ArchitectureTest {
   private static final String SERVICE = ROOT + "..service..";
   private static final String RULES = ROOT + "..rules..";
   private static final String DOMAIN = ROOT + "..domain..";
-  private static final String DATA = ROOT + "..data..";
 
-  private static final String[] GATEWAYS = {WEB, "..filters..", "..security.."};
-  private static final String[] BUSINESS = {SERVICE, RULES};
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
+
+  /** The shared packages, one level deep, each a layer of its own. */
+  private static final List<String> SHARED =
+      List.of("web", "service", "domain", "data", "config", "filters", "security");
+
+  /** The starter's own package, {@code com.management} itself, and nothing under it. */
+  private static final String STARTER = "starter";
+
+  /** The features a feature may use: only the game, which names athletes and referees. */
+  private static final Map<String, Set<String>> MAY_USE =
+      Map.of("kumitegame", Set.of("athlete", "referee"));
 
   /** A Spring bean: a class meta-annotated {@code @Component}, as {@code @Service} is. */
   private static final DescribedPredicate<JavaClass> BEAN =
@@ -145,28 +163,6 @@ class ArchitectureTest {
       };
 
   @Test
-  void gateways_neverReachRulesOrTheDataLayer() {
-    noClasses()
-        .that()
-        .resideInAnyPackage(GATEWAYS)
-        .should()
-        .dependOnClassesThat()
-        .resideInAnyPackage(RULES, DATA)
-        .check(CLASSES);
-  }
-
-  @Test
-  void business_neverDependsOnTheGateways() {
-    noClasses()
-        .that()
-        .resideInAnyPackage(DOMAIN_AND_BUSINESS)
-        .should()
-        .dependOnClassesThat()
-        .resideInAnyPackage(GATEWAYS)
-        .check(CLASSES);
-  }
-
-  @Test
   void business_neverSeesWebTypes() {
     noClasses()
         .that()
@@ -177,58 +173,86 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
+  /** One slice per top-level class in a service package, holding its nested classes. */
+  private static final SliceAssignment SERVICE_CLASSES =
+      new SliceAssignment() {
+        @Override
+        public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
+          return javaClass.getPackageName().matches(".+\\.service(\\..+)?")
+              ? SliceIdentifier.of(javaClass.getName().split("\\$")[0])
+              : SliceIdentifier.ignore();
+        }
+
+        @Override
+        public String getDescription() {
+          return "service classes";
+        }
+      };
+
+  /**
+   * Each layer of each feature uses only what its {@code [may-call]} names. A feature's web calls
+   * its own service and reads its own domain, the domain of each feature it may use, the shared
+   * domain, the shared web and the settings. Its service uses its own data, rules and domain, the
+   * service and domain of each feature it may use, the shared service, domain and data it extends,
+   * and the settings. Its rules read its own domain, its domain only the shared one, and its data
+   * its own domain and the shared data.
+   */
   @Test
-  void dataLayer_neverDependsOnBusinessOrGateways() {
-    noClasses()
-        .that()
-        .resideInAPackage(DATA)
-        .should()
-        .dependOnClassesThat()
-        .resideInAnyPackage(SERVICE, RULES, WEB, "..filters..", "..security..")
+  void featureLayers_useOnlyWhatTheirMayCallAllows() {
+    assertThat(FEATURES).contains("kumitegame", "athlete", "referee", "account");
+    CompositeArchRule.of(FEATURES.stream().map(ArchitectureTest::featureMatrix).toList())
         .check(CLASSES);
   }
 
-  /** Every feature's domain and the shared one. It does not cover the wiring in {@code config}. */
+  /**
+   * Each shared package uses only what its {@code [may-call]} names. The shared web never uses a
+   * feature's web, a service or a repository; the settings only domain types; the security only the
+   * account feature, the settings and the role table; the starter only the settings.
+   */
   @Test
-  void domain_neverDependsOnServiceRulesDataOrWeb() {
+  void sharedPackages_useOnlyWhatTheirMayCallAllows() {
+    String[] featureDomains = layersOf(FEATURES, "domain");
+    everyLayer()
+        .whereLayer("web")
+        .mayOnlyAccessLayers(with(featureDomains, "domain", "config", "filters"))
+        .whereLayer("service")
+        .mayOnlyAccessLayers("data", "domain")
+        .whereLayer("domain")
+        .mayNotAccessAnyLayer()
+        .whereLayer("data")
+        .mayNotAccessAnyLayer()
+        .whereLayer("config")
+        .mayOnlyAccessLayers(with(featureDomains, "domain"))
+        .whereLayer("filters")
+        .mayNotAccessAnyLayer()
+        .whereLayer("security")
+        .mayOnlyAccessLayers(
+            layer("account", "service"), layer("account", "domain"), "config", "web")
+        .whereLayer(STARTER)
+        .mayOnlyAccessLayers("config")
+        .check(CLASSES);
+  }
+
+  /** Every feature's domain and the shared one: see {@code [pattern]} in the referee README. */
+  @Test
+  void domain_usesNoSpringType() {
     noClasses()
         .that()
         .resideInAPackage(DOMAIN)
         .should()
         .dependOnClassesThat()
-        .resideInAnyPackage(SERVICE, RULES, DATA, WEB)
-        .check(CLASSES);
-  }
-
-  @Test
-  void services_dependOneWayOnKumiteGameService() {
-    noClasses()
-        .that()
-        .resideInAPackage(SERVICE)
-        .and()
-        .doNotHaveSimpleName("KumiteGameService")
-        .should()
-        .dependOnClassesThat()
-        .haveSimpleName("KumiteGameService")
+        .resideInAPackage("org.springframework..")
         .check(CLASSES);
   }
 
   /**
-   * {@code kumitegame} may use {@code athlete} and {@code referee}, the identities a game names. No
-   * other feature uses another: a check that needs the games, such as refusing to delete an athlete
-   * a game names, is an interface the athlete feature owns and the game feature implements.
+   * No cycle among the classes of the service packages, each top-level class a slice with the
+   * classes it holds. The matrix and the layer cycle rule see one feature's service whole, so this
+   * keeps services one way inside it too, such as {@code KumiteGameService} over its writer.
    */
   @Test
-  void features_dependOnlyKumiteGameOnAthleteAndReferee() {
-    assertThat(FEATURES).contains("kumitegame", "athlete", "referee", "account");
-    CompositeArchRule.of(
-            FEATURES.stream()
-                .map(feature ->
-                    featureUsesNoOtherFeature(
-                        feature,
-                        feature.equals("kumitegame") ? Set.of("athlete", "referee") : Set.of()))
-                .toList())
-        .check(CLASSES);
+  void serviceClasses_areFreeOfCycles() {
+    slices().assignedFrom(SERVICE_CLASSES).should().beFreeOfCycles().check(CLASSES);
   }
 
   /**
@@ -272,18 +296,6 @@ class ArchitectureTest {
         .areNotMetaAnnotatedWith(RestController.class)
         .should()
         .dependOnClassesThat(IN_A_SERVICE_BUT_NOT_A_CARRIER)
-        .check(CLASSES);
-  }
-
-  /** A game meets the athletes and referees it names only in the reads its service composes. */
-  @Test
-  void kumiteGameDomain_neverDependsOnAthleteOrReferee() {
-    noClasses()
-        .that()
-        .resideInAPackage(ROOT + ".kumitegame.domain..")
-        .should()
-        .dependOnClassesThat()
-        .resideInAnyPackage(ROOT + ".athlete..", ROOT + ".referee..")
         .check(CLASSES);
   }
 
@@ -348,31 +360,76 @@ class ArchitectureTest {
   }
 
   @Test
-  void business_doesNotKnowTheApiShapes() {
-    noClasses()
-        .that()
-        .resideInAnyPackage(BUSINESS)
-        .should()
-        .dependOnClassesThat()
-        .resideInAPackage(WEB)
-        .check(CLASSES);
-  }
-
-  /** Every feature's domain is apart from its stored form: see {@code [pattern]} there. */
-  @Test
-  void domainTypes_carryNoPersistenceMapping() {
-    noClasses()
-        .that()
-        .resideInAPackage(DOMAIN)
-        .should()
-        .dependOnClassesThat()
-        .resideInAPackage("org.springframework.data..")
-        .check(CLASSES);
-  }
-
-  @Test
   void noUtilityPackage() {
     noClasses().should().resideInAPackage("..util..").check(CLASSES);
+  }
+
+  /**
+   * Every package as a layer: each layer of each feature, such as {@code kumitegame.web}, each
+   * shared package, and the starter's. A class in none fails, so a new layer, feature or package is
+   * checked as soon as it exists. A layer a feature lacks, such as its rules, stays empty. Only
+   * this application's types count: the framework and the JDK are not layers.
+   */
+  private static LayeredArchitecture everyLayer() {
+    LayeredArchitecture layers =
+        layeredArchitecture()
+            .consideringOnlyDependenciesInAnyPackage(ROOT + "..")
+            .withOptionalLayers(true);
+    for (String feature : FEATURES) {
+      for (String layer : LAYER_NAMES) {
+        layers =
+            layers
+                .layer(layer(feature, layer))
+                .definedBy(ROOT + "." + feature + "." + layer + "..");
+      }
+    }
+    for (String shared : SHARED) {
+      layers = layers.layer(shared).definedBy(ROOT + "." + shared + "..");
+    }
+    return layers.layer(STARTER).definedBy(ROOT).ensureAllClassesAreContainedInArchitecture();
+  }
+
+  private static ArchRule featureMatrix(String feature) {
+    Set<String> uses = MAY_USE.getOrDefault(feature, Set.of());
+    return everyLayer()
+        .whereLayer(layer(feature, "web"))
+        .mayOnlyAccessLayers(
+            with(
+                layersOf(uses, "domain"),
+                layer(feature, "service"),
+                layer(feature, "domain"),
+                "domain",
+                "web",
+                "config"))
+        .whereLayer(layer(feature, "service"))
+        .mayOnlyAccessLayers(
+            with(
+                with(layersOf(uses, "service"), layersOf(uses, "domain")),
+                layer(feature, "data"),
+                layer(feature, "rules"),
+                layer(feature, "domain"),
+                "service",
+                "domain",
+                "data",
+                "config"))
+        .whereLayer(layer(feature, "rules"))
+        .mayOnlyAccessLayers(layer(feature, "domain"))
+        .whereLayer(layer(feature, "domain"))
+        .mayOnlyAccessLayers("domain")
+        .whereLayer(layer(feature, "data"))
+        .mayOnlyAccessLayers(layer(feature, "domain"), "data");
+  }
+
+  private static String layer(String feature, String layer) {
+    return feature + "." + layer;
+  }
+
+  private static String[] layersOf(Set<String> features, String layer) {
+    return features.stream().map(feature -> layer(feature, layer)).toArray(String[]::new);
+  }
+
+  private static String[] with(String[] first, String... more) {
+    return Stream.concat(Arrays.stream(first), Arrays.stream(more)).toArray(String[]::new);
   }
 
   private static boolean isCarrier(JavaClass type) {
@@ -419,19 +476,5 @@ class ArchitectureTest {
 
   private static List<String> packagePath(JavaClass type) {
     return List.of(type.getPackageName().split("\\."));
-  }
-
-  private static ArchRule featureUsesNoOtherFeature(String feature, Set<String> allowed) {
-    String[] others =
-        FEATURES.stream()
-            .filter(other -> !other.equals(feature) && !allowed.contains(other))
-            .map(other -> ROOT + "." + other + "..")
-            .toArray(String[]::new);
-    return noClasses()
-        .that()
-        .resideInAPackage(ROOT + "." + feature + "..")
-        .should()
-        .dependOnClassesThat()
-        .resideInAnyPackage(others);
   }
 }

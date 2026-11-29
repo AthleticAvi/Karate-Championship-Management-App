@@ -1,8 +1,5 @@
 package com.management.web;
 
-import com.management.athlete.web.WithinWeightLimit;
-import com.management.config.AthleteProperties;
-import com.management.kumitegame.web.EveryKeyOf;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -13,10 +10,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.RecordComponent;
-import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -35,16 +32,17 @@ import org.springframework.stereotype.Component;
  *       values. They are resolved here the way the generator resolves an item. No map holds
  *       records: such values would be written out whole, without their JSON view.
  *   <li>{@link EveryKeyOf} names the keys a map must hold, which are the map's {@code required}.
- *   <li>{@link WithinWeightLimit} takes its limit from configuration, which the generator cannot
- *       read, so the limit it is given here is the {@code maximum}.
  * </ul>
+ *
+ * <p>A constraint a feature owns is stated by a converter in that feature's web package, through
+ * {@link #eachComponent}, so this package reads no feature's types.
  *
  * <p>A converter rather than a property customizer, because only the record holds a component's
  * type arguments and their annotations: a property customizer sees neither. A bean, because the
  * generator takes every converter bean as one of its own.
  */
 @Component
-final class RecordSchemaConverter implements ModelConverter {
+public final class RecordSchemaConverter implements ModelConverter {
 
   /**
    * Any character that {@link String#isBlank} does not count as space, which is how Bean Validation
@@ -55,13 +53,6 @@ final class RecordSchemaConverter implements ModelConverter {
       "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029"
           + "\\u205F\\u3000]";
 
-  private final BigDecimal weightLimitKg;
-
-  /** Takes the configured limit {@link WithinWeightLimit} holds a weight to. */
-  RecordSchemaConverter(AthleteProperties athletes) {
-    this.weightLimitKg = athletes.weightLimitKg();
-  }
-
   @Override
   @SuppressWarnings("rawtypes")
   public @Nullable Schema resolve(
@@ -70,9 +61,26 @@ final class RecordSchemaConverter implements ModelConverter {
       return null;
     }
     Schema<?> resolved = chain.next().resolve(type, context, chain);
-    Class<?> raw = Json.mapper().constructType(type.getType()).getRawClass();
-    if (resolved == null || !raw.isRecord()) {
-      return resolved;
+    Schema<?> record = recordSchema(type, resolved, context);
+    if (record != null) {
+      eachComponent(
+          type,
+          resolved,
+          context,
+          (component, property) -> state(component, property, record, context));
+    }
+    return resolved;
+  }
+
+  /**
+   * The schema of the record a type resolved to, or null when it is not a record or has no
+   * properties. The generator writes a record once and refers to it after, so its schema is looked
+   * up among those already written.
+   */
+  public static @Nullable Schema<?> recordSchema(
+      AnnotatedType type, @Nullable Schema<?> resolved, ModelConverterContext context) {
+    if (resolved == null || !raw(type).isRecord()) {
+      return null;
     }
     Schema<?> record =
         resolved.get$ref() == null
@@ -80,20 +88,36 @@ final class RecordSchemaConverter implements ModelConverter {
             : context
                 .getDefinedModels()
                 .get(resolved.get$ref().substring(Components.COMPONENTS_SCHEMAS_REF.length()));
-    if (record == null || record.getProperties() == null) {
-      return resolved;
-    }
-    for (RecordComponent component : raw.getRecordComponents()) {
-      // A JSON view can leave a component out of the schema.
-      Schema<?> property = record.getProperties().get(component.getName());
-      if (property != null) {
-        state(component, property, record, context);
-      }
-    }
-    return resolved;
+    return record == null || record.getProperties() == null ? null : record;
   }
 
-  private void state(
+  /**
+   * Hands each component of the record a type resolved to, with its schema, to {@code rule}: what a
+   * converter states on it. Not a record hands nothing, and a component a JSON view leaves out has
+   * no schema, so it is skipped.
+   */
+  public static void eachComponent(
+      AnnotatedType type,
+      @Nullable Schema<?> resolved,
+      ModelConverterContext context,
+      BiConsumer<RecordComponent, Schema<?>> rule) {
+    Schema<?> record = recordSchema(type, resolved, context);
+    if (record == null) {
+      return;
+    }
+    for (RecordComponent component : raw(type).getRecordComponents()) {
+      Schema<?> property = record.getProperties().get(component.getName());
+      if (property != null) {
+        rule.accept(component, property);
+      }
+    }
+  }
+
+  private static Class<?> raw(AnnotatedType type) {
+    return Json.mapper().constructType(type.getType()).getRawClass();
+  }
+
+  private static void state(
       RecordComponent component,
       Schema<?> property,
       Schema<?> record,
@@ -113,9 +137,6 @@ final class RecordSchemaConverter implements ModelConverter {
     if (everyKey != null) {
       property.setRequired(
           Arrays.stream(everyKey.value().getEnumConstants()).map(Enum::name).toList());
-    }
-    if (component.getAnnotatedType().isAnnotationPresent(WithinWeightLimit.class)) {
-      property.setMaximum(weightLimitKg);
     }
     if (Map.class.isAssignableFrom(component.getType())
         && component.getAnnotatedType() instanceof AnnotatedParameterizedType map) {
