@@ -151,7 +151,7 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
-  /** Every feature's domain, and the shared one, sits below the other layers and reaches none. */
+  /** Every feature's domain and the shared one. It does not cover the wiring in {@code config}. */
   @Test
   void domain_neverDependsOnServiceRulesDataOrWeb() {
     noClasses()
