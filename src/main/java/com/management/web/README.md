@@ -550,11 +550,10 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 ## [mappers] Mappers
 
 Each feature's mapper turns domain types into API responses, and requests into domain input. A
-mapper translates and calls nothing. It reads its feature's `domain` types, the results its
-feature's `service` returns, and its own records. It never reads a `data` or `rules` package. The
-athletes and referees a game names reach its mapper inside those results. A strict rule in
-`ArchitectureTest` fails on a mapper, or a class nested in one, that depends on a service bean or
-on an interface or abstract class in a `service` package.
+mapper translates and calls nothing. It reads the `domain` types its feature may use, the results
+its feature's `service` returns, and its own records. It never reads a `data` or `rules` package. A
+strict rule in `ArchitectureTest` fails on a mapper, or a class nested in one, that depends on
+anything in a `service` package except records and exceptions.
 
 - `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.

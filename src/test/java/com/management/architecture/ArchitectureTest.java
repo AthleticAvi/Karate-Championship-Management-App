@@ -1,6 +1,10 @@
 package com.management.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -9,7 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
@@ -22,7 +25,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -63,17 +65,16 @@ class ArchitectureTest {
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
 
   /**
-   * A bean in a {@code service} package, such as {@code KumiteGameService}, or an interface or
-   * abstract class there, such as {@code AthleteReferences} or {@code IdentityService}. Not the
-   * reads and results a service returns, such as {@code GameRead}: those are concrete and no bean.
+   * Anything in a {@code service} package but a record or an exception: a bean such as {@code
+   * KumiteGameService}, an interface such as {@code AthleteReferences}, or a plain class an
+   * {@code @Bean} method registers. Not the reads and results a service returns, such as {@code
+   * GameRead}, or the exceptions it throws. An array is judged by its element type.
    */
-  private static final DescribedPredicate<JavaClass> A_SERVICE =
-      DescribedPredicate.describe(
-          "are a service, or an interface or abstract class in a service package",
-          type ->
-              JavaClass.Predicates.resideInAPackage(SERVICE).test(type)
-                  && (type.isMetaAnnotatedWith(Component.class)
-                      || type.getModifiers().contains(JavaModifier.ABSTRACT)));
+  private static final DescribedPredicate<JavaClass> IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION =
+      resideInAPackage(SERVICE)
+          .and(not(RECORDS.or(assignableTo(Throwable.class))))
+          .onResultOf(JavaClass::getBaseComponentType)
+          .as("reside in a service package and are not a record or an exception");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -198,16 +199,20 @@ class ArchitectureTest {
    */
   @Test
   void mappers_neverDependOnServices() {
-    assertThat(CLASSES.stream().filter(A_SERVICE).map(JavaClass::getSimpleName))
-        .contains("KumiteGameService", "AthleteService", "AthleteReferences", "IdentityService")
-        .doesNotContain("GameRead", "Recording", "GameChangedException", "Versioned");
+    assertThat(
+            CLASSES.stream()
+                .filter(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
+                .map(JavaClass::getSimpleName))
+        .contains("KumiteGameService", "KumiteGameWriter", "AthleteReferences", "IdentityService")
+        .doesNotContain(
+            "GameRead", "Recording", "VersionedGameRead", "GameChangedException", "Versioned");
     noClasses()
         .that()
         .resideInAPackage(WEB)
         .and()
         .haveNameMatching(".+Mapper(\\$.+)?")
         .should()
-        .dependOnClassesThat(A_SERVICE)
+        .dependOnClassesThat(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
         .check(CLASSES);
   }
 

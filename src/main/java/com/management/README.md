@@ -98,10 +98,10 @@ An exception type sits in its feature, beside the types it carries. That is `dom
 carries a read the service composes, in which case it is `service`. The bases shared by athletes and
 referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`.
 
-A mapper in a `web` package never depends on a service, and `kumitegame.domain` never depends on
-`athlete` or `referee`: a strict rule each. A game meets the athletes and referees it names only in
-the reads the service composes, and the cycle rule keeps a type that holds such a read out of
-`domain`.
+A mapper in a `web` package depends on nothing in a `service` package except records and
+exceptions, and `kumitegame.domain` never depends on `athlete` or `referee`: a strict rule each. A
+game meets the athletes and referees it names only in the reads the service composes, and the cycle
+rule keeps a type that holds such a read out of `domain`.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each
 one slice and the feature rule does not see them as a feature: both `athlete` and `referee` may use
