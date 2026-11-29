@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
@@ -61,24 +62,18 @@ class ArchitectureTest {
   private static final String[] BUSINESS = {SERVICE, RULES};
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
 
-  /** The beans in the {@code service} packages, such as {@code KumiteGameService}. */
-  private static final List<JavaClass> SERVICE_BEANS =
-      CLASSES.stream()
-          .filter(JavaClass.Predicates.resideInAPackage(SERVICE))
-          .filter(type -> type.isMetaAnnotatedWith(Component.class))
-          .toList();
-
   /**
-   * A service bean, or a service type one extends or implements, such as {@code IdentityService} or
-   * {@code AthleteReferences}. Not the reads and results a service returns, such as {@code
-   * GameRead}.
+   * A bean in a {@code service} package, such as {@code KumiteGameService}, or an interface or
+   * abstract class there, such as {@code AthleteReferences} or {@code IdentityService}. Not the
+   * reads and results a service returns, such as {@code GameRead}: those are concrete and no bean.
    */
   private static final DescribedPredicate<JavaClass> A_SERVICE =
       DescribedPredicate.describe(
-          "are a service, or a service type a service extends or implements",
+          "are a service, or an interface or abstract class in a service package",
           type ->
               JavaClass.Predicates.resideInAPackage(SERVICE).test(type)
-                  && SERVICE_BEANS.stream().anyMatch(bean -> bean.isAssignableTo(type.getName())));
+                  && (type.isMetaAnnotatedWith(Component.class)
+                      || type.getModifiers().contains(JavaModifier.ABSTRACT)));
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -197,14 +192,20 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
-  /** A mapper translates and calls nothing: see {@code [mappers]} in the web README. */
+  /**
+   * A mapper translates and calls nothing: see {@code [mappers]} in the web README. A class nested
+   * in a mapper counts as the mapper.
+   */
   @Test
   void mappers_neverDependOnServices() {
+    assertThat(CLASSES.stream().filter(A_SERVICE).map(JavaClass::getSimpleName))
+        .contains("KumiteGameService", "AthleteService", "AthleteReferences", "IdentityService")
+        .doesNotContain("GameRead", "Recording", "GameChangedException", "Versioned");
     noClasses()
         .that()
         .resideInAPackage(WEB)
         .and()
-        .haveSimpleNameEndingWith("Mapper")
+        .haveNameMatching(".+Mapper(\\$.+)?")
         .should()
         .dependOnClassesThat(A_SERVICE)
         .check(CLASSES);
