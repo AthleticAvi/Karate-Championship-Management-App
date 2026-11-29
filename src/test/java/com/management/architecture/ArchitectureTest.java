@@ -203,7 +203,14 @@ class ArchitectureTest {
             CLASSES.stream()
                 .filter(IN_A_SERVICE_NOT_A_RECORD_OR_EXCEPTION)
                 .map(JavaClass::getSimpleName))
-        .contains("KumiteGameService", "KumiteGameWriter", "AthleteReferences", "IdentityService")
+        .contains(
+            "KumiteGameService",
+            "KumiteGameWriter",
+            "AthleteService",
+            "AccountRemoval",
+            "AthleteReferences",
+            "RefereeReferences",
+            "IdentityService")
         .doesNotContain(
             "GameRead", "Recording", "VersionedGameRead", "GameChangedException", "Versioned");
     noClasses()
