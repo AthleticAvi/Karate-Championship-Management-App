@@ -263,10 +263,12 @@ class AthleteControllerSliceTest extends WebSliceTestBase {
     given(athleteService().update("athlete-1", "Ken", 61.5))
         .willThrow(
             new IdentityChangedException(
-                "club",
-                "Club club-1 was changed",
-                "club-1",
-                new OptimisticLockingFailureException("lost")) {});
+                "club", "Club club-1 was changed", new OptimisticLockingFailureException("lost")) {
+              @Override
+              public Object current() {
+                return "club-1";
+              }
+            });
 
     mockMvc
         .perform(
