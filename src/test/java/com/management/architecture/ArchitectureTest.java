@@ -343,18 +343,19 @@ class ArchitectureTest {
   }
 
   /**
-   * Spring refuses a cycle between beans when the context starts: circular references are off by
-   * default, and nothing turns them on. {@code @Lazy} gets past that refusal, as it injects a
-   * proxy, so the cycle would start. An annotation is a dependency, on a class, a field, a method
-   * or a parameter alike.
+   * Spring refuses a cycle between beans when the context starts, which the integration tests do:
+   * circular references are off by default, and nothing turns them on. {@code @Lazy} gets past that
+   * refusal, as it injects a proxy, so the cycle would start. Keyed on the annotation, so a lazy
+   * bean is refused too. An annotation is a dependency, on a class, a field, a method or a
+   * parameter alike.
    */
   @Test
-  void lazyInjection_isNeverUsed() {
+  void lazyAnnotation_isNeverUsed() {
     noClasses()
         .should()
         .dependOnClassesThat()
         .belongToAnyOf(Lazy.class)
-        .because("a lazy injection hides a cycle between beans that Spring would refuse")
+        .because("@Lazy lets a cycle between beans start that Spring would refuse")
         .check(CLASSES);
   }
 
