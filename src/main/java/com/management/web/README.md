@@ -52,8 +52,8 @@ In this package:
   controller maps only its own resource and a new feature's needs no change here. Nothing else
   moves: the library controllers, the actuator, the error path and the API description stay where
   they are.
-- `ApiPaths`: the path of each resource. Each controller's `@RequestMapping` and `ApiAccess` read it,
-  so this package names no feature's controller.
+- `ApiPaths`: the path of each resource, and each sub-path under one, such as `/scores`. Each
+  controller's mappings and `ApiAccess` read it, so this package names no feature's controller.
 - `ApiCorsConfiguration`: which browsers may call the API. See `[cors]`.
 - `ApiDescriptionConfiguration`: what the generated description cannot find. See `[description]`.
 - `RecordSchemaConverter`: what a request record enforces and the generator does not state, and

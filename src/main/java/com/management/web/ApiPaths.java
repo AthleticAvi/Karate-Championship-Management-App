@@ -1,8 +1,8 @@
 package com.management.web;
 
 /**
- * The path of each resource: each controller maps its own from here, and the role table names them
- * from here, so the shared web package never reads a feature's.
+ * The path of each resource and each sub-path under one: each controller maps its own from here,
+ * and the role table names them from here, so the shared web package never reads a feature's.
  */
 public final class ApiPaths {
 
@@ -10,6 +10,25 @@ public final class ApiPaths {
 
   /** The scorekeeper's view of one game, under the game's own path, which is the public view. */
   public static final String FULL_VIEW = "/full-view";
+
+  /** What a Scorekeeper does to one game, each under the game's own path. */
+  public static final String SETTINGS = "/settings";
+
+  public static final String SCORES = "/scores";
+
+  public static final String PENALTIES = "/penalties";
+
+  public static final String CLOCK_ACTIONS = "/clock-actions";
+
+  public static final String SENSHU_RECORDS = "/senshu-records";
+
+  public static final String ASSIGNMENTS = "/assignments";
+
+  public static final String AMENDMENTS = "/amendments";
+
+  public static final String RESULTS = "/results";
+
+  public static final String STATUS_CHANGES = "/status-changes";
 
   public static final String ATHLETES = "/athletes";
 

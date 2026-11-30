@@ -203,7 +203,7 @@ public class KumiteGameController {
           @Content(
               mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
               schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-  @PutMapping("/{gameId}/settings")
+  @PutMapping("/{gameId}" + ApiPaths.SETTINGS)
   public RecordedResponse changeSettings(
       @PathVariable String gameId, @Valid @RequestBody SettingsRequest settings) {
     return answer(
@@ -211,7 +211,7 @@ public class KumiteGameController {
             gameId, KumiteGameMapper.toNewSettings(settings), settings.expectedVersion()));
   }
 
-  @PostMapping("/{gameId}/scores")
+  @PostMapping("/{gameId}" + ApiPaths.SCORES)
   public RecordedResponse recordScore(
       @PathVariable String gameId, @Valid @RequestBody ScoreRequest score, Principal principal) {
     return answer(
@@ -219,7 +219,7 @@ public class KumiteGameController {
             gameId, KumiteGameMapper.toNewScore(score), principal.getName()));
   }
 
-  @PostMapping("/{gameId}/penalties")
+  @PostMapping("/{gameId}" + ApiPaths.PENALTIES)
   public RecordedResponse recordPenalty(
       @PathVariable String gameId,
       @Valid @RequestBody PenaltyRequest penalty,
@@ -241,7 +241,7 @@ public class KumiteGameController {
           @Content(
               mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
               schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-  @PostMapping("/{gameId}/clock-actions")
+  @PostMapping("/{gameId}" + ApiPaths.CLOCK_ACTIONS)
   public RecordedResponse recordClockAction(
       @PathVariable String gameId,
       @Valid @RequestBody ClockActionRequest action,
@@ -254,7 +254,7 @@ public class KumiteGameController {
             principal.getName()));
   }
 
-  @PostMapping("/{gameId}/senshu-records")
+  @PostMapping("/{gameId}" + ApiPaths.SENSHU_RECORDS)
   public RecordedResponse recordSenshu(
       @PathVariable String gameId,
       @Valid @RequestBody SenshuRecordRequest record,
@@ -264,7 +264,7 @@ public class KumiteGameController {
             gameId, KumiteGameMapper.toNewSenshuRecord(record), principal.getName()));
   }
 
-  @PostMapping("/{gameId}/assignments")
+  @PostMapping("/{gameId}" + ApiPaths.ASSIGNMENTS)
   public RecordedResponse recordAssignment(
       @PathVariable String gameId,
       @Valid @RequestBody AssignmentRequest assignment,
@@ -274,7 +274,7 @@ public class KumiteGameController {
             gameId, KumiteGameMapper.toNewAssignment(assignment), principal.getName()));
   }
 
-  @PostMapping("/{gameId}/amendments")
+  @PostMapping("/{gameId}" + ApiPaths.AMENDMENTS)
   public RecordedResponse recordAmendment(
       @PathVariable String gameId,
       @Valid @RequestBody AmendmentRequest amendment,
@@ -293,7 +293,7 @@ public class KumiteGameController {
           @Content(
               mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
               schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-  @PostMapping("/{gameId}/results")
+  @PostMapping("/{gameId}" + ApiPaths.RESULTS)
   public RecordedResponse recordResult(
       @PathVariable String gameId, @Valid @RequestBody ResultRequest result, Principal principal) {
     return answer(
@@ -329,7 +329,7 @@ public class KumiteGameController {
           @Content(
               mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
               schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-  @PostMapping("/{gameId}/status-changes")
+  @PostMapping("/{gameId}" + ApiPaths.STATUS_CHANGES)
   public RecordedResponse recordStatusChange(
       @PathVariable String gameId,
       @Valid @RequestBody StatusChangeRequest change,
