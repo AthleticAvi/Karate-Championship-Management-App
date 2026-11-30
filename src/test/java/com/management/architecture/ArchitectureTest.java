@@ -1,19 +1,26 @@
 package com.management.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.Dependency.Predicates.dependency;
+import static com.tngtech.archunit.core.domain.Dependency.Predicates.dependencyTarget;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
+import static com.tngtech.archunit.lang.conditions.ArchConditions.onlyHaveDependenciesWhere;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.management.kumitegame.web.KumiteGameController;
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -38,6 +45,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectFactory;
+import org.springframework.beans.factory.annotation.Lookup;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
@@ -79,7 +88,6 @@ class ArchitectureTest {
   private static final String SERVICE = ROOT + "..service..";
   private static final String RULES = ROOT + "..rules..";
   private static final String DOMAIN = ROOT + "..domain..";
-  private static final String DATA = ROOT + "..data..";
 
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
 
@@ -139,14 +147,24 @@ class ArchitectureTest {
   /**
    * What hands out a bean on demand, after the constructor ran, so a cycle through it starts:
    * {@code ObjectProvider} is an {@code ObjectFactory}, {@code ApplicationContext} a {@code
-   * BeanFactory}. The {@code Provider} types are named, as neither is on the classpath.
+   * BeanFactory}, and {@code @Lookup} has Spring override a method to fetch one. The {@code
+   * Provider} types are named, as neither is on the classpath.
    */
   private static final DescribedPredicate<JavaClass> LOOKS_UP_A_BEAN_LATER =
       assignableTo(ObjectFactory.class)
           .or(assignableTo(BeanFactory.class))
+          .or(assignableTo(Lookup.class))
           .or(assignableTo("jakarta.inject.Provider"))
           .or(assignableTo("javax.inject.Provider"))
           .as("look up a bean later");
+
+  /**
+   * The one use of a lookup type outside {@code config}: the game controller takes the context to
+   * read when the application started, which goes into its tags. The context type only, from that
+   * controller only, and {@link #beanLookups_stayInConfig()} lets it call nothing else on it.
+   */
+  private static final DescribedPredicate<Dependency> READS_WHEN_THE_APPLICATION_STARTED =
+      dependency(KumiteGameController.class, ApplicationContext.class);
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -376,20 +394,49 @@ class ArchitectureTest {
   }
 
   /**
-   * The other way past Spring's refusal: a provider, a factory or the context hands out the bean
-   * only when asked, after every constructor ran, so a cycle through it starts. Only the business
-   * and data packages are checked: the gateways, among them the one controller that reads the
-   * context, and {@code config} are outside the rule. A subtype counts, so {@code ObjectProvider}
-   * and every context are refused.
+   * The other way past Spring's refusal: a provider, a factory, the context or a {@code @Lookup}
+   * method hands out the bean only when asked, after every constructor ran, so a cycle through it
+   * starts. Every class but those in {@code config}, which wires the application, is checked. A
+   * subtype counts, so {@code ObjectProvider} and every context are refused.
+   *
+   * <p>One exception, {@link #READS_WHEN_THE_APPLICATION_STARTED}, and only for {@code
+   * getStartupDate}: the controller may call nothing else on the context, so it never looks up a
+   * bean.
    */
   @Test
-  void lazyLookupTypes_stayOutOfBusinessAndData() {
-    noClasses()
-        .that()
-        .resideInAnyPackage(SERVICE, RULES, DOMAIN, DATA)
-        .should()
-        .dependOnClassesThat(LOOKS_UP_A_BEAN_LATER)
+  void beanLookups_stayInConfig() {
+    CompositeArchRule.of(
+            classes()
+                .that()
+                .resideOutsideOfPackage(ROOT + ".config..")
+                .should(
+                    onlyHaveDependenciesWhere(
+                        not(dependencyTarget(LOOKS_UP_A_BEAN_LATER))
+                            .or(READS_WHEN_THE_APPLICATION_STARTED))))
+        .and(
+            noClasses()
+                .that()
+                .belongToAnyOf(KumiteGameController.class)
+                .should()
+                .callMethodWhere(
+                    target(owner(assignableTo(BeanFactory.class)))
+                        .and(target(not(name("getStartupDate")))))
+                .as("the game controller calls only getStartupDate on the context"))
         .because("a bean looked up later lets a cycle between beans start that Spring would refuse")
+        .check(CLASSES);
+  }
+
+  /**
+   * The refusal turned off in code, on {@code SpringApplication} or the bean factory, where no
+   * property test sees it. Keyed on the call, on any owner.
+   */
+  @Test
+  void circularReferences_areNeverAllowedInCode() {
+    noClasses()
+        .should()
+        .callMethodWhere(target(name("setAllowCircularReferences")))
+        .because(
+            "it turns off Spring's refusal of a cycle between beans, which these rules rest on")
         .check(CLASSES);
   }
 
