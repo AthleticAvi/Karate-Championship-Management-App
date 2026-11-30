@@ -121,6 +121,12 @@ The cycle rule, `layers_areFreeOfCycles`, gives each layer of each feature a sli
 whole, so `serviceClasses_areFreeOfCycles` gives each top-level class in a `service` package a
 slice of its own: services depend one way inside a feature too.
 
+`@Lazy` is banned outright, a strict rule, `lazyAnnotation_isNeverUsed`. That is stricter than
+`context/workflow/web-frameworks/spring-boot/standards/standards.md`, which allows it to break a
+cycle for a while, with an owner and a removal plan. Here no cycle is tolerated even for a while,
+and Spring's refusal of one is what the rule protects: see `[dependencies]` in
+`kumitegame/service/README.md`.
+
 An exception type sits in its feature, beside the types it carries. That is `domain`, unless it
 carries a read the service composes, in which case it is `service`. The bases shared by athletes and
 referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`, and each
