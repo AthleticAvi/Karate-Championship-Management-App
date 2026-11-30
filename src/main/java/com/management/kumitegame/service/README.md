@@ -53,17 +53,15 @@ Each top-level class in a `service` package, of every feature and the shared one
 |---|---|---|
 | Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, each feature's service, `AccountRemoval` |
 | Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
-| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
+| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers. Or a record, an enum or an exception nested in a sealed carrier interface it implements | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
 
-A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is not classified,
-and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A carrier holds data and
-no behaviour; static pure functions on a record are allowed, as in `Versioned`. No rule can tell
-behaviour from data, so that part is for review: see `[review-only-rules]` in
+A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is not classified.
+It is a carrier only as a value nested in a sealed carrier it implements, so a record nested in a
+bean, such as `KumiteGameWriter.Applied`, is part of the bean and never a carrier. A carrier holds
+data and no behaviour; static pure functions on a record are allowed, as in `Versioned`. No rule
+can tell behaviour from data, so that part is for review: see `[review-only-rules]` in
 `context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a
 carrier, and so would an abstract exception, as both a port and a carrier.
-
-A sealed carrier lists top-level types: one nested in it is not a carrier, so the interface is
-none of the three kinds.
 
 A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
 
@@ -98,11 +96,17 @@ These ways past that refusal, or of turning it off, are refused:
 - **The property.** `CircularReferencesTest` starts every profile with a file in
   `src/main/resources`, and fails if `spring.main.allow-circular-references` turns them on.
 - **The setter.** No class calls or references a method named `setAllowCircularReferences`, on
-  `SpringApplication` or a bean factory: `circularReferences_areNeverAllowedInCode`.
-- **A test's own property.** For a test built on `IntegrationTestBase`, the base asks the bean
-  factory before each test, and after each `startApplication`, and fails if it allows circular
-  references. The rules read only production code, so a test source that sets the property is for
-  review: see `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
+  `SpringApplication` or a bean factory, or `allowCircularReferences`, on
+  `SpringApplicationBuilder`: `circularReferences_areNeverAllowedInCode`.
+- **The property set from code,** through `setDefaultProperties`, a builder's `properties(...)` or
+  `System.setProperty`, is for review. The rules read compiled classes, and ArchUnit models no
+  string, neither a literal nor a constant's value, so no rule can key on the property's name: see
+  `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
+- **A test's own property.** `IntegrationTestBase.assertRefusesCircularReferences` asks the bean
+  factory and fails if it allows circular references. The base runs it before each test and after
+  each `startApplication`; `ProfileStartupIT` runs it on each application it starts, and
+  `ActuatorHealthDownIT`, which has a context of its own, before each test. The rules read only
+  production code, so a test source that sets the property is for review: see `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
 
 See `context/workflow/design/service-interaction.md`.
 

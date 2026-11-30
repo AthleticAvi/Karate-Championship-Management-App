@@ -522,9 +522,9 @@ the Basic Multilingual Plane counts twice against a `maxLength`. Required respon
 references into lists, maps and nullable references, so nested response records are held to the same
 rule.
 
-**Documentation types appear only in a controller, a bean or a record in a web package; any other
-class, such as today's mappers and validators, may not.** A strict rule,
-`documentationTypes_stayInTheGateways`.
+**Documentation types appear only in a controller, a bean or a record in a web package, or a class
+nested in one; any other class, such as today's mappers and validators, may not.** A strict rule,
+`documentationTypes_stayInTheGateways`. A nested class is judged by the top-level class it sits in.
 So `RecordSchemaConverter` is a bean, and so is any converter that joins it.
 
 **Jackson 2 is here for this.** springdoc reads types through swagger-core, which needs Jackson 2 and

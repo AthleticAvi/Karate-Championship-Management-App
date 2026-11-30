@@ -112,9 +112,10 @@ The store only changes on purpose. A fixed violation fails the build until you r
 the store.
 
 Documentation types from the API description library appear only in a controller, a bean or a
-record in a web package; any other class, such as today's mappers and validators, may not: a strict
-rule, `documentationTypes_stayInTheGateways`. Spring Security types stay in `security`, the
-controllers and the shared `web` the same way.
+record in a web package, or a class nested in one; any other class, such as today's mappers and
+validators, may not: a strict rule, `documentationTypes_stayInTheGateways`. Spring Security types
+stay in `security`, the controllers and the shared `web` the same way. A controller, in every rule,
+is any class meta-annotated `@RestController`.
 
 The cycle rule, `layers_areFreeOfCycles`, gives each layer of each feature a slice, such as
 `kumitegame.domain`, and each shared package one. No cycle is accepted. The matrix sees a layer
@@ -127,11 +128,11 @@ cycle for a while, with an owner and a removal plan. Here no cycle is tolerated 
 and Spring's refusal of one is what the rule protects. A bean looked up later gets past that
 refusal too, so no class outside `config` uses one: a strict rule, `beanLookups_stayInConfig`.
 `KumiteGameController` is its one exception, and reads only when the application started. The
-refusal is not turned off by its setter, `circularReferences_areNeverAllowedInCode`, nor by a
-shipped profile, `CircularReferencesTest`. `IntegrationTestBase` fails if a test's own property
-turns it off for a test built on it; a test source that sets it is for review: see
-`[review-only-rules]` in
-`context/workflow/tooling/static-analysis.md`. See `[dependencies]` in
+refusal is not turned off by its setters, `circularReferences_areNeverAllowedInCode`, nor by a
+shipped profile, `CircularReferencesTest`. Every integration test that starts a context fails if a
+test's own property turns it off, through `IntegrationTestBase.assertRefusesCircularReferences`.
+The property set from code, and a test source that sets it, are for review: see
+`[review-only-rules]` in `context/workflow/tooling/static-analysis.md`. See `[dependencies]` in
 `kumitegame/service/README.md`.
 
 An exception type sits in its feature, beside the types it carries. That is `domain`, unless it
