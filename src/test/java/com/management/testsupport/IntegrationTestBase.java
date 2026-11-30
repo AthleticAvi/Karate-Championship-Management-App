@@ -238,7 +238,11 @@ public abstract class IntegrationTestBase {
     try {
       assertRefusesCircularReferences(started);
     } catch (AssertionError allowed) {
-      started.close();
+      try {
+        started.close();
+      } catch (RuntimeException closeFailure) {
+        allowed.addSuppressed(closeFailure);
+      }
       throw allowed;
     }
     return started;
