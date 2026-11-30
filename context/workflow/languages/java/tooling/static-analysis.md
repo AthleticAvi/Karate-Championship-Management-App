@@ -69,9 +69,10 @@ Builds on: `tooling/static-analysis.md`
 - A `static final` String or primitive set to a compile-time constant is copied into each class
   that reads it, so no rule sees that dependency, nor a cycle through it. An annotation value is
   such a constant too. Review these edges: see `[review-only-rules]` in `tooling/static-analysis.md`.
-- A class extending a generic base gets bridge methods with the erased types, so it depends on the
-  base's type arguments' bounds even when its source never names them. A feature service extending
-  a shared base that takes a shared document type depends on that shared data package.
+- A class extending a generic base depends on the erasure of the base's signatures: its bridge
+  methods, and every call to an inherited method or the super constructor, name the bounds and
+  parameter types, even when its source never names them. A feature service extending a shared
+  base that takes a shared document type depends on that shared data package.
 - Wrap rules an existing codebase already breaks in `FreezingArchRule`: recorded violations pass,
   new ones fail, and fixed ones leave the store. This is the ratchet for architecture.
 - Keep rules the code already passes unfrozen, so they stay strict.

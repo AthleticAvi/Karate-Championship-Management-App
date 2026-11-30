@@ -1,8 +1,8 @@
 package com.management.web;
 
 /**
- * The path of each resource, under the version prefix: each controller maps its own from here, and
- * the role table names them from here, so the shared web package never reads a feature's.
+ * The path of each resource: each controller maps its own from here, and the role table names them
+ * from here, so the shared web package never reads a feature's.
  */
 public final class ApiPaths {
 

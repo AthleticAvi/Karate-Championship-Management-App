@@ -111,9 +111,9 @@ The store only changes on purpose. A fixed violation fails the build until you r
 `mvn test -Dtest=ArchitectureTest -Darchunit.freeze.store.default.allowStoreUpdate=true` and commit
 the store.
 
-Documentation types from the API description library appear only in a web package, and there only
-in a controller, a record or a bean, never in a mapper, a validator or a helper: a strict rule,
-`documentationTypes_stayInTheGateways`. Spring Security types stay in `security`, the
+Documentation types from the API description library appear only in a controller, a bean or a
+record in a web package; any other class, such as today's mappers and validators, may not: a strict
+rule, `documentationTypes_stayInTheGateways`. Spring Security types stay in `security`, the
 controllers and the shared `web` the same way.
 
 The cycle rule, `layers_areFreeOfCycles`, gives each layer of each feature a slice, such as

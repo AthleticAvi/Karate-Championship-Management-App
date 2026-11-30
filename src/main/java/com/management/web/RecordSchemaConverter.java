@@ -77,7 +77,7 @@ public final class RecordSchemaConverter implements ModelConverter {
    * properties. The generator writes a record once and refers to it after, so its schema is looked
    * up among those already written.
    */
-  public static @Nullable Schema<?> recordSchema(
+  private static @Nullable Schema<?> recordSchema(
       AnnotatedType type, @Nullable Schema<?> resolved, ModelConverterContext context) {
     if (resolved == null || !raw(type).isRecord()) {
       return null;
