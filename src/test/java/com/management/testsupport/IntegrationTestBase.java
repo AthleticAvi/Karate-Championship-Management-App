@@ -1,5 +1,6 @@
 package com.management.testsupport;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.management.KumiteGameStarter;
@@ -19,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -75,6 +77,12 @@ import org.testcontainers.mongodb.MongoDBContainer;
  * <p><strong>Active profile: test.</strong> The {@code @ActiveProfiles("test")} annotation
  * activates the test profile for all integration tests, ensuring test-specific configuration is
  * used while preserving a single shared context across the suite.
+ *
+ * <p><strong>Spring refuses a cycle between beans, here too.</strong> The integration tests are
+ * what start the full context, so they are what catch a cycle. Before each test, and after each
+ * start by hand, the bean factory is asked whether it allows circular references: a property only a
+ * test sets cannot turn the refusal off for the suite. {@code CircularReferencesTest} holds the
+ * shipped profiles to the same.
  */
 @SpringBootTest(classes = KumiteGameStarter.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -102,6 +110,8 @@ public abstract class IntegrationTestBase {
   @Autowired protected MongoTemplate mongoTemplate;
 
   @Autowired private TestRestTemplate anonymous;
+
+  @Autowired private ConfigurableApplicationContext context;
 
   @DynamicPropertySource
   static void firstAdmin(DynamicPropertyRegistry registry) {
@@ -223,7 +233,26 @@ public abstract class IntegrationTestBase {
         all.entrySet().stream()
             .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
             .toArray(String[]::new);
-    return new SpringApplicationBuilder(KumiteGameStarter.class).profiles(profile).run(args);
+    ConfigurableApplicationContext started =
+        new SpringApplicationBuilder(KumiteGameStarter.class).profiles(profile).run(args);
+    try {
+      assertRefusesCircularReferences(started);
+    } catch (AssertionError allowed) {
+      started.close();
+      throw allowed;
+    }
+    return started;
+  }
+
+  /** Fails when the bean factory would let a cycle between beans start. */
+  private static void assertRefusesCircularReferences(ConfigurableApplicationContext context) {
+    assertThat(context.getBeanFactory())
+        .isInstanceOfSatisfying(
+            AbstractAutowireCapableBeanFactory.class,
+            factory ->
+                assertThat(factory.isAllowCircularReferences())
+                    .as("circular references are allowed, so a cycle between beans would start")
+                    .isFalse());
   }
 
   /** Where an application started by hand answers. */
@@ -254,6 +283,11 @@ public abstract class IntegrationTestBase {
         .withCommand("--replSet", "rs0")
         .withExposedPorts(MONGO_PORT)
         .waitingFor(Wait.forLogMessage(".*Waiting for connections.*\\n", 1));
+  }
+
+  @BeforeEach
+  void refusesCircularReferences() {
+    assertRefusesCircularReferences(context);
   }
 
   @BeforeEach
