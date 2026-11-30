@@ -377,9 +377,10 @@ class ArchitectureTest {
 
   /**
    * The other way past Spring's refusal: a provider, a factory or the context hands out the bean
-   * only when asked, after every constructor ran, so a cycle through it starts. {@code config} and
-   * the controllers are outside the rule: they wire the application, and close no cycle between
-   * services. A subtype counts, so {@code ObjectProvider} and every context are refused.
+   * only when asked, after every constructor ran, so a cycle through it starts. Only the business
+   * and data packages are checked: the gateways, among them the one controller that reads the
+   * context, and {@code config} are outside the rule. A subtype counts, so {@code ObjectProvider}
+   * and every context are refused.
    */
   @Test
   void lazyLookupTypes_stayOutOfBusinessAndData() {

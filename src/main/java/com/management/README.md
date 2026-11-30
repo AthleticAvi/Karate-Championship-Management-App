@@ -124,8 +124,9 @@ slice of its own: services depend one way inside a feature too.
 `@Lazy` is banned outright, a strict rule, `lazyAnnotation_isNeverUsed`. That is stricter than
 `context/workflow/web-frameworks/spring-boot/standards/standards.md`, which allows it to break a
 cycle for a while, with an owner and a removal plan. Here no cycle is tolerated even for a while,
-and Spring's refusal of one is what the rule protects: see `[dependencies]` in
-`kumitegame/service/README.md`.
+and Spring's refusal of one is what the rule protects. A bean looked up later gets past that
+refusal too, so business and data never use one: a strict rule,
+`lazyLookupTypes_stayOutOfBusinessAndData`. See `[dependencies]` in `kumitegame/service/README.md`.
 
 An exception type sits in its feature, beside the types it carries. That is `domain`, unless it
 carries a read the service composes, in which case it is `service`. The bases shared by athletes and
