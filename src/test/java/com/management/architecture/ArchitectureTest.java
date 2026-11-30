@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -116,17 +117,6 @@ class ArchitectureTest {
   private static final DescribedPredicate<JavaClass> CARRIER =
       DescribedPredicate.describe("a carrier", ArchitectureTest::isCarrier);
 
-  /** A class in a service package that implements a port another feature's service package owns. */
-  private static final DescribedPredicate<JavaClass> ANSWERS_ANOTHER_FEATURES_PORT =
-      DescribedPredicate.describe(
-          "answer a port of another feature",
-          type ->
-              resideInAPackage(SERVICE).test(type)
-                  && type.getAllRawInterfaces().stream()
-                      .anyMatch(port ->
-                          resideInAPackage(SERVICE).test(port)
-                              && !port.getPackageName().equals(type.getPackageName())));
-
   /**
    * A {@code service} class a gateway other than a controller may not use. An array by its kind.
    */
@@ -173,6 +163,22 @@ class ArchitectureTest {
         }
       };
 
+  /** One slice per top-level class in a service package, holding its nested classes. */
+  private static final SliceAssignment SERVICE_CLASSES =
+      new SliceAssignment() {
+        @Override
+        public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
+          return resideInAPackage(SERVICE).test(javaClass)
+              ? SliceIdentifier.of(topLevel(javaClass).getName())
+              : SliceIdentifier.ignore();
+        }
+
+        @Override
+        public String getDescription() {
+          return "service classes";
+        }
+      };
+
   @Test
   void business_neverSeesWebTypes() {
     noClasses()
@@ -184,32 +190,13 @@ class ArchitectureTest {
         .check(CLASSES);
   }
 
-  /** One slice per top-level class in a service package, holding its nested classes. */
-  private static final SliceAssignment SERVICE_CLASSES =
-      new SliceAssignment() {
-        @Override
-        public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
-          if (!resideInAPackage(SERVICE).test(javaClass)) {
-            return SliceIdentifier.ignore();
-          }
-          String name = javaClass.getName();
-          int nested = name.indexOf('$');
-          return SliceIdentifier.of(nested < 0 ? name : name.substring(0, nested));
-        }
-
-        @Override
-        public String getDescription() {
-          return "service classes";
-        }
-      };
-
   /**
    * Each layer of each feature uses only what its {@code [may-call]} names. A feature's web calls
    * its own service and reads its own domain, the domain of each feature it may use, the shared
    * domain, the shared web and the settings. Its service uses its own data, rules and domain, the
-   * service and domain of each feature it may use, the shared service, domain and data it extends,
-   * and the settings. Its rules read its own domain, its domain only the shared one, and its data
-   * its own domain and the shared data.
+   * service and domain of each feature it may use, the shared service, domain and data, and the
+   * settings. Its rules read its own domain, its domain only the shared one, and its data its own
+   * domain and the shared data.
    */
   @Test
   void featureLayers_useOnlyWhatTheirMayCallAllows() {
@@ -270,25 +257,8 @@ class ArchitectureTest {
   }
 
   /**
-   * A bean that answers another feature's port, such as {@code GameReferences}, depends on no
-   * service bean. The feature that owns the port calls it, so a service bean behind it closes a
-   * cycle between beans that no cycle between classes shows: the athlete service needs the port,
-   * the port the game service, and the game service the athlete service.
-   */
-  @Test
-  void portImplementations_dependOnNoServiceBean() {
-    assertThat(CLASSES.stream().filter(ANSWERS_ANOTHER_FEATURES_PORT).map(JavaClass::getSimpleName))
-        .contains("GameReferences");
-    noClasses()
-        .that(ANSWERS_ANOTHER_FEATURES_PORT)
-        .should()
-        .dependOnClassesThat(resideInAPackage(SERVICE).and(BEAN))
-        .check(CLASSES);
-  }
-
-  /**
-   * Every class in a {@code service} package is exactly one kind. A nested class is judged with the
-   * class it sits in, so only top-level classes are classified.
+   * Every class in a {@code service} package is exactly one kind. A nested class is not classified,
+   * and is never a carrier.
    */
   @Test
   void serviceClasses_areEachOneOfBeanPortOrCarrier() {
@@ -331,8 +301,9 @@ class ArchitectureTest {
   }
 
   /**
-   * The controllers, the request and response records, and the beans that complete the description,
-   * all in web packages. Never a mapper, a validator or any other web class.
+   * Only a controller, a bean or a record in a web package: the controllers, the request and
+   * response records, and the beans that complete the description. Any other class, such as today's
+   * mappers and validators, may not.
    */
   @Test
   void documentationTypes_stayInTheGateways() {
@@ -368,6 +339,22 @@ class ArchitectureTest {
         .dependOnClassesThat()
         .belongToAnyOf(LocalDateTime.class)
         .because("a local time depends on the zone of the instance that read it")
+        .check(CLASSES);
+  }
+
+  /**
+   * Spring refuses a cycle between beans when the context starts: circular references are off by
+   * default, and nothing turns them on. {@code @Lazy} gets past that refusal, as it injects a
+   * proxy, so the cycle would start. An annotation is a dependency, on a class, a field, a method
+   * or a parameter alike.
+   */
+  @Test
+  void lazyInjection_isNeverUsed() {
+    noClasses()
+        .should()
+        .dependOnClassesThat()
+        .belongToAnyOf(Lazy.class)
+        .because("a lazy injection hides a cycle between beans that Spring would refuse")
         .check(CLASSES);
   }
 
@@ -503,6 +490,15 @@ class ArchitectureTest {
                     + (found.isEmpty() ? "none of them" : String.join(" and ", found))));
       }
     };
+  }
+
+  /** The class a nested class sits in, through every level, or the class itself. */
+  private static JavaClass topLevel(JavaClass type) {
+    JavaClass top = type;
+    while (top.getEnclosingClass().isPresent()) {
+      top = top.getEnclosingClass().get();
+    }
+    return top;
   }
 
   private static List<String> packagePath(JavaClass type) {

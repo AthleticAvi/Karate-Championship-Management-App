@@ -55,34 +55,36 @@ Each top-level class in a `service` package, of every feature and the shared one
 | Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
 | Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
 
-A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is judged with
-the class it sits in, and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A
-carrier holds data and no behaviour; static pure functions on a record are allowed, as in
-`Versioned`. No rule can tell behaviour from data, so that part is for review: see
-`[review-only-rules]` in `context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a carrier, and so would an abstract
-exception, as both a port and a carrier.
+A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is not classified,
+and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A carrier holds data and
+no behaviour; static pure functions on a record are allowed, as in `Versioned`. No rule can tell
+behaviour from data, so that part is for review: see `[review-only-rules]` in
+`context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a
+carrier, and so would an abstract exception, as both a port and a carrier.
 
 A sealed carrier lists top-level types: one nested in it is not a carrier, so the interface is
 none of the three kinds.
-
-A bean that answers another feature's port, such as `GameReferences`, depends on no service bean:
-a strict rule, `portImplementations_dependOnNoServiceBean`. The owner of the port calls it, so a
-service bean behind it would close a cycle between beans that no cycle between classes shows.
 
 A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
 
 ## [may-call] May call
 
 Its own feature's `data`, `rules` and `domain`, the `service` and `domain` of a feature it may use,
-the shared `service`, `domain` and `data` it extends, and `config`. Never a `web` package: the
+the shared `service`, `domain` and `data`, and `config`. Never a `web` package: the
 gateway maps a request first. A strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [dependencies] Dependencies are one way
 
 `KumiteGameService -> AthleteService, RefereeService`, acyclically. The athlete and referee services
 never call the game feature: the question they need answered is an interface they own, implemented
-in `kumitegame.service`. Strict rules: `featureLayers_useOnlyWhatTheirMayCallAllows` across features, and
-`serviceClasses_areFreeOfCycles` among the classes of a service package. See `context/workflow/design/service-interaction.md`.
+in `kumitegame.service`. Strict rules: `featureLayers_useOnlyWhatTheirMayCallAllows` across
+features, and `serviceClasses_areFreeOfCycles` among the classes of a service package.
+
+A cycle between beans need not be a cycle between classes: a bean that answers another feature's
+port, such as `GameReferences`, taking `KumiteGameService` would close one through the port. Spring
+refuses any cycle between beans when the context starts, since circular references are off by
+default and nothing turns them on. `@Lazy` is the way past that refusal, so it is never used: a
+strict rule, `lazyInjection_isNeverUsed`. See `context/workflow/design/service-interaction.md`.
 
 ## [writes] Every write a game takes
 
