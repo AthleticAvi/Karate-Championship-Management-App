@@ -29,8 +29,9 @@ server never records a result itself. This README covers the `rules` package of 
 
 ## [may-call] May call
 
-`domain` only. The domain never calls this package: it asks `ResultRules`, and the services give
-each game the bean. Gateways never reach it, and `ArchitectureTest` enforces both.
+Its own feature's `domain` only. The domain never calls this package: it asks `ResultRules`, and
+the services give each game the bean. Only its feature's `service` reaches it. A strict rule,
+`featureLayers_useOnlyWhatTheirMayCallAllows`, holds all three.
 
 A step must answer for any standing. If one throws all the same, the fold catches it: the game has
 no suggestion, warns `SUGGESTION_UNAVAILABLE`, and the failure is logged, so one defect never makes

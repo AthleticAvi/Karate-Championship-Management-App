@@ -21,7 +21,8 @@ is made once.
 
 ## [may-call] May call
 
-Shared `data` and `domain`. Never a feature: a feature extends these, never the reverse.
+Shared `data` and `domain`. Never a feature: a feature extends these, never the reverse. A strict
+rule, `sharedPackages_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Project facts
 

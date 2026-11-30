@@ -181,9 +181,13 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
   /** A real mapping with no rule, so deny by default is proven and not assumed. */
   @Test
   void endpointWithNoRule_isRefusedToEveryone() throws Exception {
-    mockMvc.perform(get(UnlistedController.PATH)).andExpect(status().isUnauthorized());
+    assertThat(handlerMapping.getHandlerMethods().keySet())
+        .as("the controller answers at the route asked for")
+        .anySatisfy(
+            mapping -> assertThat(mapping.getPatternValues()).contains(UnlistedController.ROUTE));
+    mockMvc.perform(get(UnlistedController.ROUTE)).andExpect(status().isUnauthorized());
     mockMvc
-        .perform(get(UnlistedController.PATH).with(user("someone").roles(ADMIN)))
+        .perform(get(UnlistedController.ROUTE).with(user("someone").roles(ADMIN)))
         .andExpect(status().isForbidden());
   }
 
@@ -193,11 +197,16 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
     assertThat(status).isNotIn(401, 403);
   }
 
-  /** Not in a feature's web package, so it stays out of the comparison with the table. */
+  /**
+   * Not in a feature's web package, so it stays out of the comparison with the table. It is one of
+   * this application's controllers all the same, so it answers under the version prefix.
+   */
   @RestController
   static class UnlistedController {
 
-    static final String PATH = "/api/v1/unlisted";
+    static final String PATH = "/unlisted";
+
+    static final String ROUTE = "/api/v1" + PATH;
 
     @GetMapping(PATH)
     String answer() {

@@ -24,10 +24,16 @@ Builds on: `design/layers.md`, `design/service-interaction.md`
 
 | Layer | May call | May not |
 |---|---|---|
-| Web | application services | persistence, other web components |
+| Web | application services, a shared web support package | persistence, another handler's package |
 | Application service | domain services, persistence, other application services (acyclically) | web |
 | Domain | value objects, domain services | persistence, web, framework types |
 | Persistence | the datastore | services |
+
+Web may use a shared web support package, one way: the version prefix, the paths, the role table,
+the error contract. That package never depends on a handler or its package, and a handler never
+depends on another handler's package. What the shared package needs from a feature comes to it as
+the feature's own bean, such as a scoped `@RestControllerAdvice` or a converter bean, never as an
+import of the feature.
 
 ## [stereotypes] Wiring annotations in business code
 

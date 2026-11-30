@@ -1,6 +1,7 @@
 package com.management.referee.web;
 
 import com.management.referee.service.RefereeService;
+import com.management.web.ApiPaths;
 import com.management.web.ApiVersionConfiguration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,10 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Creates, reads, renames and deletes referees, each kept once, outside any game. */
 @RestController
-@RequestMapping(RefereeController.PATH)
+@RequestMapping(ApiPaths.REFEREES)
 public class RefereeController {
-
-  public static final String PATH = "/referees";
 
   private final RefereeService refereeService;
 
@@ -41,7 +40,7 @@ public class RefereeController {
       @Valid @RequestBody RefereeRequest newReferee) {
     RefereeResponse created = RefereeMapper.toResponse(refereeService.create(newReferee.name()));
     return ResponseEntity.status(HttpStatus.CREATED)
-        .header("Location", ApiVersionConfiguration.PREFIX + PATH + "/" + created.id())
+        .header("Location", ApiVersionConfiguration.PREFIX + ApiPaths.REFEREES + "/" + created.id())
         .body(created);
   }
 

@@ -4,6 +4,7 @@
 
 - [purpose] Purpose
 - [owns] Owns
+- [kinds] Every class is a bean, a port or a carrier
 - [may-call] May call
 - [dependencies] Dependencies are one way
 - [writes] Every write a game takes
@@ -21,14 +22,17 @@ covers the `service` package of each feature.
   action on one. Reads the athletes and referees a game names, and composes `GameRead`; a list
   reads them once for the whole page, and filters on what the entries fold to: see `[lists]` in
   the web README. Builds every game with the `ResultRules` bean from `kumitegame.rules`, as
-  `KumiteGameWriter` does, so each read and action sees the suggestion. `getVersioned` answers, as `VersionedGameRead`, the version of the game
-  and of each athlete and referee it shows, each from the same read as what it describes: the
-  gateway builds the game's tag from them. The fold waits until the gateway asks for the read, and
-  reads nothing again, so a 304 costs only those reads. See `[conditional-reads]` in the web README.
+  `KumiteGameWriter` does, so each read and action sees the suggestion. `getVersioned` answers
+  `VersionedGameRead`: the game as stored and not folded, the athletes and referees it names, and
+  the version of each, each from the same read as what it describes. The gateway builds the game's
+  tag from them. `read` folds that record into a `GameRead` at the server's time and reads nothing,
+  so a 304 costs only the reads and a body always matches its tag. See `[conditional-reads]` in the
+  web README.
 - The reads `KumiteGameService` composes, in `kumitegame.service`, because no domain logic uses
   them: `GameRead`, the game with the athletes and referees it names and the stored version it was
-  read at; `Recording`, what a mutation answers; `VersionedGameRead`. `GameChangedException` sits
-  with them, because it holds a `GameRead`. `KumiteGame` never sees the version.
+  read at; `Recording`, what a mutation answers; `VersionedGameRead`, plain data with no function
+  in it. `GameChangedException` sits with them, because it holds a `GameRead`. `KumiteGame` never
+  sees the version.
 - `KumiteGameWriter`, in `kumitegame.service`: reads a game, applies an action, saves it against the
   version it read. Appends retry; absolute actions do not, and are made against the version the
   caller read. See `[writes]`.
@@ -41,16 +45,66 @@ covers the `service` package of each feature.
 - `AccountRemoval`, in `account.service`: the one transaction in this application. See
   `[last-admin]`.
 
+## [kinds] Every class is a bean, a port or a carrier
+
+Each top-level class in a `service` package, of every feature and the shared one, is exactly one of:
+
+| Kind | What it is | Today |
+|---|---|---|
+| Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, each feature's service, `AccountRemoval` |
+| Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
+| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
+
+A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is not classified,
+and is never a carrier: `KumiteGameWriter.Applied` is part of the writer. A carrier holds data and
+no behaviour; static pure functions on a record are allowed, as in `Versioned`. No rule can tell
+behaviour from data, so that part is for review: see `[review-only-rules]` in
+`context/workflow/tooling/static-analysis.md`. A `@Service` record fails, as both a bean and a
+carrier, and so would an abstract exception, as both a port and a carrier.
+
+A sealed carrier lists top-level types: one nested in it is not a carrier, so the interface is
+none of the three kinds.
+
+A gateway other than a controller depends only on carriers here: see `[mappers]` in the web README.
+
 ## [may-call] May call
 
 Its own feature's `data`, `rules` and `domain`, the `service` and `domain` of a feature it may use,
-and `config`. Never a `web` package: the gateway maps a request first, and a strict rule enforces it.
+the shared `service`, `domain` and `data`, and `config`. Never a `web` package: the
+gateway maps a request first. A strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [dependencies] Dependencies are one way
 
 `KumiteGameService -> AthleteService, RefereeService`, acyclically. The athlete and referee services
 never call the game feature: the question they need answered is an interface they own, implemented
-in `kumitegame.service`. See `context/workflow/design/service-interaction.md`.
+in `kumitegame.service`. Strict rules: `featureLayers_useOnlyWhatTheirMayCallAllows` across
+features, and `serviceClasses_areFreeOfCycles` among the classes of a service package.
+
+A cycle between beans need not be a cycle between classes: a bean that answers another feature's
+port, such as `GameReferences`, taking `KumiteGameService` would close one through the port. Spring
+refuses any cycle between beans when the context starts, since circular references are off by
+default. Only the integration tests start the full context, so `mvn verify` catches such a cycle
+and `mvn test` does not.
+
+These ways past that refusal, or of turning it off, are refused:
+
+- **`@Lazy`** injects a proxy, so the cycle starts: `lazyAnnotation_isNeverUsed`.
+- **A bean looked up later**, through an `ObjectProvider`, an `ObjectFactory`, a `Provider`, an
+  `ApplicationContext`, a `BeanFactory` or a `@Lookup` method, arrives after every constructor
+  ran, so the cycle starts too. No class outside `config` depends on one:
+  `beanLookups_stayInConfig`. One exception: `KumiteGameController` takes the `ApplicationContext`
+  and reaches only `getStartupDate`, the start that goes into its tags. The rule allows that
+  type, from that controller, and no other call or method reference on it.
+- **The property.** `CircularReferencesTest` starts every profile with a file in
+  `src/main/resources`, and fails if `spring.main.allow-circular-references` turns them on.
+- **The setter.** No class calls or references a method named `setAllowCircularReferences`, on
+  `SpringApplication` or a bean factory: `circularReferences_areNeverAllowedInCode`.
+- **A test's own property.** For a test built on `IntegrationTestBase`, the base asks the bean
+  factory before each test, and after each `startApplication`, and fails if it allows circular
+  references. The rules read only production code, so a test source that sets the property is for
+  review: see `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
+
+See `context/workflow/design/service-interaction.md`.
 
 ## [writes] Every write a game takes
 

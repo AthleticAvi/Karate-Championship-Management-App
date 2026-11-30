@@ -1,6 +1,7 @@
 package com.management.athlete.web;
 
 import com.management.athlete.service.AthleteService;
+import com.management.web.ApiPaths;
 import com.management.web.ApiVersionConfiguration;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,10 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Creates, reads, updates and deletes athletes, each kept once, outside any game. */
 @RestController
-@RequestMapping(AthleteController.PATH)
+@RequestMapping(ApiPaths.ATHLETES)
 public class AthleteController {
-
-  public static final String PATH = "/athletes";
 
   private final AthleteService athleteService;
 
@@ -42,7 +41,7 @@ public class AthleteController {
     AthleteResponse created =
         AthleteMapper.toResponse(athleteService.create(newAthlete.name(), newAthlete.weightKg()));
     return ResponseEntity.status(HttpStatus.CREATED)
-        .header("Location", ApiVersionConfiguration.PREFIX + PATH + "/" + created.id())
+        .header("Location", ApiVersionConfiguration.PREFIX + ApiPaths.ATHLETES + "/" + created.id())
         .body(created);
   }
 

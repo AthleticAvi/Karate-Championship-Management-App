@@ -9,8 +9,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.times;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -65,8 +67,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -211,15 +211,23 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     return Objects.requireNonNull(tag);
   }
 
-  /** The game at fixed versions: the game's, one athlete's and one referee's. */
+  /** What the read is made from, at fixed versions: the game's, one athlete's and one referee's. */
   private static VersionedGameRead versioned(GameRead read) {
-    return versioned(() -> read);
+    return new VersionedGameRead(
+        VERSION,
+        read.game(),
+        read.athletes(),
+        Map.of(TestGames.AKA_ATHLETE, 3L),
+        read.referees(),
+        Map.of(TestGames.REFEREE, 2L));
   }
 
-  /** The same versions, with a fold the test can watch. */
-  private static VersionedGameRead versioned(Supplier<GameRead> fold) {
-    return new VersionedGameRead(
-        VERSION, Map.of(TestGames.AKA_ATHLETE, 3L), Map.of(TestGames.REFEREE, 2L), fold);
+  /** The service answers game-1 at those versions, and folds them into this read. */
+  private VersionedGameRead givenTheRead(GameRead read) {
+    VersionedGameRead versioned = versioned(read);
+    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned);
+    given(kumiteGameService().read(versioned)).willReturn(read);
+    return versioned;
   }
 
   /**
@@ -370,7 +378,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
 
   @Test
   void fullView_returnsExactlyTheGame() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(scored()));
+    givenTheRead(scored());
 
     mockMvc
         .perform(get(FULL_VIEW, "game-1"))
@@ -383,7 +391,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   @Test
   @WithAnonymousUser
   void publicView_returnsTheGame_withNoRecorderWarningsOrNotes() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(scored()));
+    givenTheRead(scored());
 
     mockMvc
         .perform(get(GAME, "game-1"))
@@ -419,9 +427,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
             List.of(),
             List.of(),
             TestGames.rules());
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER)));
+    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -436,7 +442,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   @Test
   @WithAnonymousUser
   void publicView_leavesOutEveryNote_andKeepsTheEnums() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(noted()));
+    givenTheRead(noted());
 
     mockMvc
         .perform(get(GAME, "game-1"))
@@ -453,7 +459,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
 
   @Test
   void fullView_keepsEveryNote() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(noted()));
+    givenTheRead(noted());
 
     mockMvc
         .perform(get(FULL_VIEW, "game-1"))
@@ -468,7 +474,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   @ParameterizedTest
   @ValueSource(strings = {GAME, FULL_VIEW})
   void read_withTheCurrentTag_isNotModified_withNoBody(String view) throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(scored()));
+    givenTheRead(scored());
     String tag = tagFrom(mockMvc.perform(get(view, "game-1")).andExpect(status().isOk()));
 
     mockMvc
@@ -481,26 +487,21 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
 
   /**
    * An unchanged game costs only the reads of its versions: the history is not folded, so no body
-   * can be built either.
+   * can be built either. A full answer folds the very records its tag was built from, so its body
+   * matches its tag.
    */
   @ParameterizedTest
   @ValueSource(strings = {GAME, FULL_VIEW})
   void read_withTheCurrentTag_neverFoldsTheGame(String view) throws Exception {
-    AtomicInteger folds = new AtomicInteger();
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(() -> {
-              folds.incrementAndGet();
-              return scored();
-            }));
+    VersionedGameRead versioned = givenTheRead(scored());
     String tag = tagFrom(mockMvc.perform(get(view, "game-1")).andExpect(status().isOk()));
-    assertThat(folds).as("a full answer folds once").hasValue(1);
+    then(kumiteGameService()).should().read(same(versioned));
 
     mockMvc
         .perform(get(view, "game-1").header(HttpHeaders.IF_NONE_MATCH, tag))
         .andExpect(status().isNotModified());
 
-    assertThat(folds).as("a 304 never folds").hasValue(1);
+    then(kumiteGameService()).should(times(1)).read(any());
   }
 
   /**
@@ -510,7 +511,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   @Test
   @WithAnonymousUser
   void publicView_mayBeKept_butIsAlwaysAskedForAgain() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(scored()));
+    givenTheRead(scored());
     String tag =
         tagFrom(
             mockMvc
@@ -527,7 +528,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   /** Who recorded what is never kept, by a browser or by a cache between. */
   @Test
   void fullView_isNeverStored() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(scored()));
+    givenTheRead(scored());
 
     mockMvc
         .perform(get(FULL_VIEW, "game-1"))
@@ -538,7 +539,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   /** A tag from one view never stands for the other, so a client never keeps the wrong body. */
   @Test
   void tag_differsBetweenTheViews_soOneViewsTagGetsTheOtherInFull() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(noted()));
+    givenTheRead(noted());
     String publicTag = tagFrom(mockMvc.perform(get(GAME, "game-1")));
 
     mockMvc
@@ -551,7 +552,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   /** The other way round: a client that read the full view never keeps its notes in public. */
   @Test
   void tag_fromTheFullView_getsThePublicViewInFull_withNoNotes() throws Exception {
-    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(noted()));
+    givenTheRead(noted());
     String fullTag = tagFrom(mockMvc.perform(get(FULL_VIEW, "game-1")));
 
     mockMvc
@@ -581,9 +582,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewPenalty("p2", Side.AKA, level, null, null, null), TestGames.SCOREKEEPER, LATER);
     game.recordAmendment(
         new NewAmendment("m1", AmendmentKind.CANCEL, "p2", null), TestGames.SCOREKEEPER, LATER);
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER)));
+    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -609,9 +608,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewPenalty("p2", Side.AO, PenaltyLevel.SHIKKAKU, null, null, null),
         TestGames.SCOREKEEPER,
         LATER);
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER)));
+    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(GAME, "game-1"))
@@ -633,9 +630,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewResult("r1", Outcome.WIN, Side.AKA, ResultReason.SHIKKAKU, null, false),
         TestGames.SCOREKEEPER,
         LATER);
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER)));
+    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -649,14 +644,17 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   /** Each version the answer shows is in the tag: one changed version answers the body again. */
   @Test
   void read_withStaleTag_answersTheGameAndTheNewTag() throws Exception {
-    VersionedGameRead before = versioned(scored());
+    GameRead read = scored();
     VersionedGameRead renamed =
         new VersionedGameRead(
             VERSION,
+            read.game(),
+            read.athletes(),
             Map.of(TestGames.AKA_ATHLETE, 4L),
-            Map.of(TestGames.REFEREE, 2L),
-            before.fold());
-    given(kumiteGameService().getVersioned("game-1")).willReturn(before, renamed);
+            read.referees(),
+            Map.of(TestGames.REFEREE, 2L));
+    given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(read), renamed);
+    given(kumiteGameService().read(any())).willReturn(read);
     String stale = tagFrom(mockMvc.perform(get(GAME, "game-1")));
 
     String current =
@@ -684,9 +682,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewResult("r1", Outcome.WIN, Side.AO, ResultReason.HANTEI, null, false),
         TestGames.SCOREKEEPER,
         LATER);
-    given(kumiteGameService().getVersioned("game-1"))
-        .willReturn(
-            versioned(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER)));
+    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
 
     Map<String, Object> points =
         Map.of("outcome", "WIN", "winner", "AKA", "reason", "POINTS", "bothDisqualified", false);

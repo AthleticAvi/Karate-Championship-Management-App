@@ -60,6 +60,19 @@ Builds on: `tooling/static-analysis.md`
 
 - Use the core `archunit` artifact with plain `@Test` methods. It avoids depending on the JUnit
   engine integration across JUnit major versions.
+- Prefer `layeredArchitecture()` for the layer matrix: one `whereLayer(...).mayOnlyAccessLayers(...)`
+  per `[may-call]` row, and `ensureAllClassesAreContainedInArchitecture()`, so a class in no layer
+  fails. Start it with `consideringOnlyDependenciesInAnyPackage("<root>..")`: with all dependencies
+  considered, every use of the JDK or the framework is a violation. `withOptionalLayers(true)` lets
+  a feature lack a layer. `mayOnlyAccessLayers` checks every dependency, a field or parameter type
+  included, not only calls.
+- A `static final` String or primitive set to a compile-time constant is copied into each class
+  that reads it, so no rule sees that dependency, nor a cycle through it. An annotation value is
+  such a constant too. Review these edges: see `[review-only-rules]` in `tooling/static-analysis.md`.
+- A class extending a generic base depends on the erasure of the base's signatures: its bridge
+  methods, and every call to an inherited method or the super constructor, name the bounds and
+  parameter types, even when its source never names them. A feature service extending a shared
+  base that takes a shared document type depends on that shared data package.
 - Wrap rules an existing codebase already breaks in `FreezingArchRule`: recorded violations pass,
   new ones fail, and fixed ones leave the store. This is the ratchet for architecture.
 - Keep rules the code already passes unfrozen, so they stay strict.
@@ -74,6 +87,11 @@ Builds on: `tooling/static-analysis.md`
 - The default matcher ignores line numbers, so ordinary edits do not count as new violations.
 - A predicate on what kind of type a dependency is, such as a record, sees an array as a type of
   its own. Judge it by `getBaseComponentType()`, or an array of an allowed type is flagged.
+- `callMethodWhere` sees only calls: a method reference, such as `context::getBean`, is a
+  reference, not a call, and passes it. Key a rule on a method with `accessTargetWhere` and
+  `JavaAccess.Predicates.target(...)`, which sees both.
+- `ClassesShould` has no `onlyHaveDependenciesWhere`: pass `ArchConditions.onlyHaveDependenciesWhere`
+  to `should(...)` to allow one exact dependency, such as `Dependency.Predicates.dependency(A, B)`.
 
 ## [verify] Verify
 

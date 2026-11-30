@@ -24,7 +24,7 @@ It follows the referee's split of domain type, stored document and mapper: see `
 
 | Layer | Types |
 |---|---|
-| `web` | `AthleteController` at `/api/v1/athletes`, which also lists and searches them by name, `AthleteRequest`, `AthleteResponse`, `AthleteMapper`, `WithinWeightLimit` and its validator |
+| `web` | `AthleteController` at `/api/v1/athletes`, which also lists and searches them by name, `AthleteRequest`, `AthleteResponse`, `AthleteMapper`, `AthleteExceptionHandler` for a lost update, `WithinWeightLimit` with its validator and `WeightLimitSchemaConverter` |
 | `service` | `AthleteService`, extending the shared `IdentityService`, and `AthleteReferences` |
 | `domain` | `Athlete`, and `AthleteNotFoundException`, `AthleteChangedException` and `AthleteInUseException`, extending the shared bases |
 | `data` | `AthleteDocument` and `AthleteRepository`, extending the shared bases, and `AthleteDocumentMapper` |
@@ -33,7 +33,8 @@ It follows the referee's split of domain type, stored document and mapper: see `
 
 No other feature. Whether a game names an athlete comes through `AthleteReferences`, which this
 feature owns and `kumitegame.service.GameReferences` implements: the game feature may use this one,
-never the reverse.
+never the reverse. Each layer as `[boundaries]` in `src/main/java/com/management/README.md` lists
+it: a strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [writes] Writes
 

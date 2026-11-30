@@ -21,10 +21,12 @@ which its service throws.
 ## [contract] Contract
 
 `GlobalExceptionHandler` in `web` has one handler per failure and titles it with the noun:
-`Athlete not found`, `Referee in use`. A changed failure answers with `current`, in the response
-shape of its kind; a kind with no case there answers 500. See `[errors]` in
+`Athlete not found`, `Referee in use`. A changed failure is answered by its own feature's handler,
+with `current` in that feature's response shape; a kind no feature answers reaches the catch-all,
+a 500. See `[errors]` in
 `src/main/java/com/management/web/README.md`.
 
 ## [may-call] May call
 
-Nothing. Like every domain, no Spring type.
+Nothing in this application: `sharedPackages_useOnlyWhatTheirMayCallAllows`. Like every domain, no Spring type:
+`domain_usesNoSpringType`.

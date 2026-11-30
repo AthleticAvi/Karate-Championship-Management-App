@@ -27,7 +27,8 @@ split.
 
 No other feature. Whether a game names a referee comes through `RefereeReferences`, which this
 feature owns and `kumitegame.service.GameReferences` implements. Inside the feature, each layer as
-`src/main/java/com/management/README.md` states.
+`[boundaries]` in `src/main/java/com/management/README.md` lists it: a strict rule,
+`featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [pattern] Domain, document and mapper
 
@@ -38,11 +39,13 @@ bases** rather than copying another feature: `IdentityDocument` and `IdentityRep
 `src/main/java/com/management/data/README.md`, `IdentityService` and `Versioned` in
 `src/main/java/com/management/service/README.md`, and the three exceptions in
 `src/main/java/com/management/domain/README.md`. It keeps its own fields, mapper, create and
-change, controller, routes and role levels. It adds a case for its response shape to the changed
-handler in `GlobalExceptionHandler`: without one, a lost change answers 500, not 409.
+change, controller, routes and role levels. It adds a conflict handler to its own `web`, as
+`RefereeExceptionHandler` is: without one, a lost change answers 500, not 409. See `[errors]` in
+`src/main/java/com/management/web/README.md`.
 
 - **The domain type holds what the business owns,** with no Spring Data type in it: `Referee` is
-  `id` and `name`. A strict rule in `ArchitectureTest` holds every feature's `domain` to that.
+  `id` and `name`. A strict rule, `domain_usesNoSpringType`, holds every feature's `domain` to
+  that.
 - **The document holds the stored shape:** the domain fields, plus `version`, `schemaVersion`, and
   the `createdAt` and `modifiedAt` instants, which `IdentityDocument` holds for a named identity. It knows nothing of the business. Its creator is marked
   `@PersistenceCreator`: see `[object-construction-on-read]` in

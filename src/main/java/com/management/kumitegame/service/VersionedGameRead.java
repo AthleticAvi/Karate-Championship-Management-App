@@ -1,40 +1,39 @@
 package com.management.kumitegame.service;
 
+import com.management.athlete.domain.Athlete;
+import com.management.kumitegame.domain.KumiteGame;
+import com.management.referee.domain.Referee;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
- * The version of every stored record a game's read shows, and the read itself, built only when
- * asked: the game, and each athlete and referee it names that still exists. Each version comes from
- * the same read as what it describes, so a tag built from them changes whenever the read could.
+ * What a game's read was made from, as read and not yet folded: the game at its stored version, and
+ * each athlete and referee it names that still exists, with the version each was read at. Each
+ * version comes from the same read as what it describes, so a tag built from them changes whenever
+ * the read could.
  *
- * <p><strong>The fold waits for {@link #read()}.</strong> The records are already read, so a caller
- * that only needs the versions, such as one answering 304, never folds the history.
+ * <p>Plain data. {@link KumiteGameService#read(VersionedGameRead)} folds it into the read, so a
+ * caller that only needs the versions, such as one answering 304, never folds the history.
  *
  * <p>The athlete and referee versions stay out of their aggregate types: see {@code [pattern]} in
- * {@code src/main/java/com/management/referee/README.md}. The game's is here as well as on the
- * read, because a 304 needs it without folding.
+ * {@code src/main/java/com/management/referee/README.md}.
  *
- * @param athleteVersions by athlete id; one deleted in the accepted race is absent
- * @param refereeVersions by referee id; one deleted in the accepted race is absent
- * @param fold folds the records already read into the game as read, at the time it is called
+ * @param game the game as stored, its history not folded
+ * @param athleteVersions by athlete id, the same ids as {@code athletes}, because the service
+ *     builds both from one read; one deleted in the accepted race is absent from both
+ * @param refereeVersions by referee id, the same ids as {@code referees}
  */
 public record VersionedGameRead(
     long gameVersion,
+    KumiteGame game,
+    Map<String, Athlete> athletes,
     Map<String, Long> athleteVersions,
-    Map<String, Long> refereeVersions,
-    Supplier<GameRead> fold) {
+    Map<String, Referee> referees,
+    Map<String, Long> refereeVersions) {
 
   public VersionedGameRead {
+    athletes = Map.copyOf(athletes);
     athleteVersions = Map.copyOf(athleteVersions);
+    referees = Map.copyOf(referees);
     refereeVersions = Map.copyOf(refereeVersions);
-  }
-
-  /**
-   * Folds the history and names the athletes and referees: the work a 304 does not need. Each call
-   * folds again, at a new server time, so a caller asks once.
-   */
-  public GameRead read() {
-    return fold.get();
   }
 }

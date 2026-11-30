@@ -28,8 +28,8 @@ split by layer. Shared code sits in its own top-level packages.
 
 | Package | Holds | README |
 |---|---|---|
-| `<feature>.web` | The feature's controller, request and response records, and mapper | `web/README.md` |
-| `web` | What every feature's API shares: version prefix, role table, CORS, API description, `GlobalExceptionHandler` | `web/README.md` |
+| `<feature>.web` | The feature's controller, request and response records, mapper, and the handler for its own conflict | `web/README.md` |
+| `web` | What every feature's API shares: version prefix, resource paths, role table, CORS, API description, `GlobalExceptionHandler` | `web/README.md` |
 | `<feature>.service` | Services, the reads they compose, and the exception types that carry those reads | `kumitegame/service/README.md` |
 | `<feature>.rules` | The suggested-result chain, Spring beans behind a port the domain owns | `kumitegame/rules/README.md` |
 | `<feature>.domain` | Domain types, the vocabulary, the game's rules, and the exception types that carry them | `kumitegame/domain/README.md` |
@@ -43,7 +43,7 @@ The game's rules sit in `kumitegame.domain`: the aggregate refuses what is impos
 rule class per warning reads the game's settings. The suggested result is a chain of beans in
 `kumitegame.rules`, so adding a step adds a class. The domain owns the question, `ResultRules`, and
 each game is built with the bean, so its fold includes the suggestion and the domain never depends
-on the rules.
+on the rules: a strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 `[package-layout]` in `context/workflow/web-frameworks/spring-boot/standards/standards.md` names
 `web`, `domain` and `data` only. `service` is kept as a layer of its own, because the Spring Boot
@@ -67,8 +67,8 @@ A game holds athlete and referee **ids**, in its assignment entries. Names are l
 game is read, never copied: one fact, one owner. Scores and penalties live on the game alone, so
 every action is one write to one document.
 
-`kumitegame` may use `athlete` and `referee`; no other feature uses another, and `ArchitectureTest`
-enforces it. Refusing to delete an athlete or referee a game names needs the games, so the athlete
+`kumitegame` may use `athlete` and `referee`; no other feature uses another: a strict rule,
+`featureLayers_useOnlyWhatTheirMayCallAllows`. Refusing to delete an athlete or referee a game names needs the games, so the athlete
 and referee services each own an interface, `AthleteReferences` and `RefereeReferences`, and
 `kumitegame.service.GameReferences` implements both: the dependency is inverted, not reversed.
 
@@ -79,34 +79,76 @@ and referee services each own an interface, `AthleteReferences` and `RefereeRefe
 violation. A rule the code cannot yet pass may be frozen there, its known violations tolerated and
 new ones failing the build.
 
-Every feature's `domain` holds no Spring Data type: each feature stores a document of its own,
-mapped in its `data` package. See `[pattern]` in `referee/README.md`.
+**The matrix is an allowlist.** Each row is the `[may-call]` of that layer's README, and a layer
+uses nothing else in this application. The framework and the JDK are not rows: the rules below say
+where their types may go. `kumitegame` is the one feature that may use another, `athlete` and
+`referee`, the identities a game names.
+
+| Layer | May use | Rule |
+|---|---|---|
+| A feature's `web` | Its own `service` and `domain`, the `domain` of each feature it may use, the shared `domain` and `web`, `config` | `featureLayers_useOnlyWhatTheirMayCallAllows` |
+| A feature's `service` | Its own `data`, `rules` and `domain`, the `service` and `domain` of each feature it may use, the shared `service`, `domain` and `data`, `config` | `featureLayers_useOnlyWhatTheirMayCallAllows` |
+| A feature's `rules` | Its own `domain` | `featureLayers_useOnlyWhatTheirMayCallAllows` |
+| A feature's `domain` | The shared `domain` | `featureLayers_useOnlyWhatTheirMayCallAllows` |
+| A feature's `data` | Its own `domain`, the shared `data` | `featureLayers_useOnlyWhatTheirMayCallAllows` |
+| Shared `web` | Every feature's `domain`, the shared `domain`, `config`, `filters` | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+| Shared `service` | The shared `data` and `domain` | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+| Shared `domain`, shared `data`, `filters` | Nothing | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+| `config` | Every feature's `domain`, the shared `domain` | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+| `security` | `account.service`, `account.domain`, `config`, the shared `web` | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+| `com.management`, the starter's own package | `config` | `sharedPackages_useOnlyWhatTheirMayCallAllows` |
+
+Every class sits in one row, so a new layer, feature or package fails both rules until it has one.
+A feature is any top-level package split into layers, so a new one gets its rows without editing
+the test. What the bytecode cannot show, a copied constant, is for review: see `[review-only-rules]`
+in `context/workflow/tooling/static-analysis.md`.
+
+Every feature's `domain` holds no Spring type: each feature stores a document of its own, mapped in
+its `data` package. A strict rule, `domain_usesNoSpringType`. See `[pattern]` in
+`referee/README.md`.
 
 The store only changes on purpose. A fixed violation fails the build until you run
 `mvn test -Dtest=ArchitectureTest -Darchunit.freeze.store.default.allowStoreUpdate=true` and commit
 the store.
 
-Documentation types from the API description library stay in the web packages, never in a mapper. A
-strict rule fails on any other class using them. Spring Security types stay in `security`, the
+Documentation types from the API description library appear only in a controller, a bean or a
+record in a web package; any other class, such as today's mappers and validators, may not: a strict
+rule, `documentationTypes_stayInTheGateways`. Spring Security types stay in `security`, the
 controllers and the shared `web` the same way.
 
-The cycle rule gives each layer of each feature a slice, such as `kumitegame.domain`, and each shared
-package one. No cycle is accepted. A feature is any top-level package split into layers, so a new
-one falls under the feature rule without editing the test.
+The cycle rule, `layers_areFreeOfCycles`, gives each layer of each feature a slice, such as
+`kumitegame.domain`, and each shared package one. No cycle is accepted. The matrix sees a layer
+whole, so `serviceClasses_areFreeOfCycles` gives each top-level class in a `service` package a
+slice of its own: services depend one way inside a feature too.
+
+`@Lazy` is banned outright, a strict rule, `lazyAnnotation_isNeverUsed`. That is stricter than
+`context/workflow/web-frameworks/spring-boot/standards/standards.md`, which allows it to break a
+cycle for a while, with an owner and a removal plan. Here no cycle is tolerated even for a while,
+and Spring's refusal of one is what the rule protects. A bean looked up later gets past that
+refusal too, so no class outside `config` uses one: a strict rule, `beanLookups_stayInConfig`.
+`KumiteGameController` is its one exception, and reads only when the application started. The
+refusal is not turned off by its setter, `circularReferences_areNeverAllowedInCode`, nor by a
+shipped profile, `CircularReferencesTest`. `IntegrationTestBase` fails if a test's own property
+turns it off for a test built on it; a test source that sets it is for review: see
+`[review-only-rules]` in
+`context/workflow/tooling/static-analysis.md`. See `[dependencies]` in
+`kumitegame/service/README.md`.
 
 An exception type sits in its feature, beside the types it carries. That is `domain`, unless it
 carries a read the service composes, in which case it is `service`. The bases shared by athletes and
-referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`.
+referees sit in the shared `domain`. `GlobalExceptionHandler`, the gateway, sits in `web`, and each
+feature's conflict handler in that feature's `web`.
 
-A mapper in a `web` package depends on nothing in a `service` package except records and
-exceptions, and `kumitegame.domain` never depends on `athlete` or `referee`: a strict rule each. A
-game meets the athletes and referees it names only in the reads the service composes, and the cycle
-rule keeps a type that holds such a read out of `domain`.
+In a `web` package only a controller depends on a service bean or port: every other class uses a
+`service` package only for its carriers. A strict rule,
+`nonControllerWebClasses_useOnlyServiceCarriers`. `kumitegame.domain` never depends on `athlete` or
+`referee`: its row in `featureLayers_useOnlyWhatTheirMayCallAllows` allows only the shared
+`domain`. A game meets the athletes and referees it names only in the reads the service composes,
+and the same row keeps a type that holds such a read out of `domain`.
 
 The shared `service`, `domain` and `data` packages are one level deep, so the cycle rule gives each
-one slice and the feature rule does not see them as a feature: both `athlete` and `referee` may use
-them. The layer rules still cover them, because a pattern such as `com.management..data..` matches
-`com.management.data`.
+one slice and neither matrix rule sees them as a feature: every feature may use them, as its rows
+say.
 
 ## [not-built] Not built yet
 

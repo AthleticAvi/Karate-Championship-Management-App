@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.management.athlete.domain.Athlete;
 import com.management.athlete.service.AthleteService;
@@ -309,27 +310,26 @@ class KumiteGameServiceTest {
     assertThat(versioned.gameVersion()).isEqualTo(stored);
     assertThat(versioned.athleteVersions()).containsExactly(Map.entry(TestGames.AKA_ATHLETE, 4L));
     assertThat(versioned.refereeVersions()).containsExactly(Map.entry(TestGames.REFEREE, 2L));
-    assertThat(versioned.read().athletes())
-        .containsOnlyKeys(TestGames.AKA_ATHLETE)
-        .containsEntry(TestGames.AKA_ATHLETE, KENJI);
-    assertThat(versioned.read().referees()).isEqualTo(REFEREES);
-    assertThat(versioned.read().game().id()).isEqualTo(gameId);
-    assertThat(versioned.read().serverTime()).isEqualTo(TestClock.NOW);
+    assertThat(versioned.athletes()).containsExactly(Map.entry(TestGames.AKA_ATHLETE, KENJI));
+    assertThat(versioned.referees()).isEqualTo(REFEREES);
+    assertThat(versioned.game().id()).isEqualTo(gameId);
     verify(athletes).findAllVersioned(Set.of(TestGames.AKA_ATHLETE, TestGames.AO_ATHLETE));
     verify(referees).findAllVersioned(Set.of(TestGames.REFEREE));
   }
 
   /**
    * The versions are read without folding the history: a caller answering 304 needs nothing more.
-   * The fold, when asked for, reads nothing again, so the read matches the versions. Folds are
-   * counted through the result rules, which every fold of a game that is not VOIDED asks.
+   * The fold, when asked for, reads nothing, so the read shows exactly the records the versions
+   * describe and a body matches its tag. Folds are counted through the result rules, which every
+   * fold of a game that is not VOIDED asks.
    */
   @Test
-  void getVersioned_foldsOnlyWhenTheReadIsAskedFor() {
+  void getVersioned_foldsNothing_andTheReadFoldsWhatItReadWithoutReadingAgain() {
     final String gameId = created();
-    clearInvocations(athletes, referees);
-    given(athletes.findAllVersioned(anyCollection())).willReturn(Map.of());
-    given(referees.findAllVersioned(anyCollection())).willReturn(Map.of());
+    given(athletes.findAllVersioned(anyCollection()))
+        .willReturn(Map.of(TestGames.AKA_ATHLETE, new Versioned<>(KENJI, 4)));
+    given(referees.findAllVersioned(anyCollection()))
+        .willReturn(Map.of(TestGames.REFEREE, new Versioned<>(SATO, 2)));
     AtomicInteger folds = new AtomicInteger();
     ResultRules counted =
         standing -> {
@@ -348,13 +348,17 @@ class KumiteGameServiceTest {
 
     VersionedGameRead versioned = watched.getVersioned(gameId);
     assertThat(folds).as("the versions alone fold nothing").hasValue(0);
+    clearInvocations(repository, athletes, referees);
 
-    versioned.read();
+    GameRead read = watched.read(versioned);
+
     assertThat(folds).as("the read folds").hasValue(1);
-    verify(athletes).findAllVersioned(anyCollection());
-    verify(referees).findAllVersioned(anyCollection());
-    verify(athletes, never()).findAll(anyCollection());
-    verify(referees, never()).findAll(anyCollection());
+    verifyNoInteractions(repository, athletes, referees);
+    assertThat(read.game()).isSameAs(versioned.game());
+    assertThat(read.version()).isEqualTo(versioned.gameVersion());
+    assertThat(read.athletes()).isEqualTo(versioned.athletes());
+    assertThat(read.referees()).isEqualTo(versioned.referees());
+    assertThat(read.serverTime()).isEqualTo(TestClock.NOW);
   }
 
   /**
@@ -375,7 +379,7 @@ class KumiteGameServiceTest {
     VersionedGameRead versioned = service.getVersioned(gameId);
 
     assertThat(versioned.gameVersion()).isEqualTo(7);
-    assertThat(versioned.read().version()).isEqualTo(versioned.gameVersion());
+    assertThat(service.read(versioned).version()).isEqualTo(versioned.gameVersion());
   }
 
   /** One failing result rule must not take every game down with it. */

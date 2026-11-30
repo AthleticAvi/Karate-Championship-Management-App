@@ -13,8 +13,7 @@ import java.lang.annotation.Target;
  * are left to the other constraints.
  *
  * <p>The limit comes from configuration, so no standard constraint can hold it, and the API
- * description states it as the field's {@code maximum}: see {@code
- * com.management.web.RecordSchemaConverter}.
+ * description states it as the field's {@code maximum}: see {@link WeightLimitSchemaConverter}.
  */
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)

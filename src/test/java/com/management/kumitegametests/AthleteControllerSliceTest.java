@@ -257,16 +257,18 @@ class AthleteControllerSliceTest extends WebSliceTestBase {
         .andExpect(jsonPath("$.current.name").value("Kenta"));
   }
 
-  /** A kind the handler has no response shape for is a server fault, and nothing of it is sent. */
+  /** A kind no feature's handler answers is a server fault, and nothing of it is sent. */
   @Test
   void update_whenTheChangedKindHasNoResponseShape_isServerError() throws Exception {
     given(athleteService().update("athlete-1", "Ken", 61.5))
         .willThrow(
             new IdentityChangedException(
-                "club",
-                "Club club-1 was changed",
-                "club-1",
-                new OptimisticLockingFailureException("lost")) {});
+                "club", "Club club-1 was changed", new OptimisticLockingFailureException("lost")) {
+              @Override
+              public Object current() {
+                return "club-1";
+              }
+            });
 
     mockMvc
         .perform(

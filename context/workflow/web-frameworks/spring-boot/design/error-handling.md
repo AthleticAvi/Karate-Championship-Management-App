@@ -51,6 +51,13 @@ Override the base class's binding-failure hook to add per-field detail as an ext
 - **Bare `IllegalArgumentException` and parse failures map to 400**, not 500. Left unmapped they reach the catch-all and report a client mistake as a server fault.
 - **The catch-all returns 500 and a generic detail.** Never reflect the exception message into the response body from the catch-all: an unhandled exception's message may contain internal identifiers, query fragments or paths.
 - **Log server faults, not client faults.** A 400 is normal traffic; logging it at error level trains people to ignore the error log. Log 5xx at error with the stack trace, 4xx at debug if at all.
+- **A feature's own failure body sits in the feature.** When a body needs a feature's response
+  shape, a `@RestControllerAdvice(basePackageClasses = <its controller>)` with
+  `@Order(Ordered.HIGHEST_PRECEDENCE)` answers it in that feature's web package. The global advice
+  stays unordered: the resolver takes the first advice in order that maps the exception, by its
+  type or its cause, and the global one maps `Exception`, so ordered first it would answer
+  everything. A scoped advice never sees a failure from the security filter chain, which has no
+  handler.
 - **Never handle exceptions in a controller.** A `try`/`catch` in a controller duplicates the advice and diverges from it.
 
 ## [messages] Messages

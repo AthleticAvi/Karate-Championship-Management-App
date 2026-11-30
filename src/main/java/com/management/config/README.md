@@ -4,6 +4,7 @@
 
 - [purpose] Purpose
 - [owns] Owns
+- [may-call] May call
 - [facts] Rule values
 - [datastore] Datastore guarantees
 - [auditing] Created and modified instants
@@ -36,7 +37,18 @@ see `[datastore]`.
 `AuditingConfiguration`: see `[auditing]`.
 
 `TimeConfiguration`: the one `Clock` bean. It is UTC, and ticks in whole milliseconds because that
-is what a BSON date keeps, so a value in memory equals the value a reload returns.
+is what a BSON date keeps, so a value in memory equals the value a reload returns. Nothing else
+reads the current time, a strict rule, `currentTime_comesOnlyFromTheClockBean`, and nothing uses a
+local date-time, `localDateTime_isNeverUsed`.
+
+## [may-call] May call
+
+Any feature's `domain` and the shared `domain`, the framework and the JDK. Never a `service`,
+`rules`, `data`, `web`, `filters` or `security` package. A feature's `service` and `web`, the
+shared `web`, `security` and the starter may use this package; a `domain`, `rules` or `data`
+package never does.
+A strict rule each: `sharedPackages_useOnlyWhatTheirMayCallAllows` and
+`featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Rule values
 

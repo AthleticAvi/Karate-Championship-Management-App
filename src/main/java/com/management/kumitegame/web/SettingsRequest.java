@@ -1,6 +1,7 @@
 package com.management.kumitegame.web;
 
 import com.management.kumitegame.domain.ScoreLevel;
+import com.management.web.EveryKeyOf;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

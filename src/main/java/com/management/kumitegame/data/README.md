@@ -41,7 +41,8 @@ pins it.
 
 ## [may-call] May call
 
-`domain` types only. Only a `service` package calls a repository.
+Its own feature's `domain` and the shared `data`. Only its feature's `service` depends on it. A
+strict rule, `featureLayers_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Project facts
 

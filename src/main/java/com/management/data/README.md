@@ -21,7 +21,9 @@ once.
 
 ## [may-call] May call
 
-Spring Data only. Like every data layer, never a service, a rule or a gateway.
+Nothing in this application. Only a feature's `data` and `service`, and the shared `service`,
+depend on it. A strict rule,
+`sharedPackages_useOnlyWhatTheirMayCallAllows`.
 
 ## [facts] Project facts
 

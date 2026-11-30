@@ -61,7 +61,11 @@ uncovered is mostly the game lifecycle methods, which have no endpoints yet.
 - **Suppressions:** `config/checkstyle/suppressions.xml`, one entry per reason. One entry today: the
   framework's retry interface names `shouldRetry`, which the boolean accessor rule cannot allow.
 - **Layer rules:** `ArchitectureTest`. To change the store, see `[boundaries]` in
-  `src/main/java/com/management/README.md`.
+  `src/main/java/com/management/README.md`. What the rules cannot see, a copied constant, is for
+  review: see `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`. Recorded
+  proof: before #212, `kumitegame.web` read `ApiVersionConfiguration.PREFIX` and the shared `web`
+  named `KumiteGameController`, a cycle in the source, and `layers_areFreeOfCycles` passed. The
+  prefix was copied into the controller, so its compiled class never named the shared `web`.
 
 ## [ratchet] The ratchet
 

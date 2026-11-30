@@ -7,6 +7,7 @@ import com.management.kumitegame.domain.GameStatus;
 import com.management.kumitegame.service.KumiteGameService;
 import com.management.kumitegame.service.Recording;
 import com.management.kumitegame.service.VersionedGameRead;
+import com.management.web.ApiPaths;
 import com.management.web.ApiVersionConfiguration;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -47,13 +48,8 @@ import org.springframework.web.context.request.WebRequest;
  * client gave it: sending the same action again applies it once.
  */
 @RestController
-@RequestMapping(KumiteGameController.PATH)
+@RequestMapping(ApiPaths.GAMES)
 public class KumiteGameController {
-
-  public static final String PATH = "/kumite-games";
-
-  /** The scorekeeper's view of one game, under the game's own path, which is the public view. */
-  public static final String FULL_VIEW = "/full-view";
 
   private static final String TAG =
       "Changes when the game, or an athlete or referee it names, changes. Send it back in"
@@ -104,7 +100,8 @@ public class KumiteGameController {
     RecordedResponse created =
         answer(kumiteGameService.create(KumiteGameMapper.toNewGame(newGame), principal.getName()));
     return ResponseEntity.status(HttpStatus.CREATED)
-        .header("Location", ApiVersionConfiguration.PREFIX + PATH + "/" + created.game().id())
+        .header(
+            "Location", ApiVersionConfiguration.PREFIX + ApiPaths.GAMES + "/" + created.game().id())
         .body(created);
   }
 
@@ -186,7 +183,7 @@ public class KumiteGameController {
       description = NOT_MODIFIED,
       content = @Content,
       headers = @Header(name = HttpHeaders.ETAG, description = TAG))
-  @GetMapping("/{gameId}" + FULL_VIEW)
+  @GetMapping("/{gameId}" + ApiPaths.FULL_VIEW)
   public ResponseEntity<KumiteGameResponse> getFullView(
       @PathVariable String gameId, WebRequest request) {
     return readTagged(gameId, GameViews.Scorekeeper.class, CacheControl.empty(), request);
@@ -370,7 +367,9 @@ public class KumiteGameController {
     return ResponseEntity.ok()
         .eTag(tag)
         .cacheControl(policy)
-        .body(KumiteGameMapper.toResponse(versioned.read(), properties.sideColours()));
+        .body(
+            KumiteGameMapper.toResponse(
+                kumiteGameService.read(versioned), properties.sideColours()));
   }
 
   /**
