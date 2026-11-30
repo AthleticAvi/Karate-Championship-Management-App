@@ -86,23 +86,23 @@ refuses any cycle between beans when the context starts, since circular referenc
 default. Only the integration tests start the full context, so `mvn verify` catches such a cycle
 and `mvn test` does not.
 
-Each way past that refusal, or of turning it off, is refused:
+These ways past that refusal, or of turning it off, are refused:
 
 - **`@Lazy`** injects a proxy, so the cycle starts: `lazyAnnotation_isNeverUsed`.
 - **A bean looked up later**, through an `ObjectProvider`, an `ObjectFactory`, a `Provider`, an
   `ApplicationContext`, a `BeanFactory` or a `@Lookup` method, arrives after every constructor
   ran, so the cycle starts too. No class outside `config` depends on one:
   `beanLookups_stayInConfig`. One exception: `KumiteGameController` takes the `ApplicationContext`
-  and calls only `getStartupDate`, the start that goes into its tags. The rule allows that type,
-  from that controller, and no other call on it.
+  and reaches only `getStartupDate`, the start that goes into its tags. The rule allows that
+  type, from that controller, and no other call or method reference on it.
 - **The property.** `CircularReferencesTest` starts every profile with a file in
   `src/main/resources`, and fails if `spring.main.allow-circular-references` turns them on.
-- **The call.** No class calls a method named `setAllowCircularReferences`, on
+- **The setter.** No class calls or references a method named `setAllowCircularReferences`, on
   `SpringApplication` or a bean factory: `circularReferences_areNeverAllowedInCode`.
-- **A test's own property.** `IntegrationTestBase` asks the bean factory before each integration
-  test, and after each start by hand, and fails if it allows circular references. The rules read
-  only production code, so a test source that sets the property is for review: see
-  `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
+- **A test's own property.** For a test built on `IntegrationTestBase`, the base asks the bean
+  factory before each test, and after each `startApplication`, and fails if it allows circular
+  references. The rules read only production code, so a test source that sets the property is for
+  review: see `[review-only-rules]` in `context/workflow/tooling/static-analysis.md`.
 
 See `context/workflow/design/service-interaction.md`.
 

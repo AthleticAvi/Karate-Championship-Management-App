@@ -127,9 +127,10 @@ cycle for a while, with an owner and a removal plan. Here no cycle is tolerated 
 and Spring's refusal of one is what the rule protects. A bean looked up later gets past that
 refusal too, so no class outside `config` uses one: a strict rule, `beanLookups_stayInConfig`.
 `KumiteGameController` is its one exception, and reads only when the application started. The
-refusal is never turned off in code, `circularReferences_areNeverAllowedInCode`, nor by a shipped
-profile, `CircularReferencesTest`. `IntegrationTestBase` fails if a test's own property turns it
-off; a test source that sets it is for review: see `[review-only-rules]` in
+refusal is not turned off by its setter, `circularReferences_areNeverAllowedInCode`, nor by a
+shipped profile, `CircularReferencesTest`. `IntegrationTestBase` fails if a test's own property
+turns it off for a test built on it; a test source that sets it is for review: see
+`[review-only-rules]` in
 `context/workflow/tooling/static-analysis.md`. See `[dependencies]` in
 `kumitegame/service/README.md`.
 
