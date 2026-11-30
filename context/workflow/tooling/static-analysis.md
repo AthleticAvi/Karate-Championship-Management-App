@@ -124,11 +124,12 @@ These cannot be mechanically checked and remain reviewer responsibility:
 - **A carrier holds no behaviour.** A rule can tell what kind a type a service hands out is, never
   whether a method on it is a pure function of its own values or a decision of the business.
   Review question: would this method change if a rule of the business changed?
-- **A test that turns off a guard the rules rest on.** The rules read production code only, so a
-  setting a test source makes, such as a property that lets the framework accept what it refuses
-  by default, is not seen. Review question: does a test weaken a framework safety the rules rely
-  on? Guard it in the test base too, so the suite fails when one does: the project names each
-  guard.
+- **A setting that turns off a guard the rules rest on.** A setting a test source makes is not
+  seen, because the rules read production code only. A setting production code makes by name, such
+  as a framework property passed as a string, is not seen either, because a rule that reads
+  compiled code sees calls and types, not the strings passed to them. Review question: does any
+  code weaken a framework safety the rules rely on? Guard it in every test that starts the
+  application too, so the suite fails when one does: the project names each guard.
 - **A gateway decides nothing, and a mapper only translates.** Whether a branch in a gateway is a
   business decision or a translation is judgement: a rule can check what a gateway depends on,
   never what it decides. Review question: would this branch change if a rule of the business

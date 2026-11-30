@@ -56,7 +56,7 @@ unlisted: a public read answers `GET` only.
 `account.service`, `account.domain`, `config`, and `web` for `ApiAccess`. A strict rule,
 `sharedPackages_useOnlyWhatTheirMayCallAllows`. Nothing depends on this package, so it cannot form a cycle. Spring Security
 types stay in this package, the controllers and the shared `web`: a strict rule,
-`securityTypes_stayInTheGateways`.
+`securityTypes_stayInTheGateways`. A controller is any class meta-annotated `@RestController`.
 
 ## [facts] Project facts
 

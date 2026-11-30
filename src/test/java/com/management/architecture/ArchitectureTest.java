@@ -35,6 +35,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.Architectures.LayeredArchitecture;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Date;
@@ -48,6 +49,8 @@ import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.beans.factory.annotation.Lookup;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
@@ -125,7 +128,9 @@ class ArchitectureTest {
 
   /**
    * What a service hands out: a top-level record, enum, exception, or sealed interface whose every
-   * permitted type is a carrier. A nested type is never one, so a record nested in a bean is not.
+   * permitted type is a carrier. A nested type is one only when it is a record, an enum or an
+   * exception nested in a sealed carrier interface it implements, so a record nested in a bean is
+   * not.
    */
   private static final DescribedPredicate<JavaClass> CARRIER =
       DescribedPredicate.describe("a carrier", ArchitectureTest::isCarrier);
@@ -139,11 +144,16 @@ class ArchitectureTest {
           .onResultOf(JavaClass::getBaseComponentType)
           .as("reside in a service package and are not a carrier");
 
-  /** Where the API description's types may appear: what describes the API, and what builds it. */
+  /**
+   * Where the API description's types may appear: what describes the API, and what builds it. A
+   * nested class is judged by the top-level class it sits in, so a helper nested in a bean passes
+   * and a record nested in a mapper does not.
+   */
   private static final DescribedPredicate<JavaClass> DESCRIBES_THE_API =
       resideInAPackage(WEB)
           .and(BEAN.or(RECORDS).or(metaAnnotatedWith(RestController.class)))
-          .as("reside in a web package and are a controller, a bean or a record");
+          .onResultOf(ArchitectureTest::topLevel)
+          .as("reside in a web package and are, or sit in, a controller, a bean or a record");
 
   /**
    * What hands out a bean on demand, after the constructor ran, so a cycle through it starts:
@@ -166,6 +176,23 @@ class ArchitectureTest {
    */
   private static final DescribedPredicate<Dependency> READS_WHEN_THE_APPLICATION_STARTED =
       dependency(KumiteGameController.class, ApplicationContext.class);
+
+  /**
+   * Where the clock is declared: a configuration class in the settings package with a bean method
+   * that returns a {@code Clock}. Keyed on the package, the stereotype and the bean, never a name.
+   */
+  private static final DescribedPredicate<JavaClass> CLOCK_CONFIGURATION =
+      resideInAPackage(ROOT + ".config..")
+          .and(metaAnnotatedWith(Configuration.class))
+          .and(
+              DescribedPredicate.describe(
+                  "declares a clock bean",
+                  type ->
+                      type.getMethods().stream()
+                          .anyMatch(method ->
+                              method.isAnnotatedWith(Bean.class)
+                                  && method.getRawReturnType().isEquivalentTo(Clock.class))))
+          .as("the configuration class in config that declares the clock bean");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -293,7 +320,7 @@ class ArchitectureTest {
 
   /**
    * Every class in a {@code service} package is exactly one kind. A nested class is not classified,
-   * and is never a carrier.
+   * and is a carrier only as a value nested in a sealed carrier it implements.
    */
   @Test
   void serviceClasses_areEachOneOfBeanPortOrCarrier() {
@@ -336,9 +363,9 @@ class ArchitectureTest {
   }
 
   /**
-   * Only a controller, a bean or a record in a web package: the controllers, the request and
-   * response records, and the beans that complete the description. Any other class, such as today's
-   * mappers and validators, may not.
+   * Only a controller, a bean or a record in a web package, or a class nested in one: the
+   * controllers, the request and response records, and the beans that complete the description. Any
+   * other class, such as today's mappers and validators, may not.
    */
   @Test
   void documentationTypes_stayInTheGateways() {
@@ -352,7 +379,8 @@ class ArchitectureTest {
 
   /**
    * The security package, the controllers, and the shared web package, where the exception handler
-   * turns a security failure into an answer. Not the request and response records or the mappers.
+   * turns a security failure into an answer. A controller is any class meta-annotated {@code
+   * RestController}, as in the other rules. Not the request and response records or the mappers.
    */
   @Test
   void securityTypes_stayInTheGateways() {
@@ -360,7 +388,7 @@ class ArchitectureTest {
         .that()
         .resideOutsideOfPackages("..security..", ROOT + ".web")
         .and()
-        .areNotAnnotatedWith(RestController.class)
+        .areNotMetaAnnotatedWith(RestController.class)
         .should()
         .dependOnClassesThat()
         .resideInAPackage("org.springframework.security..")
@@ -428,25 +456,34 @@ class ArchitectureTest {
   }
 
   /**
-   * The refusal turned off in code, on {@code SpringApplication} or the bean factory, where no
-   * property test sees it. Keyed on the method's name, on any owner, called or referenced.
+   * The refusal turned off in code, on {@code SpringApplication}, its builder or the bean factory,
+   * where no property test sees it. Keyed on the methods' names, on any owner, called or
+   * referenced. The property set from code, as a default property, a builder property or a system
+   * property, is a string this rule cannot read, so it is for review: see {@code [dependencies]} in
+   * {@code src/main/java/com/management/kumitegame/service/README.md}.
    */
   @Test
   void circularReferences_areNeverAllowedInCode() {
     noClasses()
         .should()
-        .accessTargetWhere(JavaAccess.Predicates.target(name("setAllowCircularReferences")))
+        .accessTargetWhere(
+            JavaAccess.Predicates.target(
+                name("setAllowCircularReferences").or(name("allowCircularReferences"))))
         .because(
             "it turns off Spring's refusal of a cycle between beans, which these rules rest on")
         .check(CLASSES);
   }
 
-  /** {@code System.nanoTime} stays allowed: it measures a duration and never names a time. */
+  /**
+   * Only the {@code @Configuration} class in {@code config} that declares the clock bean reads the
+   * system clock: a renamed one needs no edit here, and nothing else may, another configuration
+   * class included. {@code System.nanoTime} stays allowed: it measures a duration and never names a
+   * time.
+   */
   @Test
   void currentTime_comesOnlyFromTheClockBean() {
     noClasses()
-        .that()
-        .doNotHaveSimpleName("TimeConfiguration")
+        .that(not(CLOCK_CONFIGURATION))
         .should()
         .callMethodWhere(target(fullNameMatching(READS_THE_CURRENT_TIME)))
         .orShould()
@@ -534,17 +571,34 @@ class ArchitectureTest {
   }
 
   private static boolean isCarrier(JavaClass type) {
-    if (!type.isTopLevelClass()) {
-      return false;
+    if (type.isTopLevelClass()) {
+      return holdsValues(type) || isSealedCarrier(type);
     }
-    if (type.isRecord() || type.isEnum() || type.isAssignableTo(Throwable.class)) {
-      return true;
-    }
+    return type.getEnclosingClass()
+        .filter(enclosing -> isNestedValueOf(type, enclosing) && isCarrier(enclosing))
+        .isPresent();
+  }
+
+  /** A sealed interface whose every permitted type is a carrier, or a value nested in it. */
+  private static boolean isSealedCarrier(JavaClass type) {
     Class<?> reflected = type.reflect();
     return type.isInterface()
         && reflected.isSealed()
         && Arrays.stream(reflected.getPermittedSubclasses())
-            .allMatch(permitted -> isCarrier(CLASSES.get(permitted)));
+            .map(CLASSES::get)
+            .allMatch(permitted -> isNestedValueOf(permitted, type) || isCarrier(permitted));
+  }
+
+  /** A record, an enum or an exception nested directly in an interface it implements. */
+  private static boolean isNestedValueOf(JavaClass type, JavaClass enclosing) {
+    return enclosing.isInterface()
+        && holdsValues(type)
+        && type.getEnclosingClass().filter(enclosing::equals).isPresent()
+        && type.isAssignableTo(enclosing.getName());
+  }
+
+  private static boolean holdsValues(JavaClass type) {
+    return type.isRecord() || type.isEnum() || type.isAssignableTo(Throwable.class);
   }
 
   private static List<String> kindOf(DescribedPredicate<JavaClass> kind) {

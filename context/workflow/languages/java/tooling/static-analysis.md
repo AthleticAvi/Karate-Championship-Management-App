@@ -69,6 +69,9 @@ Builds on: `tooling/static-analysis.md`
 - A `static final` String or primitive set to a compile-time constant is copied into each class
   that reads it, so no rule sees that dependency, nor a cycle through it. An annotation value is
   such a constant too. Review these edges: see `[review-only-rules]` in `tooling/static-analysis.md`.
+- ArchUnit models no string value: not a literal passed to a call, and not a constant's value. A
+  rule sees `System.setProperty` called, never which property it sets, so a rule keyed on a
+  property name cannot be written. Key it on the call, or make it review-only.
 - A class extending a generic base depends on the erasure of the base's signatures: its bridge
   methods, and every call to an inherited method or the super constructor, name the bounds and
   parameter types, even when its source never names them. A feature service extending a shared

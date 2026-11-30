@@ -34,6 +34,10 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Starts the application by hand: a failed start is the expected result here. The environment
  * variables are dropped, so a {@code MONGO_URI} on a developer's machine cannot change the result.
  * The one test of {@code main} cannot drop them, so it does not run with a profile already set.
+ *
+ * <p>Each application started through the builder is asked, as one built on {@code
+ * IntegrationTestBase} is, whether its bean factory refuses a cycle between beans, and fails the
+ * test if not. The test of {@code main} expects no start, so it has nothing to ask.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class ProfileStartupIT {
@@ -127,7 +131,8 @@ class ProfileStartupIT {
   @Test
   void dev_withNothingSet_targetsTheLocalReplicaSet() {
     try (ConfigurableApplicationContext context =
-        application(NoBeans.class, "dev").web(WebApplicationType.NONE).run()) {
+        IntegrationTestBase.refusingCircularReferences(
+            application(NoBeans.class, "dev").web(WebApplicationType.NONE).run())) {
       ConnectionString connection =
           new ConnectionString(context.getEnvironment().getRequiredProperty("spring.mongodb.uri"));
 
@@ -149,7 +154,8 @@ class ProfileStartupIT {
   }
 
   private static ConfigurableApplicationContext start(String profile, String... args) {
-    return application(KumiteGameStarter.class, profile).run(args);
+    return IntegrationTestBase.refusingCircularReferences(
+        application(KumiteGameStarter.class, profile).run(args));
   }
 
   private static SpringApplicationBuilder application(Class<?> source, String profile) {

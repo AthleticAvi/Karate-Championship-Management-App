@@ -3,12 +3,15 @@ package com.management.kumitegametests;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.management.KumiteGameStarter;
+import com.management.testsupport.IntegrationTestBase;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -37,6 +40,10 @@ import org.springframework.test.context.ActiveProfiles;
  * repeated here because the annotation arrives by inheritance and this class has no base to inherit
  * it from. Without it this would be the only test in the suite running with no profile, and the
  * first property added to a test profile file would reach every test except this one.
+ *
+ * <p><strong>The refusal of a cycle between beans is checked here too.</strong> Its own properties
+ * could turn the refusal off where the base would never see it, so it asks the bean factory before
+ * each test, through the same check the base runs.
  */
 @AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
@@ -55,6 +62,13 @@ import org.springframework.test.context.ActiveProfiles;
 class ActuatorHealthDownIT {
 
   @Autowired private TestRestTemplate rest;
+
+  @Autowired private ConfigurableApplicationContext context;
+
+  @BeforeEach
+  void refusesCircularReferences() {
+    IntegrationTestBase.assertRefusesCircularReferences(context);
+  }
 
   @Test
   void readiness_whenMongoIsUnreachable_reportsDownWith503() {

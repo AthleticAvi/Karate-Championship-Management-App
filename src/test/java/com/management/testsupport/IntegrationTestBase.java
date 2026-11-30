@@ -233,8 +233,16 @@ public abstract class IntegrationTestBase {
         all.entrySet().stream()
             .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
             .toArray(String[]::new);
-    ConfigurableApplicationContext started =
-        new SpringApplicationBuilder(KumiteGameStarter.class).profiles(profile).run(args);
+    return refusingCircularReferences(
+        new SpringApplicationBuilder(KumiteGameStarter.class).profiles(profile).run(args));
+  }
+
+  /**
+   * An application started by hand, once its bean factory is shown to refuse a cycle between beans.
+   * If it does not, the application is closed and the test fails.
+   */
+  public static ConfigurableApplicationContext refusingCircularReferences(
+      ConfigurableApplicationContext started) {
     try {
       assertRefusesCircularReferences(started);
     } catch (AssertionError allowed) {
@@ -248,8 +256,11 @@ public abstract class IntegrationTestBase {
     return started;
   }
 
-  /** Fails when the bean factory would let a cycle between beans start. */
-  private static void assertRefusesCircularReferences(ConfigurableApplicationContext context) {
+  /**
+   * Fails when the bean factory would let a cycle between beans start. The one check, for every
+   * context an integration test starts, on this base or its own.
+   */
+  public static void assertRefusesCircularReferences(ConfigurableApplicationContext context) {
     assertThat(context.getBeanFactory())
         .isInstanceOfSatisfying(
             AbstractAutowireCapableBeanFactory.class,
