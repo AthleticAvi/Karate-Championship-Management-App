@@ -87,6 +87,11 @@ Builds on: `tooling/static-analysis.md`
 - The default matcher ignores line numbers, so ordinary edits do not count as new violations.
 - A predicate on what kind of type a dependency is, such as a record, sees an array as a type of
   its own. Judge it by `getBaseComponentType()`, or an array of an allowed type is flagged.
+- `callMethodWhere` sees only calls: a method reference, such as `context::getBean`, is a
+  reference, not a call, and passes it. Key a rule on a method with `accessTargetWhere` and
+  `JavaAccess.Predicates.target(...)`, which sees both.
+- `ClassesShould` has no `onlyHaveDependenciesWhere`: pass `ArchConditions.onlyHaveDependenciesWhere`
+  to `should(...)` to allow one exact dependency, such as `Dependency.Predicates.dependency(A, B)`.
 
 ## [verify] Verify
 
