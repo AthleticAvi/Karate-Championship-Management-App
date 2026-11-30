@@ -3,6 +3,7 @@ package com.management.architecture;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.RECORDS;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
 import static com.tngtech.archunit.core.domain.properties.HasName.AndFullName.Predicates.fullNameMatching;
@@ -35,6 +36,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.RestController;
@@ -76,6 +79,7 @@ class ArchitectureTest {
   private static final String SERVICE = ROOT + "..service..";
   private static final String RULES = ROOT + "..rules..";
   private static final String DOMAIN = ROOT + "..domain..";
+  private static final String DATA = ROOT + "..data..";
 
   private static final String[] DOMAIN_AND_BUSINESS = {SERVICE, RULES, DOMAIN};
 
@@ -131,6 +135,18 @@ class ArchitectureTest {
       resideInAPackage(WEB)
           .and(BEAN.or(RECORDS).or(metaAnnotatedWith(RestController.class)))
           .as("reside in a web package and are a controller, a bean or a record");
+
+  /**
+   * What hands out a bean on demand, after the constructor ran, so a cycle through it starts:
+   * {@code ObjectProvider} is an {@code ObjectFactory}, {@code ApplicationContext} a {@code
+   * BeanFactory}. The {@code Provider} types are named, as neither is on the classpath.
+   */
+  private static final DescribedPredicate<JavaClass> LOOKS_UP_A_BEAN_LATER =
+      assignableTo(ObjectFactory.class)
+          .or(assignableTo(BeanFactory.class))
+          .or(assignableTo("jakarta.inject.Provider"))
+          .or(assignableTo("javax.inject.Provider"))
+          .as("look up a bean later");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -344,10 +360,10 @@ class ArchitectureTest {
 
   /**
    * Spring refuses a cycle between beans when the context starts, which the integration tests do:
-   * circular references are off by default, and nothing turns them on. {@code @Lazy} gets past that
-   * refusal, as it injects a proxy, so the cycle would start. Keyed on the annotation, so a lazy
-   * bean is refused too. An annotation is a dependency, on a class, a field, a method or a
-   * parameter alike.
+   * circular references are off by default, and {@code CircularReferencesTest} holds every profile
+   * to that. {@code @Lazy} gets past that refusal, as it injects a proxy, so the cycle would start.
+   * Keyed on the annotation, so a lazy bean is refused too. An annotation is a dependency, on a
+   * class, a field, a method or a parameter alike.
    */
   @Test
   void lazyAnnotation_isNeverUsed() {
@@ -356,6 +372,23 @@ class ArchitectureTest {
         .dependOnClassesThat()
         .belongToAnyOf(Lazy.class)
         .because("@Lazy lets a cycle between beans start that Spring would refuse")
+        .check(CLASSES);
+  }
+
+  /**
+   * The other way past Spring's refusal: a provider, a factory or the context hands out the bean
+   * only when asked, after every constructor ran, so a cycle through it starts. {@code config} and
+   * the controllers are outside the rule: they wire the application, and close no cycle between
+   * services. A subtype counts, so {@code ObjectProvider} and every context are refused.
+   */
+  @Test
+  void lazyLookupTypes_stayOutOfBusinessAndData() {
+    noClasses()
+        .that()
+        .resideInAnyPackage(SERVICE, RULES, DOMAIN, DATA)
+        .should()
+        .dependOnClassesThat(LOOKS_UP_A_BEAN_LATER)
+        .because("a bean looked up later lets a cycle between beans start that Spring would refuse")
         .check(CLASSES);
   }
 

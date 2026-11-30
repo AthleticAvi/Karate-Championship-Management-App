@@ -83,9 +83,19 @@ features, and `serviceClasses_areFreeOfCycles` among the classes of a service pa
 A cycle between beans need not be a cycle between classes: a bean that answers another feature's
 port, such as `GameReferences`, taking `KumiteGameService` would close one through the port. Spring
 refuses any cycle between beans when the context starts, since circular references are off by
-default and nothing turns them on. Only the integration tests start the context, so `mvn verify`
-catches such a cycle and `mvn test` does not. `@Lazy` is the way past that refusal, so it is never
-used: a strict rule, `lazyAnnotation_isNeverUsed`. See `context/workflow/design/service-interaction.md`.
+default. `CircularReferencesTest` starts every profile and fails if
+`spring.main.allow-circular-references` turns them on. Only the integration tests start the full
+context, so `mvn verify` catches such a cycle and `mvn test` does not.
+
+Two ways get past that refusal, and each is a strict rule:
+
+- **`@Lazy`** injects a proxy, so the cycle starts: `lazyAnnotation_isNeverUsed`.
+- **A bean looked up later**, through an `ObjectProvider`, an `ObjectFactory`, a `Provider`, an
+  `ApplicationContext` or a `BeanFactory`, arrives after every constructor ran, so the cycle starts
+  too. No class in a `service`, `rules`, `domain` or `data` package depends on one:
+  `lazyLookupTypes_stayOutOfBusinessAndData`. `config` and the controllers are outside it.
+
+See `context/workflow/design/service-interaction.md`.
 
 ## [writes] Every write a game takes
 
