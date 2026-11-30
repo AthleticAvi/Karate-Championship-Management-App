@@ -114,8 +114,9 @@ the store.
 Documentation types from the API description library appear only in a controller, a bean or a
 record in a web package, or a class nested in one; any other class, such as today's mappers and
 validators, may not: a strict rule, `documentationTypes_stayInTheGateways`. Spring Security types
-stay in `security`, the controllers and the shared `web` the same way. A controller, in every rule,
-is any class meta-annotated `@RestController`.
+stay in `security`, the controllers and the shared `web` the same way. Every rule takes a controller
+to be any class meta-annotated `@RestController`; only the documentation rule also judges a nested
+class by the class it sits in.
 
 The cycle rule, `layers_areFreeOfCycles`, gives each layer of each feature a slice, such as
 `kumitegame.domain`, and each shared package one. No cycle is accepted. The matrix sees a layer

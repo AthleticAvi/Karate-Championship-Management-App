@@ -35,6 +35,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.Architectures.LayeredArchitecture;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Date;
@@ -48,6 +49,7 @@ import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.beans.factory.annotation.Lookup;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -175,11 +177,22 @@ class ArchitectureTest {
   private static final DescribedPredicate<Dependency> READS_WHEN_THE_APPLICATION_STARTED =
       dependency(KumiteGameController.class, ApplicationContext.class);
 
-  /** Where a bean such as the clock is declared: a configuration class in the settings package. */
-  private static final DescribedPredicate<JavaClass> CONFIGURATION_CLASS =
+  /**
+   * Where the clock is declared: a configuration class in the settings package with a bean method
+   * that returns a {@code Clock}. Keyed on the package, the stereotype and the bean, never a name.
+   */
+  private static final DescribedPredicate<JavaClass> CLOCK_CONFIGURATION =
       resideInAPackage(ROOT + ".config..")
           .and(metaAnnotatedWith(Configuration.class))
-          .as("a configuration class in config");
+          .and(
+              DescribedPredicate.describe(
+                  "declares a clock bean",
+                  type ->
+                      type.getMethods().stream()
+                          .anyMatch(method ->
+                              method.isAnnotatedWith(Bean.class)
+                                  && method.getRawReturnType().isEquivalentTo(Clock.class))))
+          .as("the configuration class in config that declares the clock bean");
 
   private static final String READS_THE_CURRENT_TIME =
       "java\\.time\\..+\\.now\\(\\)"
@@ -462,15 +475,15 @@ class ArchitectureTest {
   }
 
   /**
-   * Only a {@code @Configuration} class in {@code config}, where the clock bean is declared, reads
-   * the system clock: a renamed or a second clock configuration needs no edit here, and nothing
-   * else, a bean or a class of another package, may. {@code System.nanoTime} stays allowed: it
-   * measures a duration and never names a time.
+   * Only the {@code @Configuration} class in {@code config} that declares the clock bean reads the
+   * system clock: a renamed one needs no edit here, and nothing else may, another configuration
+   * class included. {@code System.nanoTime} stays allowed: it measures a duration and never names a
+   * time.
    */
   @Test
   void currentTime_comesOnlyFromTheClockBean() {
     noClasses()
-        .that(not(CONFIGURATION_CLASS))
+        .that(not(CLOCK_CONFIGURATION))
         .should()
         .callMethodWhere(target(fullNameMatching(READS_THE_CURRENT_TIME)))
         .orShould()
@@ -578,7 +591,8 @@ class ArchitectureTest {
 
   /** A record, an enum or an exception nested directly in an interface it implements. */
   private static boolean isNestedValueOf(JavaClass type, JavaClass enclosing) {
-    return holdsValues(type)
+    return enclosing.isInterface()
+        && holdsValues(type)
         && type.getEnclosingClass().filter(enclosing::equals).isPresent()
         && type.isAssignableTo(enclosing.getName());
   }

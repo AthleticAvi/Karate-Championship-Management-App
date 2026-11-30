@@ -37,10 +37,10 @@ see `[datastore]`.
 `AuditingConfiguration`: see `[auditing]`.
 
 `TimeConfiguration`: the one `Clock` bean. It is UTC, and ticks in whole milliseconds because that
-is what a BSON date keeps, so a value in memory equals the value a reload returns. Only a
-`@Configuration` class in this package reads the current time, a strict rule keyed on the package
-and the stereotype, not the class name, `currentTime_comesOnlyFromTheClockBean`, and nothing uses a
-local date-time, `localDateTime_isNeverUsed`.
+is what a BSON date keeps, so a value in memory equals the value a reload returns. Nothing else
+reads the current time, a strict rule, `currentTime_comesOnlyFromTheClockBean`. It is keyed on the
+package, `@Configuration` and a `@Bean` method returning a `Clock`, not on the class name. Nothing
+uses a local date-time, `localDateTime_isNeverUsed`.
 
 ## [may-call] May call
 

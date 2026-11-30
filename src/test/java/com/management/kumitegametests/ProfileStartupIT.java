@@ -35,8 +35,9 @@ import tools.jackson.databind.json.JsonMapper;
  * variables are dropped, so a {@code MONGO_URI} on a developer's machine cannot change the result.
  * The one test of {@code main} cannot drop them, so it does not run with a profile already set.
  *
- * <p>Each application that starts is asked, as one built on {@code IntegrationTestBase} is, whether
- * its bean factory refuses a cycle between beans, and fails the test if not.
+ * <p>Each application started through the builder is asked, as one built on {@code
+ * IntegrationTestBase} is, whether its bean factory refuses a cycle between beans, and fails the
+ * test if not. The test of {@code main} expects no start, so it has nothing to ask.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class ProfileStartupIT {
