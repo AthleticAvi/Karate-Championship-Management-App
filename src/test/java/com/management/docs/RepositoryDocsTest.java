@@ -4,9 +4,11 @@ import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,11 +36,9 @@ class RepositoryDocsTest {
 
   private static final Path ROOT = Path.of("").toAbsolutePath();
   private static final Path WORKFLOW = ROOT.resolve(IndexGenerator.WORKFLOW);
-  private static final Path ARCHITECTURE_TEST =
-      ROOT.resolve("src/test/java/com/management/architecture/ArchitectureTest.java");
+  private static final String ARCHITECTURE_TEST = "com.management.architecture.ArchitectureTest";
   private static final Pattern RULE_CITATION =
       Pattern.compile("`([a-z][A-Za-z0-9]*(?:_[a-z][A-Za-z0-9]*)+)`");
-  private static final Pattern TEST_METHOD = Pattern.compile("@Test\\s+void (\\w+)\\(\\)");
   private static final List<String> PROJECT_TERMS =
       List.of(
           "kumite",
@@ -119,8 +119,8 @@ class RepositoryDocsTest {
 
   /** A README that names a rule names one that exists: a renamed rule fails here. */
   @Test
-  void citedRules_existInArchitectureTest() throws IOException {
-    Set<String> rules = rulesIn(Files.readString(ARCHITECTURE_TEST));
+  void citedRules_existInArchitectureTest() throws IOException, ClassNotFoundException {
+    Set<String> rules = rules();
     assertThat(rules).contains("layers_areFreeOfCycles");
     List<String> unknown = new ArrayList<>();
     for (Path doc : projectDocs()) {
@@ -174,8 +174,17 @@ class RepositoryDocsTest {
         .toList();
   }
 
-  private static Set<String> rulesIn(String source) {
-    return TEST_METHOD.matcher(source).results().map(match -> match.group(1)).collect(toSet());
+  /**
+   * The names of {@code ArchitectureTest}'s rules, its {@code @Test} methods. The class is loaded,
+   * not initialised, so its classes are not imported.
+   */
+  private static Set<String> rules() throws ClassNotFoundException {
+    return Arrays.stream(
+            Class.forName(ARCHITECTURE_TEST, false, RepositoryDocsTest.class.getClassLoader())
+                .getDeclaredMethods())
+        .filter(method -> method.isAnnotationPresent(Test.class))
+        .map(Method::getName)
+        .collect(toSet());
   }
 
   /** Every README under the sources and the configuration, and the root docs. */

@@ -121,6 +121,9 @@ These cannot be mechanically checked and remain reviewer responsibility:
   class that uses it, so a rule that reads compiled code cannot see the edge, a cycle through it
   included. Review question: does any new constant reference point against the matrix? Each stack's
   how-to names which constants are copied, and the project records its proof.
+- **A carrier holds no behaviour.** A rule can tell what kind a type a service hands out is, never
+  whether a method on it is a pure function of its own values or a decision of the business.
+  Review question: would this method change if a rule of the business changed?
 - **A gateway decides nothing, and a mapper only translates.** Whether a branch in a gateway is a
   business decision or a translation is judgement: a rule can check what a gateway depends on,
   never what it decides. Review question: would this branch change if a rule of the business
