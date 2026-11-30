@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.management.kumitegame.web.KumiteGameController;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -396,12 +397,12 @@ class ArchitectureTest {
   /**
    * The other way past Spring's refusal: a provider, a factory, the context or a {@code @Lookup}
    * method hands out the bean only when asked, after every constructor ran, so a cycle through it
-   * starts. Every class but those in {@code config}, which wires the application, is checked. A
-   * subtype counts, so {@code ObjectProvider} and every context are refused.
+   * starts. Every class but those in {@code config} is checked, the starter included. A subtype
+   * counts, so {@code ObjectProvider} and every context are refused.
    *
    * <p>One exception, {@link #READS_WHEN_THE_APPLICATION_STARTED}, and only for {@code
-   * getStartupDate}: the controller may call nothing else on the context, so it never looks up a
-   * bean.
+   * getStartupDate}: the controller may reach nothing else on the context, by a call or a method
+   * reference, so it never looks up a bean.
    */
   @Test
   void beanLookups_stayInConfig() {
@@ -418,23 +419,23 @@ class ArchitectureTest {
                 .that()
                 .belongToAnyOf(KumiteGameController.class)
                 .should()
-                .callMethodWhere(
-                    target(owner(assignableTo(BeanFactory.class)))
-                        .and(target(not(name("getStartupDate")))))
-                .as("the game controller calls only getStartupDate on the context"))
+                .accessTargetWhere(
+                    JavaAccess.Predicates.target(owner(assignableTo(BeanFactory.class)))
+                        .and(JavaAccess.Predicates.target(not(name("getStartupDate")))))
+                .as("the game controller reaches only getStartupDate on the context"))
         .because("a bean looked up later lets a cycle between beans start that Spring would refuse")
         .check(CLASSES);
   }
 
   /**
    * The refusal turned off in code, on {@code SpringApplication} or the bean factory, where no
-   * property test sees it. Keyed on the call, on any owner.
+   * property test sees it. Keyed on the method's name, on any owner, called or referenced.
    */
   @Test
   void circularReferences_areNeverAllowedInCode() {
     noClasses()
         .should()
-        .callMethodWhere(target(name("setAllowCircularReferences")))
+        .accessTargetWhere(JavaAccess.Predicates.target(name("setAllowCircularReferences")))
         .because(
             "it turns off Spring's refusal of a cycle between beans, which these rules rest on")
         .check(CLASSES);
