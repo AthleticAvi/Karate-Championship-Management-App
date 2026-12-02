@@ -963,6 +963,20 @@ class KumiteGameTest {
       assertThat(game.clockActions().getLast().timeShownMs()).isEqualTo(110_000);
     }
 
+    /** A final game stops its clocks, so one decided and approved mid-bout keeps them stopped. */
+    @Test
+    void approvedWhileTheClockRan_isLeftAsItIs() {
+      start();
+      result(Outcome.WIN, Side.AKA, ResultReason.KIKEN, at(10));
+      game.recordStatusChange(
+          new NewStatusChange(id(), StatusChangeKind.APPROVE, null),
+          ActingRole.SCOREKEEPER,
+          SK,
+          at(20));
+
+      assertNothingRecorded();
+    }
+
     @Test
     void notStarted_isLeftAsItIs() {
       assertNothingRecorded();

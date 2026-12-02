@@ -302,6 +302,10 @@ it runs, the time left, and the instant that was true. All times are whole milli
     is live, so its clock keeps running.
   - **A DECIDED game is paused too,** warning `CLOCK_ACTION_AFTER_RESULT` as any clock action
     then. The status a reopen returns to becomes FIGHTING, where a read before showed time up.
+  - **A crash cannot be told from a clean stop, or from a clock that really ran out.** Time up is
+    derived, never stored, so a game whose clock ran out with no entry after it comes back
+    FIGHTING, paused at the time it had at its last entry, as after a crash. The warning tells the
+    scorekeeper to confirm.
   - **A medical timer left running is not paused.**
 
 ## [senshu] SENSHU

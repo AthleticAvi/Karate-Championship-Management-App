@@ -16,10 +16,11 @@ import org.springframework.stereotype.Component;
  * <p><strong>Under the {@code local} profile only.</strong> A hosted instance that restarts does
  * not interrupt a bout: the screens keep the time.
  *
- * <p>Runs once, after {@link DatastoreAccepted}, as the first Admin is created, so nothing is
- * written to a datastore about to be refused. The datastore may first answer after the port opens,
- * so a game acted on since this bean was built is live and kept. A failure is logged and never
- * stops the application: the scorekeeper can still pause and set the time by hand.
+ * <p>Runs once, after {@link DatastoreAccepted}, so nothing is written to a datastore about to be
+ * refused. Nothing orders it against the first Admin's setup, which may then stop the application:
+ * the pauses stay, and the next start adds nothing. The datastore may first answer after the port
+ * opens, so a game acted on since this bean was built is live and kept. A failure is logged and
+ * never stops the application: the scorekeeper can still pause and set the time by hand.
  */
 @Component
 @Profile("local")

@@ -338,7 +338,8 @@ public class KumiteGameService {
    * KumiteGame#pauseClockLeftRunning} says, each in an append of its own, published as any write.
    * Every game is read, then read again by the writer: at one championship's load, tens to hundreds
    * of small documents, that is enough. A game that fails, such as one this build cannot read, is
-   * logged and left as it is, so one game never stops the others.
+   * logged and left as it is, so one game never stops the others. A document the datastore cannot
+   * convert at all fails the read of every game, and so the whole sweep, which the caller logs.
    *
    * @param startedAt when the application started: a game acted on since then is live, and kept
    */
