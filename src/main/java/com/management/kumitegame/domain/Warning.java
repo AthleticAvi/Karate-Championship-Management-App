@@ -18,6 +18,11 @@ public enum Warning {
   /** HANSOKU on a side with no HANSOKU_CHUI before it (Article 10.3). */
   HANSOKU_WITHOUT_HANSOKU_CHUI,
   CLOCK_ACTION_AFTER_RESULT,
+  /**
+   * The main clock was left running when the application stopped, and was paused at the time it had
+   * at the entry recorded last. The scorekeeper confirms the time.
+   */
+  CLOCK_INTERRUPTED,
   /** An athlete or panel change after the start. */
   ASSIGNMENT_AFTER_START,
   /**
