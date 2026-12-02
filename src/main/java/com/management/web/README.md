@@ -39,7 +39,8 @@ In the feature packages:
 - `KumiteGameController` at `/api/v1/kumite-games`: creates and lists games, serves the public view
   and the full view of one, and records each action on one through a sub-resource that reads as a
   thing: `settings`, `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`,
-  `amendments`, `results`, `status-changes`. See `[conditional-reads]` for the two views and
+  `amendments`, `results`, `status-changes`, and `endings`, which ends a game in one write. See
+  `[conditional-reads]` for the two views and
   `[lists]` for the list. It also opens a game's stream of changes, at `changes`: see `[push]`.
 - `SubscriberRegistry`, `GameChangeSource` and `PublishedGameChanges`, in `kumitegame.web`: the open
   streams of every game, the port they are fed through, and its one implementation. See `[push]`.
@@ -118,13 +119,14 @@ names each path from `ApiPaths`, which each controller maps, so it reads no feat
 | Level | Endpoints under `/api/v1` |
 |---|---|
 | Public | `GET /athletes`, `GET /athletes/{athleteId}`, `GET /referees`, `GET /referees/{refereeId}`, `GET /kumite-games`, `GET /kumite-games/{gameId}`, `GET /kumite-games/{gameId}/changes` |
-| Scorekeeper and Admin | `POST /kumite-games`, `GET /kumite-games/{gameId}/full-view`, `PUT /kumite-games/{gameId}/settings`, `POST /kumite-games/{gameId}/` `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`, `amendments`, `results`, `status-changes`, `GET /me` |
+| Scorekeeper and Admin | `POST /kumite-games`, `GET /kumite-games/{gameId}/full-view`, `PUT /kumite-games/{gameId}/settings`, `POST /kumite-games/{gameId}/` `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`, `amendments`, `results`, `status-changes`, `endings`, `GET /me` |
 | Admin | `POST /athletes`, `PUT /athletes/{athleteId}`, `DELETE /athletes/{athleteId}`, `POST /referees`, `PUT /referees/{refereeId}`, `DELETE /referees/{refereeId}`, `POST /accounts`, `DELETE /accounts/{username}` |
 
 Any Scorekeeper may act on any game: there is no assignment of scorekeepers. `status-changes` admits
 both roles because the role a move needs depends on the game's status: reopening an APPROVED game
 and voiding are an Admin's, and the game refuses them to a Scorekeeper with a 403. See `[status]`
-in `src/main/java/com/management/kumitegame/domain/README.md`. Anyone may read a game's public
+in `src/main/java/com/management/kumitegame/domain/README.md`. `endings` admits both, as the result
+and the approval it records do: no step of it is an Admin's move. Anyone may read a game's public
 view, and follow its stream, which sends that view: a browser's `EventSource` cannot send
 credentials. Its full view, with who recorded what, the warnings and the notes, is a Scorekeeper's or an
 Admin's. `GET /me` is at Scorekeeper level so that every account may ask who it is, and nobody
@@ -191,7 +193,8 @@ between this contract and a silent shift under a dependency upgrade.
 Every game mutation answers `RecordedResponse`: the game as it now stands and the warnings the
 action raised, so a screen never needs a follow-up read. The game carries its `version` in every
 answer, both views and the 409 included: a screen sends it back as `expectedVersion` on setting the
-time, a result, a settings change or a status change. See `[writes]` in the service README. A
+time, a result, a settings change, a status change or an ending. See `[writes]` in the service
+README. A
 create answers 201 with a `Location`; every other mutation 200, a retried one included, which
 answers the warnings stored with the first.
 `PUT /api/v1/athletes/{id}` and `PUT /api/v1/referees/{id}` answer the updated record.
@@ -249,8 +252,8 @@ where null is taken, and the edges of text, numbers, lists, map keys and enum va
 has no case for fails it. Rules the domain holds after the boundary are not in the description, and
 the walk lets their 400 through: see `[description]`.
 
-**A missing `expectedVersion` answers in two shapes.** A settings change, a result and a status
-change require it as a field, so its absence answers with the `errors` map. A clock action needs it
+**A missing `expectedVersion` answers in two shapes.** A settings change, a result, a status
+change and an ending require it as a field, so its absence answers with the `errors` map. A clock action needs it
 only for SET_TIME, and refuses it on every other action: a rule across fields, so the service holds
 it, as the paragraph above says, and it answers with a `detail`. Like a missing field, it is
 checked before the game is read, so an unknown game still answers 400 here, not 404.
@@ -447,7 +450,9 @@ the gap between a page's first read and its stream. One that is not a number cou
 
 **`lastAction` names the entry recorded last,** by `meta.order`: its `kind`, the list it sits in,
 and its `entryId`, so a screen plays its animation without comparing two games. A settings change
-records no entry, so its event names none. The game sent on opening names the entry recorded last,
+records no entry, so its event names none. An ending records up to three entries in one write,
+and its one event names the APPROVE, so a screen sees no event naming its TIME_UP or its result,
+and plays the approval alone. The game sent on opening names the entry recorded last,
 whatever came after it, so **a screen plays an action once by its `entryId`**, or it plays the same
 one again each time its stream opens.
 
@@ -563,9 +568,9 @@ every success. So:
 `GET /api/v1/kumite-games` states its own 400, for a status that does not exist, and so its 200.
 `POST /api/v1/accounts` states its own 409, because a body of its own can collide: the rules give a
 409 only to a path parameter. `PUT /api/v1/referees/{refereeId}`, `PUT /api/v1/athletes/{athleteId}`,
-and a game's `settings`, `clock-actions` and `results` state their 409 to say that `current` holds the
+and a game's `settings`, `clock-actions`, `results` and `endings` state their 409 to say that `current` holds the
 record as it now stands, in words only: the shared problem schema cannot list it, because a 400 does
-not carry it. A game's four absolute actions, `status-changes` included, also say that a stale
+not carry it. A game's five absolute actions, `status-changes` and `endings` included, also say that a stale
 `expectedVersion` answers it; athletes and referees take none. Stating any status stops the
 generator adding the 200, so that is stated too. The 409 on deleting an athlete or referee comes
 from the rules: a game names it.
@@ -660,7 +665,7 @@ no logic.
   `KumiteGameRequest` with `PanelMemberRequest`, `SettingsRequest`,
   `ScoreRequest`, `PenaltyRequest`, `ClockActionRequest`, `SenshuRecordRequest`,
   `AssignmentRequest`, `AmendmentRequest`,
-  `ResultRequest`, `StatusChangeRequest`, `RecordedResponse`, and `KumiteGameResponse` with its nested records.
+  `ResultRequest`, `StatusChangeRequest`, `EndingRequest`, `RecordedResponse`, and `KumiteGameResponse` with its nested records.
 - `athlete.web`: `AthleteRequest`, the body of a create and an update, and `AthleteResponse`.
 - `referee.web`: `RefereeRequest`, the body of a create and a rename, and `RefereeResponse`.
 - `account.web`: `AccountRequest`, `AccountResponse`.
@@ -670,8 +675,13 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
 - Name records `*Request` and `*Response`. A `DTO` suffix fails Checkstyle, as an abbreviation.
 - Every entry request carries `id`, made by the client and sent again on a retry, with the body
   as first sent: an exchange left out stays left out. Any other body under the id is a 409.
-- `SettingsRequest`, `ResultRequest` and `StatusChangeRequest` require `expectedVersion`;
-  `ClockActionRequest` takes it for SET_TIME only. `KumiteGameResponse` carries `version`.
+- `SettingsRequest`, `ResultRequest`, `StatusChangeRequest` and `EndingRequest` require
+  `expectedVersion`; `ClockActionRequest` takes it for SET_TIME only. `KumiteGameResponse` carries
+  `version`.
+- `EndingRequest` is flat: the fields of a TIME_UP, a result and an APPROVE, each step with an id
+  of its own, `timeUpId`, `resultId` and `approvalId`. `timeUpId` is required even when no TIME_UP
+  is recorded, and is then never checked. Its `raisedWarnings` are every step's, in the order of the
+  steps, with no entry named: the full view shows which entry raised each.
 - `@Schema` on them feeds the API description and nothing else: see `[description]`.
 - Requests stop at the gateway. No `service` package imports them: a strict rule,
   `featureLayers_useOnlyWhatTheirMayCallAllows`.
@@ -732,7 +742,7 @@ and `instance`. `type` is not sent, because no problem has a page to point at.
 | Removing the last Admin | 409 | `LastAdminException` | the message |
 | A write that lost to another through every retry | 409 | `OptimisticLockingFailureException`, `DataIntegrityViolationException` (framework) | generic |
 | An athlete update or a referee rename that lost to another write | 409 | `IdentityChangedException`: `AthleteChangedException`, `RefereeChangedException` | fixed, plus a `current` extension property holding the athlete or referee as it now stands, from its feature's handler. Not retried. A kind no feature's handler answers reaches the catch-all, a 500 |
-| Setting the time, a result, a settings change, or an approve, reopen or void sent with a stale `expectedVersion`, or that lost to another write | 409 | `GameChangedException` | fixed, plus `current`, the game as it now stands, with its `version`. Not retried |
+| Setting the time, a result, a settings change, an approve, reopen or void, or an ending sent with a stale `expectedVersion`, or that lost to another write | 409 | `GameChangedException` | fixed, plus `current`, the game as it now stands, with its `version`. Not retried |
 | An action the data would contradict: an entry id reused for another action, a CANCEL of something missing or cancelled, a settings change after the start, one athlete on both sides, a referee already on the panel, a full panel, an exchange that has not happened | 409 | `ActionRefusedException` | the message |
 | Deleting an athlete or referee a game names | 409 | `IdentityInUseException`: `AthleteInUseException`, `RefereeInUseException` | the message |
 | No such game | 404 | `GameNotFoundException` | the message |
