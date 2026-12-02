@@ -2284,6 +2284,70 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
       security:
       - basicAuth: []
+  /api/v1/kumite-games/{gameId}/changes:
+    get:
+      tags:
+      - kumite-game-controller
+      operationId: followGame
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+      responses:
+        "200":
+          description: A stream of Server-Sent Events. Each event's id is the game's
+            version and its data a GameChangeResponse; keep the highest version seen
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/GameChangeResponse_Public"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
   /api/v1/accounts/{username}:
     delete:
       tags:
@@ -4524,6 +4588,37 @@ components:
       - outcome
       - reason
       - winner
+    GameChangeResponse_Public:
+      type: object
+      properties:
+        game:
+          $ref: "#/components/schemas/KumiteGameResponse_Public"
+        lastAction:
+          oneOf:
+          - $ref: "#/components/schemas/LastActionResponse_Public"
+          - type: "null"
+      required:
+      - game
+      - lastAction
+    LastActionResponse_Public:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - SCORE
+          - PENALTY
+          - CLOCK_ACTION
+          - SENSHU_RECORD
+          - ASSIGNMENT
+          - AMENDMENT
+          - RESULT
+          - STATUS_CHANGE
+        entryId:
+          type: string
+      required:
+      - entryId
+      - kind
     PagedModelAthleteResponse:
       type: object
       properties:

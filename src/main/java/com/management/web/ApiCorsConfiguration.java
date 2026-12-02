@@ -29,6 +29,7 @@ import org.springframework.web.filter.CorsFilter;
  * <p><strong>A game's tag and the server's time cross too.</strong> A poller may send {@code
  * If-None-Match} itself, and reads {@code ETag} and {@code Date}: a 304 has no body, so {@code
  * Date} is the only server time it carries. A browser hides both from code unless they are exposed.
+ * A browser opening a game's stream again sends {@code Last-Event-ID}, which needs a preflight.
  *
  * <p><strong>A browser keeps a preflight answer</strong> for the configured max age, so scoring and
  * polling from another origin do not ask before every request.
@@ -58,6 +59,7 @@ class ApiCorsConfiguration {
             HttpHeaders.AUTHORIZATION,
             HttpHeaders.CONTENT_TYPE,
             HttpHeaders.IF_NONE_MATCH,
+            "Last-Event-ID",
             RequestCorrelationFilter.HEADER));
     api.setExposedHeaders(
         List.of(

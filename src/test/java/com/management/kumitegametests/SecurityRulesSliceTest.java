@@ -64,6 +64,7 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
           Map.entry("GET " + ONE_REFEREE, PUBLIC),
           Map.entry("GET " + GAMES, PUBLIC),
           Map.entry("GET " + ONE_GAME, PUBLIC),
+          Map.entry("GET " + ONE_GAME + "/changes", PUBLIC),
           Map.entry("POST " + GAMES, SCOREKEEPER),
           Map.entry("GET " + ONE_GAME + "/full-view", SCOREKEEPER),
           Map.entry("PUT " + ONE_GAME + "/settings", SCOREKEEPER),
