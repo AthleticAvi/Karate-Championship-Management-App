@@ -144,11 +144,25 @@ Only a type with `@CreatedDate` or `@LastModifiedDate` is touched: `KumiteGameDo
 
 ## [profiles] Profiles
 
-No profile applies by itself. `mvn spring-boot:run` sets `dev`, a deployment sets `prod`, and the
-shared test base classes set `test`, which has no file. See `README.md` at the repo root.
+No profile applies by itself. `mvn spring-boot:run` sets `dev`, a deployment sets `prod`, the
+launcher on the offline laptop sets `local`, and the shared test base classes set `test`, which has
+no file. See `README.md` at the repo root.
 
-`spring.mongodb.uri` is the one real difference, so it sits in the profile files and not the base:
-`dev` defaults `MONGO_URI` to the local replica set, and `prod` has no default.
+`spring.mongodb.uri` differs in every profile, so it sits in the profile files and not the base:
+`dev` defaults `MONGO_URI` to the local replica set, `local` to the bundled one, and `prod` has no
+default.
+
+`local` runs offline on one laptop, beside the MongoDB the launcher starts:
+
+| Setting | Value | Key | Changed by |
+|---|---|---|---|
+| Address it listens on | `127.0.0.1`, loopback only: no other machine reaches it, and no firewall prompt | `server.address` | none |
+| Port | 8787, not a common one | `server.port` | `SERVER_PORT` |
+| Datastore | `mongodb://127.0.0.1:27027/?replicaSet=rs0`, the bundled one-member replica set | `spring.mongodb.uri` | `MONGO_URI` |
+
+The rest is the base: the first Admin is required, which the launcher asks for on first run, the API
+description is off, and no browser origin is allowed, because the UI is served from the same
+address. The public readiness probe is what the launcher waits on.
 
 `StartupSettingsCheck` runs from `KumiteGameStarter.main`, before any bean, so test contexts do not
 pass through it.
@@ -157,9 +171,9 @@ pass through it.
 |---|---|
 | No profile | Refuses, exit 1, says what to set |
 | `prod`, no `MONGO_URI` | Refuses, exit 1, names `MONGO_URI` |
-| `prod` or `dev`, empty `MONGO_URI` | Refuses, exit 1, names `MONGO_URI` |
+| Any profile, empty `MONGO_URI` | Refuses, exit 1, names `MONGO_URI` |
 | A profile with no file, such as a typo | Refuses, exit 1, names the profile |
-| `prod`, no Admin stored, no `ADMIN_USERNAME` or `ADMIN_PASSWORD` | Refuses, exit 1, names both: see `[accounts]` |
+| `prod` or `local`, no Admin stored, no `ADMIN_USERNAME` or `ADMIN_PASSWORD` | Refuses, exit 1, names both: see `[accounts]` |
 
 The check exists because Boot stops neither of the first two: with no profile it activates one named
 `default`, and the binder leaves an unresolved `${MONGO_URI}` as text. Reading the key through the
@@ -314,7 +328,7 @@ status alone.
 | Profile | Console output | Key |
 |---|---|---|
 | `prod` | Elastic Common Schema JSON, one object per line | `logging.structured.format.console` |
-| `dev`, `test` | Boot's text format | `logging.pattern.correlation` adds the ID and fields |
+| `dev`, `local`, `test` | Boot's text format | `logging.pattern.correlation` adds the ID and fields |
 
 The MDC and the `addKeyValue` fields become top-level JSON fields with no code: `correlationId`,
 `method`, `route`, `status` and `durationMs`. ECS was chosen because Boot documents it first and the

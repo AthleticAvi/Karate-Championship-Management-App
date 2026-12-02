@@ -66,6 +66,7 @@ fall back to local settings.
 
 - **dev**: local development. `mvn spring-boot:run` sets it through `spring-boot.run.profiles` in `pom.xml`, so a clean clone needs no extra steps. Holds the default `MONGO_URI`, which reaches the database above. Allows calls from a local development server, and serves the API description at `/v3/api-docs`.
 - **prod**: a deployment. Set `SPRING_PROFILES_ACTIVE=prod` and `MONGO_URI`, which has no default here: without it, startup stops and names it. With no Admin stored, `ADMIN_USERNAME` and `ADMIN_PASSWORD` are required too, and startup stops and names them. No browser origin may call it until `CORS_ALLOWED_ORIGINS` names one.
+- **local**: the offline laptop. The launcher sets it. Listens on `127.0.0.1` only, at port 8787 (`SERVER_PORT` changes it), and defaults `MONGO_URI` to the bundled one-member replica set at `127.0.0.1:27027`. With no Admin stored, `ADMIN_USERNAME` and `ADMIN_PASSWORD` are required, as in `prod`.
 - **test**: activated for the whole test suite via `@ActiveProfiles("test")` on the shared test base classes. It has no file, because nothing differs. `test` is not a profile the application should ever be started under.
 
 A profile with no file of its own, such as a mistyped one, is refused too.
