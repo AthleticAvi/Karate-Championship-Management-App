@@ -181,11 +181,11 @@ public class KumiteGameService {
    */
   public Page<GameRead> list(
       Set<GameStatus> statuses, @Nullable String athleteId, Pageable pageable) {
-    Instant now = clock.instant();
     List<KumiteGameDocument> stored =
         athleteId == null
             ? kumiteGameRepository.findAll(NEWEST_FIRST)
             : kumiteGameRepository.findByAssignmentsAthleteId(athleteId, NEWEST_FIRST);
+    Instant now = clock.instant();
     List<Folded> matching =
         stored.stream()
             .flatMap(document ->

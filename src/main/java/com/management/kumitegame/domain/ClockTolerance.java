@@ -65,7 +65,8 @@ final class ClockTolerance {
 
   /**
    * Only a PAUSE of a running clock takes the time shown, and a game created before the limit
-   * existed keeps it unbounded, so its stored history folds as it always did.
+   * existed keeps it unbounded, so its stored history folds as it always did, but for a clock that
+   * ran out on its own before the PAUSE: see {@link GameFold}.
    */
   private static boolean boundsPause(ClockState clock, ClockActionKind action, Settings settings) {
     return action == ClockActionKind.PAUSE
