@@ -156,9 +156,14 @@ default.
 
 | Setting | Value | Key | Changed by |
 |---|---|---|---|
-| Address it listens on | `127.0.0.1`, loopback only: no other machine reaches it, and no firewall prompt | `server.address` | none |
+| Address it listens on | `127.0.0.1`, loopback only: no other machine reaches it, and no firewall prompt | `server.address` | `SERVER_ADDRESS`, which must stay loopback |
 | Port | 8787, not a common one | `server.port` | `SERVER_PORT` |
 | Datastore | `mongodb://127.0.0.1:27027/?replicaSet=rs0`, the bundled one-member replica set | `spring.mongodb.uri` | `MONGO_URI` |
+
+It listens on IPv4 alone, so a client calls `http://127.0.0.1:8787`, never `localhost`, which
+Windows resolves to `::1` first. The driver discovers the replica set, so it connects to the member
+name stored in the set's config: the launcher initiates it with `127.0.0.1:27027` named, or the
+machine's host name is stored and readiness never turns UP.
 
 The rest is the base: the first Admin is required, which the launcher asks for on first run, the API
 description is off, and no browser origin is allowed, because the UI is served from the same

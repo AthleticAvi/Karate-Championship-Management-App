@@ -9,6 +9,7 @@ import com.management.config.StartupSettingsCheck;
 import com.management.testsupport.IntegrationTestBase;
 import com.mongodb.ConnectionString;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
@@ -163,7 +164,7 @@ class ProfileStartupIT {
       for (InetAddress address : otherAddresses) {
         assertThatThrownBy(() -> connect(address, port))
             .as("connecting through %s", address)
-            .isInstanceOf(IOException.class);
+            .isInstanceOf(ConnectException.class);
       }
     }
   }
