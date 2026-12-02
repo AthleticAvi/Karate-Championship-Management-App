@@ -25,6 +25,9 @@ import org.jspecify.annotations.Nullable;
  * @param addTimeStepsMs the time additions a screen offers; any other positive one is allowed too
  * @param medicalTimeMs a medical timer's starting time (Article 11.2.3)
  * @param timeShownToleranceMs how far the time a screen showed may be from the derived clock
+ * @param pauseDelayLimitMs the longest a PAUSE may take to reach the server: a PAUSE keeps no more
+ *     time than this above the derived clock. None for a game created before the limit existed,
+ *     whose PAUSE keeps the time shown
  * @param panelLimit the most referees the panel holds: more are refused (Article 4.1.1 composes the
  *     panel; the limit is the owner's). None for a game created before the limit existed
  * @param rulebookVersion which rulebook the game ran under
@@ -41,6 +44,7 @@ public record Settings(
     List<Long> addTimeStepsMs,
     long medicalTimeMs,
     long timeShownToleranceMs,
+    @Nullable Long pauseDelayLimitMs,
     @Nullable Integer panelLimit,
     String rulebookVersion) {
 

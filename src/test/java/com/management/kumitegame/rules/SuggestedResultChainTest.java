@@ -176,6 +176,7 @@ class SuggestedResultChainTest {
             defaults.addTimeStepsMs(),
             defaults.medicalTimeMs(),
             defaults.timeShownToleranceMs(),
+            defaults.pauseDelayLimitMs(),
             defaults.panelLimit(),
             defaults.rulebookVersion());
     assertThat(

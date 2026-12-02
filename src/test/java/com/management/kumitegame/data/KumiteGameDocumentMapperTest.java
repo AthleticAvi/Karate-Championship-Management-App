@@ -262,9 +262,12 @@ class KumiteGameDocumentMapperTest {
         .isEqualTo(SuggestedResult.win(Side.AKA, ResultReason.POINTS));
   }
 
-  /** The stored game at this shape, its settings holding this panel limit. */
-  private static KumiteGameDocument withPanelLimit(
-      KumiteGameDocument current, int schemaVersion, @Nullable Integer panelLimit) {
+  /** The stored game at this shape, its settings holding these limits. */
+  private static KumiteGameDocument withLimits(
+      KumiteGameDocument current,
+      int schemaVersion,
+      @Nullable Integer panelLimit,
+      @Nullable Long pauseDelayLimitMs) {
     StoredSettings settings = current.getSettings();
     return new KumiteGameDocument(
         current.getId(),
@@ -285,6 +288,7 @@ class KumiteGameDocumentMapperTest {
             settings.addTimeStepsMs(),
             settings.medicalTimeMs(),
             settings.timeShownToleranceMs(),
+            pauseDelayLimitMs,
             panelLimit,
             settings.rulebookVersion()),
         current.getSides(),
@@ -318,10 +322,11 @@ class KumiteGameDocumentMapperTest {
           TestClock.NOW);
     }
     KumiteGameDocument overItsLimit =
-        withPanelLimit(
+        withLimits(
             KumiteGameDocumentMapper.toNewDocument(tenJudges),
             KumiteGameDocument.CURRENT_SCHEMA_VERSION,
-            5);
+            5,
+            1_000L);
 
     KumiteGame read = KumiteGameDocumentMapper.toDomain(overItsLimit, TestGames.rules());
 
@@ -344,7 +349,7 @@ class KumiteGameDocumentMapperTest {
   @Test
   void shapeFourSettings_readWithNoPanelLimit_andSaveWithNone() {
     KumiteGameDocument shapeFour =
-        withPanelLimit(KumiteGameDocumentMapper.toNewDocument(TestGames.game()), 4, null);
+        withLimits(KumiteGameDocumentMapper.toNewDocument(TestGames.game()), 4, null, null);
 
     KumiteGame read = KumiteGameDocumentMapper.toDomain(shapeFour, TestGames.rules());
     for (int judge = 2; judge <= 11; judge++) {
@@ -363,6 +368,32 @@ class KumiteGameDocumentMapperTest {
     assertThat(read.settings().panelLimit()).isNull();
     assertThat(read.state().panel()).hasSize(11);
     assertThat(KumiteGameDocumentMapper.toDocument(read, shapeFour).getSettings().panelLimit())
+        .isNull();
+  }
+
+  /**
+   * Shape 6 stored no pause delay limit: the game was created with none, so it reads with none, a
+   * PAUSE keeps the time shown however far above the derived clock, and it is saved with none.
+   */
+  @Test
+  void shapeSixSettings_readWithNoPauseDelayLimit_andSaveWithNone() {
+    KumiteGameDocument shapeSix =
+        withLimits(KumiteGameDocumentMapper.toNewDocument(TestGames.game()), 6, 10, null);
+    KumiteGame read = KumiteGameDocumentMapper.toDomain(shapeSix, TestGames.rules());
+    read.recordClockAction(
+        new NewClockAction("c1", Timer.MAIN, null, ClockActionKind.START, 120_000, null, null),
+        TestGames.SCOREKEEPER,
+        TestClock.NOW);
+
+    read.recordClockAction(
+        new NewClockAction("c2", Timer.MAIN, null, ClockActionKind.PAUSE, 115_000, null, null),
+        TestGames.SCOREKEEPER,
+        TestClock.NOW.plusSeconds(10));
+
+    assertThat(read.settings().pauseDelayLimitMs()).isNull();
+    assertThat(read.state().mainClock().remainingMs()).isEqualTo(115_000);
+    assertThat(
+            KumiteGameDocumentMapper.toDocument(read, shapeSix).getSettings().pauseDelayLimitMs())
         .isNull();
   }
 

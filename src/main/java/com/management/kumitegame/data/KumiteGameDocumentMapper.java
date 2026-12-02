@@ -180,6 +180,7 @@ public final class KumiteGameDocumentMapper {
         orEmpty(stored.addTimeStepsMs()),
         stored.medicalTimeMs(),
         stored.timeShownToleranceMs(),
+        stored.pauseDelayLimitMs(),
         stored.panelLimit(),
         stored.rulebookVersion());
   }
@@ -201,6 +202,7 @@ public final class KumiteGameDocumentMapper {
         settings.addTimeStepsMs(),
         settings.medicalTimeMs(),
         settings.timeShownToleranceMs(),
+        settings.pauseDelayLimitMs(),
         settings.panelLimit(),
         settings.rulebookVersion());
   }

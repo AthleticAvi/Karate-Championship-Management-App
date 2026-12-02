@@ -18,11 +18,15 @@ public record ClockState(boolean running, long remainingMs, @Nullable Instant si
 
   /** The time left at {@code at}. */
   public long remainingAt(Instant at) {
+    return Math.max(0, remainingMs - passedAt(at));
+  }
+
+  /** The time the clock has run from {@code since} to {@code at}: zero while it is stopped. */
+  long passedAt(Instant at) {
     if (!running || since == null) {
-      return remainingMs;
+      return 0;
     }
-    long passed = Math.max(0, Duration.between(since, at).toMillis());
-    return Math.max(0, remainingMs - passed);
+    return Math.max(0, Duration.between(since, at).toMillis());
   }
 
   /** The clock stopped at {@code at}, keeping the time it had left then. */
@@ -34,6 +38,8 @@ public record ClockState(boolean running, long remainingMs, @Nullable Instant si
    * The clock after an action, per the clock table: only ADD_TIME keeps the run state, and only
    * START and ADD_TIME keep the time left. A second START or PAUSE changes nothing but the instant.
    *
+   * @param timeShownMs what a PAUSE of a running clock stops at, as {@code ClockTolerance} bounds
+   *     it
    * @param amountMs the time added or set; zero for an action that takes none
    * @param startingMs what RESTART puts back: the game's duration, or the medical time
    */

@@ -146,7 +146,8 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
           "pointValues": {"IPPON": 3, "WAZA_ARI": 2, "YUKO": 1},
           "leadToWin": 8, "finalWindowMs": 15000, "lateScoreWindowMs": 1500, "chuiLimit": 3,
           "roundRobinForfeitPoints": 4, "addTimeStepsMs": [10000, 20000, 30000],
-          "medicalTimeMs": 180000, "timeShownToleranceMs": 1000, "panelLimit": 10,
+          "medicalTimeMs": 180000, "timeShownToleranceMs": 1000, "pauseDelayLimitMs": 1000,
+          "panelLimit": 10,
           "rulebookVersion": "WKF 2026.01"
         },
         "status": "FIGHTING", "exchange": 1,

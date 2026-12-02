@@ -29,6 +29,8 @@ import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
@@ -147,7 +149,7 @@ class KumiteGameApiIT extends IntegrationTestBase {
     String gameId = create();
 
     Document stored = stored(gameId);
-    assertThat(stored.get("schemaVersion")).isEqualTo(6);
+    assertThat(stored.get("schemaVersion")).isEqualTo(7);
     assertThat(stored.get("version")).isEqualTo(1L);
     assertThat(stored.get("createdAt")).isInstanceOf(Date.class);
     assertThat(stored.get("modifiedAt")).isInstanceOf(Date.class);
@@ -267,11 +269,13 @@ class KumiteGameApiIT extends IntegrationTestBase {
   }
 
   /**
-   * The panel limit is not a field of a settings change, so one that sends it is refused, naming
-   * it, and changes nothing. It used to be ignored with a 200, and the limit stayed the same.
+   * The panel limit and the pause delay limit are not fields of a settings change, so one that
+   * sends either is refused, naming it, and changes nothing. The panel limit used to be ignored
+   * with a 200, and the limit stayed the same.
    */
-  @Test
-  void settingsChange_sendingThePanelLimit_isRefusedNamingIt_andChangesNothing() {
+  @ParameterizedTest
+  @ValueSource(strings = {"panelLimit", "pauseDelayLimitMs"})
+  void settingsChange_sendingEitherLimit_isRefusedNamingIt_andChangesNothing(String limit) {
     String gameId = create();
     long before = version(gameId);
 
@@ -287,18 +291,19 @@ class KumiteGameApiIT extends IntegrationTestBase {
                      "finalWindowMs": 15000, "lateScoreWindowMs": 1500, "chuiLimit": 3,
                      "roundRobinForfeitPoints": 4, "addTimeStepsMs": [10000],
                      "medicalTimeMs": 180000, "timeShownToleranceMs": 1000,
-                     "panelLimit": 3, "expectedVersion": %d}
+                     "%s": 3, "expectedVersion": %d}
                     """
-                        .formatted(before)),
+                        .formatted(limit, before)),
                 String.class);
 
     assertThat(changed.getStatusCode().value()).isEqualTo(400);
     assertThat(changed.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
-    assertThat(body(changed).path("errors").propertyNames()).containsExactly("panelLimit");
+    assertThat(body(changed).path("errors").propertyNames()).containsExactly(limit);
     JsonNode game = body(read(gameId));
     assertThat(game.get("version").asLong()).isEqualTo(before);
     assertThat(game.get("settings").get("durationMs").asLong()).isEqualTo(120_000);
     assertThat(game.get("settings").get("panelLimit").asInt()).isEqualTo(10);
+    assertThat(game.get("settings").get("pauseDelayLimitMs").asLong()).isEqualTo(1_000);
   }
 
   @Test

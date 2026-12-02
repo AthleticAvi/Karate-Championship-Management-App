@@ -475,7 +475,7 @@ class ApiDescriptionIT {
     assertThat(fieldsOf(game.get("settings").toString()))
         .containsExactlyInAnyOrderElementsOf(
             namesOf(schema("SettingsResponse" + PUBLIC_VIEW).get("required")))
-        .contains("panelLimit");
+        .contains("panelLimit", "pauseDelayLimitMs");
   }
 
   /** A note in free text is described on the full view only. */
@@ -532,17 +532,19 @@ class ApiDescriptionIT {
     assertThat(game.get("currentResult").isNull()).isTrue();
     assertThat(fieldsOf(game.get("settings").toString()))
         .containsExactlyInAnyOrderElementsOf(namesOf(schema("SettingsResponse").get("required")))
-        .contains("panelLimit");
+        .contains("panelLimit", "pauseDelayLimitMs");
   }
 
   /**
    * A game stored before the panel limit existed has none, so the limit is described as such, in
-   * both views.
+   * both views. So is the pause delay limit, which came later.
    */
   @ParameterizedTest
   @ValueSource(strings = {"SettingsResponse", "SettingsResponse" + PUBLIC_VIEW})
   void settingsSchema_describesThePanelLimit_asAnIntegerOrNone(String settings) {
     assertThat(namesOf(schema(settings).get("properties").path("panelLimit").path("type")))
+        .containsExactlyInAnyOrder("integer", "null");
+    assertThat(namesOf(schema(settings).get("properties").path("pauseDelayLimitMs").path("type")))
         .containsExactlyInAnyOrder("integer", "null");
   }
 

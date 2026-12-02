@@ -76,6 +76,8 @@ public record KumiteGameResponse(
   /**
    * The rule values the game runs under, in both views.
    *
+   * @param pauseDelayLimitMs how far above the derived clock a PAUSE may stop it; empty for a game
+   *     created before the limit existed, whose PAUSE keeps the time shown
    * @param panelLimit the most referees the panel holds; empty for a game created before the limit
    *     existed, which has none
    */
@@ -91,6 +93,7 @@ public record KumiteGameResponse(
       List<Long> addTimeStepsMs,
       long medicalTimeMs,
       long timeShownToleranceMs,
+      @Nullable Long pauseDelayLimitMs,
       @Nullable Integer panelLimit,
       String rulebookVersion) {}
 

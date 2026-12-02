@@ -61,7 +61,7 @@ application, and `KumiteGamePropertiesTest` proves it.
 **A game copies these when it is created and keeps its copy.** Rules read only the copy, so a value
 changed and redeployed reaches new games only, and a running or finished game never changes its
 rules. A game's copy may change through its settings resource, before it starts only, except the
-rulebook version and the panel limit, which stay what configuration gave it.
+rulebook version, the pause delay limit and the panel limit, which stay what configuration gave it.
 
 | Setting | Default | Key | Article |
 |---|---|---|---|
@@ -75,6 +75,7 @@ rulebook version and the panel limit, which stay what configuration gave it.
 | Add-time steps | 10s, 20s, 30s, and any other positive one | `add-time-steps` | |
 | Medical time | 3m | `medical-time` | 11.2.3 |
 | Time-shown tolerance | 1s | `time-shown-tolerance` | |
+| Pause delay limit: how far above the derived clock a PAUSE may stop it. Raise it to 2s or 3s when hosted. See `[clock]` in the domain README | 1s | `pause-delay-limit` | |
 | Panel limit: the most referees on a panel, at creation and when one is added | 10 | `panel-limit` | 4.1.1, and the owner |
 | Rulebook version | WKF 2026.01 | `rulebook-version` | |
 
