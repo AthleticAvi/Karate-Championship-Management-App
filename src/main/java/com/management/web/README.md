@@ -15,6 +15,7 @@
 - [ui] The UI's pages and files
 - [conditional-reads] Two views of a game, and their tag
 - [countdown] Keeping time between changes
+- [push] A game's stream of changes
 - [lists] Lists: pages, filters and order
 - [description] API description
 - [shapes] Request and response records
@@ -39,7 +40,9 @@ In the feature packages:
   and the full view of one, and records each action on one through a sub-resource that reads as a
   thing: `settings`, `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`,
   `amendments`, `results`, `status-changes`. See `[conditional-reads]` for the two views and
-  `[lists]` for the list.
+  `[lists]` for the list. It also opens a game's stream of changes, at `changes`: see `[push]`.
+- `SubscriberRegistry`, `GameChangeSource` and `PublishedGameChanges`, in `kumitegame.web`: the open
+  streams of every game, the port they are fed through, and its one implementation. See `[push]`.
 - `AthleteController` at `/api/v1/athletes`: creates, lists, reads, updates and deletes athletes.
 - `RefereeController` at `/api/v1/referees`: creates, lists, reads, renames and deletes referees.
 - `AccountController` at `/api/v1/accounts`: creates and removes accounts. Hashes the password here,
@@ -98,6 +101,7 @@ sees a document: each feature keeps its stored form in `data`.
 |---|---|---|
 | `KumiteGameResponse` | `GET /api/v1/kumite-games/{gameId}/full-view`, and `current` in a game's 409. `GET /api/v1/kumite-games/{gameId}` sends the public view of it: every field but `recordedBy` and `raisedWarnings` in each `meta`, `warnings`, and every note in free text. See `[conditional-reads]` | `id`, `format`, `medalGame`, `extraGame`, `settings`, `status`, `exchange`, `mainClock`, `aka`, `ao`, `panel`, `assignments`, `clockActions`, `senshuClosed`, `senshuRecords`, `amendments`, `results`, `currentResult`, `suggestedResult`, `statusChanges`, `warnings`, `serverTime`. `settings` carries every rule value the game runs under, in both views, `pauseDelayLimitMs` and `panelLimit` included: each empty for a game created before it existed. `PUT .../settings` cannot change either: a body that sends one answers 400. Each side carries `senshu`, true for the holder, `hansokuCount`, `shikkakuCount` and `disqualified`, and `effectiveScore`. `currentResult` is empty after a reopen of a DECIDED game, and on a VOIDED one. `suggestedResult`, and `suggested` on each result, is empty when the rules point to nothing. A suggested HANTEI is a WIN with an empty `winner`: the officials' vote names it, unlike a recorded WIN |
 | `RecordedResponse` | every game mutation | `game`, the `KumiteGameResponse`, and `raisedWarnings` |
+| `GameChangeResponse` | each event on `GET /api/v1/kumite-games/{gameId}/changes` | `game`, the public view of `KumiteGameResponse`, and `lastAction`: `kind` and `entryId`, or empty. See `[push]` |
 | `PagedModel` of `KumiteGameSummaryResponse` | `GET /api/v1/kumite-games` | `content`, the summaries, and `page`. A summary is `id`, `status`, `aka` and `ao`, each `colour` and `athlete`, and `currentResult`: `outcome`, `winner`, `reason`, `bothDisqualified`. See `[lists]` |
 | `PagedModel` of `AthleteResponse`, of `RefereeResponse` | `GET /api/v1/athletes`, `GET /api/v1/referees` | `content` and `page`: see `[lists]` |
 | `AthleteResponse` | `/api/v1/athletes`, and `current` in an update's 409 | `id`, `name`, `weightKg` |
@@ -113,7 +117,7 @@ names each path from `ApiPaths`, which each controller maps, so it reads no feat
 
 | Level | Endpoints under `/api/v1` |
 |---|---|
-| Public | `GET /athletes`, `GET /athletes/{athleteId}`, `GET /referees`, `GET /referees/{refereeId}`, `GET /kumite-games`, `GET /kumite-games/{gameId}` |
+| Public | `GET /athletes`, `GET /athletes/{athleteId}`, `GET /referees`, `GET /referees/{refereeId}`, `GET /kumite-games`, `GET /kumite-games/{gameId}`, `GET /kumite-games/{gameId}/changes` |
 | Scorekeeper and Admin | `POST /kumite-games`, `GET /kumite-games/{gameId}/full-view`, `PUT /kumite-games/{gameId}/settings`, `POST /kumite-games/{gameId}/` `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`, `amendments`, `results`, `status-changes`, `GET /me` |
 | Admin | `POST /athletes`, `PUT /athletes/{athleteId}`, `DELETE /athletes/{athleteId}`, `POST /referees`, `PUT /referees/{refereeId}`, `DELETE /referees/{refereeId}`, `POST /accounts`, `DELETE /accounts/{username}` |
 
@@ -121,7 +125,8 @@ Any Scorekeeper may act on any game: there is no assignment of scorekeepers. `st
 both roles because the role a move needs depends on the game's status: reopening an APPROVED game
 and voiding are an Admin's, and the game refuses them to a Scorekeeper with a 403. See `[status]`
 in `src/main/java/com/management/kumitegame/domain/README.md`. Anyone may read a game's public
-view; its full view, with who recorded what, the warnings and the notes, is a Scorekeeper's or an
+view, and follow its stream, which sends that view: a browser's `EventSource` cannot send
+credentials. Its full view, with who recorded what, the warnings and the notes, is a Scorekeeper's or an
 Admin's. `GET /me` is at Scorekeeper level so that every account may ask who it is, and nobody
 else.
 Anyone may list athletes, referees and games, the last as summaries that hold nothing the public view
@@ -262,7 +267,7 @@ what the API is, and no deployment tunes it.
 |---|---|---|
 | Path | `/api/v1/*` only | The actuator and the description answer as if CORS did not exist |
 | Methods | `GET`, `POST`, `PUT`, `DELETE` | The ones the API uses. A cross-origin `HEAD` is refused too, though the mapping would serve it |
-| Request headers | `Authorization`, `Content-Type`, `If-None-Match`, `X-Correlation-ID` | Credentials, JSON, a game's tag sent back by code, and the ID a caller may send |
+| Request headers | `Authorization`, `Content-Type`, `If-None-Match`, `Last-Event-ID`, `X-Correlation-ID` | Credentials, JSON, a game's tag sent back by code, the last event a browser's stream had, which it sends itself on opening the stream again, and the ID a caller may send |
 | Exposed headers | `X-Correlation-ID`, `Location`, `ETag`, `Date` | A browser hides every other header from code, except a short list that holds `Cache-Control`. A create answers with `Location`, so a client needs it to find what it made. A poller reads a game's tag, and `Date` is the only server time a 304 carries |
 | Credentials | off | There are no cookies or sessions. `Authorization` is set by the caller, and this flag is not what allows it |
 | Max age | 30 minutes, from `cors.max-age` | Without it a browser repeats a preflight after about 5 seconds, before each score and each poll that sets `If-None-Match` itself. A poller that lets the browser's cache send the tag needs none: see `[countdown]` |
@@ -422,6 +427,58 @@ A one-off check in headless Chrome, from another origin, showed both: three cach
 200 with the first `serverTime` and a later `Date` while the server logged 304s, and a poll with the
 tag set by code read 304 with `Date`.
 
+## [push] A game's stream of changes
+
+`GET /api/v1/kumite-games/{gameId}/changes` is a stream of Server-Sent Events, for a screen that
+follows one game, through a browser's `EventSource`. Public, like the public view it sends.
+
+| Sent | When | What |
+|---|---|---|
+| The game as it stands | On opening, unless `Last-Event-ID` already names its version or a later one | An event |
+| A change | After each write that lands: a create, an append, an absolute action | An event |
+| A heartbeat | Every `game-stream.heartbeat` | A comment, which a browser ignores |
+| The end | After `game-stream.timeout`, and when the application closes | The stream ends; the browser opens it again |
+
+**An event is `GameChangeResponse`, and its id is the game's `version`.** `data` is the public view,
+written with `GameViews.Public`, as the public read sends it. A screen keeps the highest version it
+has seen and drops the rest, so order and a missed event do not matter. A browser opening its stream
+again sends the last id as `Last-Event-ID`: an older one gets the game as it stands, which covers
+the gap between a page's first read and its stream. One that is not a number counts as none.
+
+**`lastAction` names the entry recorded last,** by `meta.order`: its `kind`, the list it sits in,
+and its `entryId`, so a screen plays its animation without comparing two games. A settings change
+records no entry, so its event names none. The game sent on opening names the entry recorded last,
+whatever came after it, so **a screen plays an action once by its `entryId`**, or it plays the same
+one again each time its stream opens.
+
+**What is never sent.** A retry already on record, a refused action and a 409 wrote nothing. Nor:
+
+- **A time up the clock makes.** It is derived on a read, and nothing is written: see `[clock]` in
+  `src/main/java/com/management/kumitegame/domain/README.md`. A screen counts down itself, and reads
+  the game when its countdown reaches zero.
+- **An athlete or referee renamed.** A game's version does not change; its tag does: see
+  `[conditional-reads]`.
+- **A write on another instance.** Each instance sends its own writes.
+
+**How it is built.** `KumiteGameService` publishes a `GameChange`, a carrier, as an application
+event after each save that landed, outside the writer's retry: an append that lost a race publishes
+once. `PublishedGameChanges` takes those events, as the one `GameChangeSource`, and hands each to
+`SubscriberRegistry`, which the controller alone uses. The registry holds the open streams, the only
+state, in memory. It maps and writes out a change once, then sends it to each stream, each on a
+virtual thread of its own: a screen that stops reading blocks its own thread until the container's
+write timeout, never the scorekeeper's answer or another screen. A failure on this side is logged and
+never reaches the write, which has already landed. The heartbeat runs on the framework's scheduler,
+which `config` turns on for it alone. On `ContextClosedEvent`, before the web server's graceful
+shutdown starts, every stream is ended and new ones are refused, so shutdown never waits on one.
+
+**Why a port in `web`.** The registry is not a controller, so it may use only the service's
+carriers, never a service bean or port: `nonControllerWebClasses_useOnlyServiceCarriers`. The port
+it is fed through sits beside it for that reason.
+
+`GameStreamIT` proves each row, a stalled screen and the shutdown over real HTTP, and
+`KumiteGameServiceTest` that a write publishes once, through the writer's real retry, and a retry
+on record not at all.
+
 ## [lists] Lists: pages, filters and order
 
 | List | Filters | Order |
@@ -515,6 +572,10 @@ every record it reaches, named after the view: `KumiteGameResponse_Public`, `Ent
 and the rest. Those lack the fields the view leaves out, and `ApiDescriptionIT` compares them with
 a real public answer.
 
+A game's stream states its 200 as `text/event-stream`, with the schema of one event's data,
+`GameChangeResponse_Public`: its handler names the public view too. Nothing in the description can
+say that the body is a stream of such events, so its description says it.
+
 `ApiDescriptionIT` pins these rules, and compares 400, 401, 404 and the success codes with real
 answers. A 401 is on public reads too, because wrong credentials are refused there. A 403 is on Admin
 rows only, because a Scorekeeper row admits both roles an account can hold. Every row but a public
@@ -588,6 +649,7 @@ Each feature's `web` package holds the shapes of its part of the API: records th
 no logic.
 
 - `kumitegame.web`: `KumiteGameSummaryResponse` with its nested records, a game in a list.
+  `GameChangeResponse` with `LastActionResponse` and `Kind`, an event on a game's stream.
   `KumiteGameRequest` with `PanelMemberRequest`, `SettingsRequest`,
   `ScoreRequest`, `PenaltyRequest`, `ClockActionRequest`, `SenshuRecordRequest`,
   `AssignmentRequest`, `AmendmentRequest`,
@@ -620,7 +682,7 @@ but a controller, it uses a `service` package only for its carriers: a strict ru
 logic and only translates is for review: see `[review-only-rules]` in
 `context/workflow/tooling/static-analysis.md`.
 
-- `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, each
+- `KumiteGameMapper`: `GameRead` to `KumiteGameResponse` and to `KumiteGameSummaryResponse`, `Recording` to `RecordedResponse`, `GameChange` to `GameChangeResponse`, each
   request to its `New*` input. Takes the side colours as an argument: it holds no configuration.
 - `AthleteMapper`: `Athlete` to `AthleteResponse`. `AthleteExceptionHandler` uses it for `current`.
 - `RefereeMapper`: `Referee` to `RefereeResponse`. `RefereeExceptionHandler` uses it for `current`.

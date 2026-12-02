@@ -154,7 +154,9 @@ say.
 
 ## [not-built] Not built yet
 
-- **Push to screens:** a screen reads the game after each action. No WebSocket or Server-Sent Events.
+- **Push across instances:** a game's stream sends what this instance's own writes publish. A
+  second instance, or a write that only the clock makes, such as a time up, sends nothing: see
+  `[push]` in `web/README.md`.
 - **Frontend:** not started. The app serves its build from a folder: see `[ui]` in `web/README.md`.
 - **Tags on lists:** a list answers in full every time, with no `ETag` and no 304. Only one game's
   views are tagged: see `[conditional-reads]` in `web/README.md`.

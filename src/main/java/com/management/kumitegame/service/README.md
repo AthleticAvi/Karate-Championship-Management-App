@@ -29,11 +29,12 @@ covers the `service` package of each feature.
   `read` folds that record into a `GameRead` at that instant and reads nothing, so a 304 costs only
   the reads and a replay of the entries, and a body always matches its tag. Every read is folded at
   the instant it is served at, `serverTime`, and a list folds its page at one instant. See `[conditional-reads]` in the
-  web README.
+  web README. Publishes a `GameChange` as an application event after each write that lands, and
+  answers `current`, the game in that shape, for a stream that opens. See `[push]` in the web README.
 - The reads `KumiteGameService` composes, in `kumitegame.service`, because no domain logic uses
   them: `GameRead`, the game with the athletes and referees it names and the stored version it was
   read at; `Recording`, what a mutation answers; `VersionedGameRead`, plain data with no function
-  in it. `GameChangedException` sits with them, because it holds a `GameRead`. `KumiteGame` never
+  in it; `GameChange`, a write that landed and the entry it recorded, published as an event. `GameChangedException` sits with them, because it holds a `GameRead`. `KumiteGame` never
   sees the version.
 - `KumiteGameWriter`, in `kumitegame.service`: reads a game, applies an action, saves it against the
   version it read. Appends retry; absolute actions do not, and are made against the version the
@@ -55,7 +56,7 @@ Each top-level class in a `service` package, of every feature and the shared one
 |---|---|---|
 | Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, each feature's service, `AccountRemoval` |
 | Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
-| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers. Or a record, an enum or an exception nested in a sealed carrier interface it implements | `GameRead`, `Recording`, `VersionedGameRead`, `GameChangedException`, `Versioned` |
+| Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers. Or a record, an enum or an exception nested in a sealed carrier interface it implements | `GameRead`, `Recording`, `VersionedGameRead`, `GameChange`, `GameChangedException`, `Versioned` |
 
 A strict rule, `serviceClasses_areEachOneOfBeanPortOrCarrier`. A nested class is not classified.
 It is a carrier only as a value nested in a sealed carrier it implements, so a record nested in a
@@ -146,6 +147,11 @@ One game is one document, so every action is one atomic write, with no transacti
   which writes nothing. A settings change has no entry id, so one sent again after it landed
   answers 409.
 - **A retried entry writes nothing.** The writer skips the save when the domain answers a replay.
+- **A write that lands is published once, after the save.** `KumiteGameService` publishes it when
+  the writer returns, never inside an attempt, so an append retried after a lost race publishes
+  once, and a replay, a refusal or a 409 publishes nothing. The listeners run on the writer's
+  thread, after the save: a slow or failing one would cost the scorekeeper's answer, so each hands
+  its work to another thread and fails quietly. See `[push]` in the web README.
 - **The residual race with a delete is accepted.** A game created between a delete's check and the
   delete names an athlete that is gone, and reads it as unknown.
 
