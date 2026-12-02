@@ -118,6 +118,20 @@ public abstract class IntegrationTestBase {
     firstAdminSettings().forEach((key, value) -> registry.add(key, () -> value));
   }
 
+  /**
+   * A placeholder UI build, read from a folder on disk as the real one is, so every test shares the
+   * context that serves it.
+   */
+  @DynamicPropertySource
+  static void uiFolder(DynamicPropertyRegistry registry) {
+    registry.add("spring.web.resources.static-locations", IntegrationTestBase::uiPlaceholder);
+  }
+
+  /** The folder of the placeholder UI build, as a file location. */
+  private static String uiPlaceholder() {
+    return String.valueOf(IntegrationTestBase.class.getResource("/ui-placeholder/"));
+  }
+
   private static Map<String, String> firstAdminSettings() {
     return Map.of(
         "accounts.first-admin.username", ADMIN, "accounts.first-admin.password", PASSWORD);
