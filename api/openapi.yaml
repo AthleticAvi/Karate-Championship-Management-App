@@ -2147,7 +2147,8 @@ paths:
               style: simple
             ETag:
               description: "Changes when the game, or an athlete or referee it names,\
-                \ changes. Send it back in If-None-Match"
+                \ changes, and when its running clock passes zero. Send it back in\
+                \ If-None-Match"
               style: simple
             X-Correlation-ID:
               description: Ties this answer to the server's log lines
@@ -2167,7 +2168,8 @@ paths:
               style: simple
             ETag:
               description: "Changes when the game, or an athlete or referee it names,\
-                \ changes. Send it back in If-None-Match"
+                \ changes, and when its running clock passes zero. Send it back in\
+                \ If-None-Match"
               style: simple
             X-Correlation-ID:
               description: Ties this answer to the server's log lines
@@ -2223,7 +2225,8 @@ paths:
           headers:
             ETag:
               description: "Changes when the game, or an athlete or referee it names,\
-                \ changes. Send it back in If-None-Match"
+                \ changes, and when its running clock passes zero. Send it back in\
+                \ If-None-Match"
               style: simple
             X-Correlation-ID:
               description: Ties this answer to the server's log lines
@@ -2239,7 +2242,8 @@ paths:
           headers:
             ETag:
               description: "Changes when the game, or an athlete or referee it names,\
-                \ changes. Send it back in If-None-Match"
+                \ changes, and when its running clock passes zero. Send it back in\
+                \ If-None-Match"
               style: simple
             X-Correlation-ID:
               description: Ties this answer to the server's log lines

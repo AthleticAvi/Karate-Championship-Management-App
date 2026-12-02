@@ -10,6 +10,7 @@ import com.management.kumitegame.data.KumiteGameDocumentMapper;
 import com.management.kumitegame.domain.ScoreLevel;
 import com.management.kumitegame.domain.Side;
 import com.management.testsupport.InMemoryMongo;
+import com.management.testsupport.TestClock;
 import com.management.testsupport.TestGames;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,7 @@ class InMemoryMongoFidelityTest {
         .isEqualTo(3);
     assertThat(
             KumiteGameDocumentMapper.toDomain(reloaded, TestGames.rules())
-                .state()
+                .state(TestClock.NOW)
                 .side(Side.AO)
                 .athleteId())
         .isEqualTo(TestGames.AO_ATHLETE);

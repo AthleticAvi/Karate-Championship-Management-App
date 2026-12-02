@@ -9,8 +9,9 @@ import java.util.List;
  * zero.
  *
  * <p>A score landing as time runs out is valid (Article 8.10), but the server cannot see when the
- * technique landed, only when the zero was reported. So a late score is recorded as given, and
- * warns.
+ * technique landed, only when the clock reached zero: the zero instant of a clock that ran out on
+ * its own or was reported after it, or the instant a TIME_UP was sent before it. So a late score is
+ * recorded as given, and warns.
  */
 final class LateScore {
 

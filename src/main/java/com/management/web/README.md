@@ -359,17 +359,21 @@ with no body and the tag. It is a digest over:
   side colours or the suggested result. A restart costs each caller one full answer;
 - the game document's version;
 - the version of each athlete and referee the game names, by id, from `VersionedGameRead`. A rename
-  changes it, and so does one deleted in the accepted race, which drops out.
+  changes it, and so does one deleted in the accepted race, which drops out;
+- whether the running main clock has passed zero, `pastZero`. The game then reads as time up, with
+  its suggestion, though no version changed: see `[clock]` in
+  `src/main/java/com/management/kumitegame/domain/README.md`. So the tag changes once at zero.
 
 Each version is read with what it describes, so the tag never pairs an old name with a new version.
 The tag is weak because `serverTime`, and a running clock's `remainingMs`, differ between two
 answers at the same versions. The 304 carries no `serverTime`: the caller keeps the answer it holds,
 with that answer's own time, and `Date` gives the server's time to the second.
 
-**A 304 costs the reads of the versions and nothing more.** `getVersioned` reads the game and the
-athletes and referees it names, each with its version, and folds nothing. The handler builds the tag
-from that record, and only on a 200 hands the same record to `read`, which folds the history and
-reads nothing. Two separate reads would have no transaction across them, so a change between them
+**A 304 costs the reads of the versions and a replay of the entries.** `getVersioned` reads the game
+and the athletes and referees it names, each with its version, and replays the entries at one
+instant, `readAt`, for `pastZero` alone: no result rule is asked and no body is built. The handler
+builds the tag from that record, and only on a 200 hands the same record to `read`, which folds the
+history at `readAt` and reads nothing. Two separate reads would have no transaction across them, so a change between them
 could give a body that does not match its tag: one record serves both, so a body always matches.
 
 **Cache policy.** The public view answers `Cache-Control: no-cache`, on its 200 and its 304: a
@@ -394,7 +398,8 @@ A screen polling the public view keeps its countdown right this way:
 2. **Count down by the time elapsed since the anchor:** show `remainingMs` less that time while the
    clock runs, and `remainingMs` while it is paused. Read the elapsed time on each frame; never
    count timer ticks, which a browser slows in a hidden tab.
-3. **An unchanged tag changes nothing.** Keep the anchor. Never anchor that answer again at a later
+3. **An unchanged tag changes nothing.** When the countdown reaches zero, a poll soon after gets a
+   new tag, with the game read as time up. Keep the anchor. Never anchor that answer again at a later
    arrival, or the countdown jumps back by the time since the first.
 4. **A new tag replaces the answer.** Anchor it by rule 1.
 5. **`Date` is the server's time on every answer, a 304 included,** to the second, so an age is

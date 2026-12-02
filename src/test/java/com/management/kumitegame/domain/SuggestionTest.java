@@ -54,6 +54,18 @@ class SuggestionTest {
         T0);
   }
 
+  /**
+   * Started, then stopped for a call, as a referee stops it: the clock never runs out, so the
+   * entries after 120 s still find the game FIGHTING.
+   */
+  private void startedThenStopped() {
+    start();
+    game.recordClockAction(
+        new NewClockAction(id(), Timer.MAIN, null, ClockActionKind.PAUSE, 115_000, null, null),
+        SK,
+        at(5));
+  }
+
   private void timeUp() {
     game.recordClockAction(
         new NewClockAction(id(), Timer.MAIN, null, ClockActionKind.TIME_UP, 0, null, null),
@@ -81,7 +93,7 @@ class SuggestionTest {
   }
 
   private GameState state() {
-    return game.state();
+    return game.state(T0);
   }
 
   private Result current() {
@@ -142,7 +154,7 @@ class SuggestionTest {
 
     @Test
     void cancelledPenalty_doesNotDisqualify() {
-      start();
+      startedThenStopped();
       penalty(Side.AO, PenaltyLevel.HANSOKU);
       assertThat(state().suggested())
           .isEqualTo(SuggestedResult.win(Side.AKA, ResultReason.HANSOKU));
@@ -327,7 +339,7 @@ class SuggestionTest {
 
     @Test
     void thatTakesTheSuggestionAway_warns() {
-      start();
+      startedThenStopped();
       penalty(Side.AO, PenaltyLevel.HANSOKU);
       String hansoku = lastId();
       result(Outcome.WIN, Side.AKA, ResultReason.HANSOKU);
@@ -358,7 +370,7 @@ class SuggestionTest {
 
     @Test
     void thatTakesTheSuggestionAway_fromResultThatNeverAgreed_raisesNothing() {
-      start();
+      startedThenStopped();
       penalty(Side.AO, PenaltyLevel.HANSOKU);
       String hansoku = lastId();
       result(Outcome.WIN, Side.AKA, ResultReason.POINTS);

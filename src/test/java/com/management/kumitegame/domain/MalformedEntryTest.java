@@ -75,7 +75,7 @@ class MalformedEntryTest {
         SK,
         T0);
 
-    assertThat(game.state().mainClock().remainingAt(T0)).isZero();
+    assertThat(game.state(T0).mainClock().remainingAt(T0)).isZero();
   }
 
   /** Each of these could only come from history written under other rules: each is skipped. */
@@ -112,7 +112,7 @@ class MalformedEntryTest {
                 new StatusChange(StatusChangeKind.REOPEN, null, meta("z2", 11))),
             TestGames.rules());
 
-    GameState state = stored.state();
+    GameState state = stored.state(T0);
 
     assertThat(state.warnings())
         .extracting(GameWarning::entryId)

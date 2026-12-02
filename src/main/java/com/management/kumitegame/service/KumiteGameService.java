@@ -34,6 +34,7 @@ import com.management.referee.domain.Referee;
 import com.management.referee.service.RefereeService;
 import com.management.service.Versioned;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -145,27 +146,33 @@ public class KumiteGameService {
   /**
    * What the game's read is made from, with the version of every stored record it shows, so a
    * reader can tell whether anything it shows has changed. Each version is read with what it
-   * describes: the game's with the game, an athlete's or a referee's with its name. Nothing is
-   * folded: see {@link #read(VersionedGameRead)}.
+   * describes: the game's with the game, an athlete's or a referee's with its name. Taken at one
+   * instant, with whether the running clock has passed zero then, which no version shows. The
+   * entries are replayed for that alone: no result rule is asked and no read is built. See {@link
+   * #read(VersionedGameRead)}.
    */
   public VersionedGameRead getVersioned(String gameId) {
     KumiteGameDocument stored = stored(gameId);
     KumiteGame game = KumiteGameDocumentMapper.toDomain(stored, rules);
     Map<String, Versioned<Athlete>> athletes = athleteService.findAllVersioned(athleteIds(game));
     Map<String, Versioned<Referee>> referees = refereeService.findAllVersioned(refereeIds(game));
+    Instant now = clock.instant();
     return new VersionedGameRead(
         stored.getVersion(),
         game,
         Versioned.values(athletes),
         Versioned.versions(athletes),
         Versioned.values(referees),
-        Versioned.versions(referees));
+        Versioned.versions(referees),
+        now,
+        game.isPastZero(now));
   }
 
   /**
    * A page of games, newest first: those in one of {@code statuses}, or in any status when it is
    * empty, and with {@code athleteId} on a side now, when it is given. The caller picks the page
-   * and its size, never the order.
+   * and its size, never the order. Every game on it is folded at one instant, so a game whose
+   * running clock passed zero is TIME_UP for the filter as for its read.
    *
    * <p>The status and the athlete on each side are folded from the entries, never stored, so no
    * query can filter by them. Every game that may match is read and folded, then the page is cut:
@@ -178,11 +185,12 @@ public class KumiteGameService {
         athleteId == null
             ? kumiteGameRepository.findAll(NEWEST_FIRST)
             : kumiteGameRepository.findByAssignmentsAthleteId(athleteId, NEWEST_FIRST);
+    Instant now = clock.instant();
     List<Folded> matching =
         stored.stream()
             .flatMap(document ->
                 readable(document).stream()
-                    .map(game -> new Folded(game, document.getVersion(), game.state())))
+                    .map(game -> new Folded(game, document.getVersion(), game.state(now))))
             .filter(folded -> matches(folded.state(), statuses, athleteId))
             .toList();
     List<Folded> page =
@@ -200,7 +208,7 @@ public class KumiteGameService {
                     folded.state(),
                     named(athletes, athleteIds(folded.game())),
                     named(referees, refereeIds(folded.game())),
-                    clock.instant()))
+                    now))
             .toList(),
         PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), NEWEST_FIRST),
         matching.size());
@@ -208,7 +216,8 @@ public class KumiteGameService {
 
   /** Absolute. A change has no entry id, so one sent again after it landed answers 409. */
   public Recording changeSettings(String gameId, NewSettings settings, long expectedVersion) {
-    return absolute(gameId, expectedVersion, game -> game.changeSettings(settings));
+    return absolute(
+        gameId, expectedVersion, game -> game.changeSettings(settings, clock.instant()));
   }
 
   public Recording recordScore(String gameId, NewScore score, String recordedBy) {
@@ -357,13 +366,18 @@ public class KumiteGameService {
   }
 
   /**
-   * The read as {@link #get} gives it, from what {@link #getVersioned} read: the history folded, at
-   * the server's time now. It reads nothing, so the read shows exactly the versions it came with,
-   * and a body built from it matches the tag built from them. Each call folds again, at a new time.
+   * The read as {@link #get} gives it, from what {@link #getVersioned} read: the history folded at
+   * the instant the versions were taken. It reads nothing, so the read shows exactly the versions
+   * it came with and the clock as the tag saw it, and a body built from it matches the tag built
+   * from them.
    */
   public GameRead read(VersionedGameRead versioned) {
     return read(
-        versioned.game(), versioned.gameVersion(), versioned.athletes(), versioned.referees());
+        versioned.game(),
+        versioned.gameVersion(),
+        versioned.athletes(),
+        versioned.referees(),
+        versioned.readAt());
   }
 
   /** The game at that stored version, with the athletes and referees it names as they now stand. */
@@ -377,7 +391,17 @@ public class KumiteGameService {
 
   private GameRead read(
       KumiteGame game, long version, Map<String, Athlete> athletes, Map<String, Referee> referees) {
-    return new GameRead(game, version, game.state(), athletes, referees, clock.instant());
+    return read(game, version, athletes, referees, clock.instant());
+  }
+
+  /** Folded at the instant it is served at, so the clock and the status agree with its time. */
+  private static GameRead read(
+      KumiteGame game,
+      long version,
+      Map<String, Athlete> athletes,
+      Map<String, Referee> referees,
+      Instant now) {
+    return new GameRead(game, version, game.state(now), athletes, referees, now);
   }
 
   /** Every athlete the game names, a replaced one included, so every entry still finds its name. */

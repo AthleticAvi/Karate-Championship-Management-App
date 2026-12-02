@@ -125,7 +125,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     return new GameRead(
         game,
         VERSION,
-        game.state(),
+        game.state(LATER),
         Map.of(TestGames.AKA_ATHLETE, new Athlete(TestGames.AKA_ATHLETE, "Kenji", 61.5)),
         Map.of(TestGames.REFEREE, new Referee(TestGames.REFEREE, "Sato")),
         LATER);
@@ -212,15 +212,24 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     return Objects.requireNonNull(tag);
   }
 
-  /** What the read is made from, at fixed versions: the game's, one athlete's and one referee's. */
+  /**
+   * What the read is made from, at fixed versions: the game's, one athlete's and one referee's,
+   * taken when the read was served, with the clock not past zero.
+   */
   private static VersionedGameRead versioned(GameRead read) {
+    return versioned(read, false);
+  }
+
+  private static VersionedGameRead versioned(GameRead read, boolean pastZero) {
     return new VersionedGameRead(
         VERSION,
         read.game(),
         read.athletes(),
         Map.of(TestGames.AKA_ATHLETE, 3L),
         read.referees(),
-        Map.of(TestGames.REFEREE, 2L));
+        Map.of(TestGames.REFEREE, 2L),
+        read.serverTime(),
+        pastZero);
   }
 
   /** The service answers game-1 at those versions, and folds them into this read. */
@@ -282,7 +291,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         ActingRole.SCOREKEEPER,
         TestGames.SCOREKEEPER,
         LATER);
-    return new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER);
+    return new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER);
   }
 
   /**
@@ -297,7 +306,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
     return new GameRead(
         game,
         VERSION,
-        game.state(),
+        game.state(LATER),
         Map.of(TestGames.AKA_ATHLETE, new Athlete(TestGames.AKA_ATHLETE, "Kenji", 61.5)),
         Map.of(TestGames.REFEREE, new Referee(TestGames.REFEREE, "Sato")),
         LATER);
@@ -428,7 +437,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
             List.of(),
             List.of(),
             TestGames.rules());
-    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
+    givenTheRead(new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -487,9 +496,9 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
   }
 
   /**
-   * An unchanged game costs only the reads of its versions: the history is not folded, so no body
-   * can be built either. A full answer folds the very records its tag was built from, so its body
-   * matches its tag.
+   * An unchanged game costs only the reads of its versions and whether its clock passed zero: the
+   * read is never folded, so no body is built. A full answer folds the very records its tag was
+   * built from, so its body matches its tag.
    */
   @ParameterizedTest
   @ValueSource(strings = {GAME, FULL_VIEW})
@@ -583,7 +592,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewPenalty("p2", Side.AKA, level, null, null, null), TestGames.SCOREKEEPER, LATER);
     game.recordAmendment(
         new NewAmendment("m1", AmendmentKind.CANCEL, "p2", null), TestGames.SCOREKEEPER, LATER);
-    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
+    givenTheRead(new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -609,7 +618,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewPenalty("p2", Side.AO, PenaltyLevel.SHIKKAKU, null, null, null),
         TestGames.SCOREKEEPER,
         LATER);
-    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
+    givenTheRead(new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(GAME, "game-1"))
@@ -631,7 +640,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewResult("r1", Outcome.WIN, Side.AKA, ResultReason.SHIKKAKU, null, false),
         TestGames.SCOREKEEPER,
         LATER);
-    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
+    givenTheRead(new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER));
 
     mockMvc
         .perform(get(view, "game-1"))
@@ -653,7 +662,9 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
             read.athletes(),
             Map.of(TestGames.AKA_ATHLETE, 4L),
             read.referees(),
-            Map.of(TestGames.REFEREE, 2L));
+            Map.of(TestGames.REFEREE, 2L),
+            read.serverTime(),
+            false);
     given(kumiteGameService().getVersioned("game-1")).willReturn(versioned(read), renamed);
     given(kumiteGameService().read(any())).willReturn(read);
     String stale = tagFrom(mockMvc.perform(get(GAME, "game-1")));
@@ -665,6 +676,27 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("game-1")));
     assertThat(current).isNotEqualTo(stale);
+  }
+
+  /**
+   * A running clock that passes zero changes the answer, to time up and its suggestion, with no
+   * version changing: the tag says so, so a tag from before zero gets the game again.
+   */
+  @Test
+  void read_withTagFromBeforeTheClockPassedZero_answersTheGameAndTheNewTag() throws Exception {
+    GameRead read = scored();
+    given(kumiteGameService().getVersioned("game-1"))
+        .willReturn(versioned(read, false), versioned(read, true));
+    given(kumiteGameService().read(any())).willReturn(read);
+    String beforeZero = tagFrom(mockMvc.perform(get(GAME, "game-1")));
+
+    String afterZero =
+        tagFrom(
+            mockMvc
+                .perform(get(GAME, "game-1").header(HttpHeaders.IF_NONE_MATCH, beforeZero))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("game-1")));
+    assertThat(afterZero).isNotEqualTo(beforeZero);
   }
 
   /**
@@ -683,7 +715,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         new NewResult("r1", Outcome.WIN, Side.AO, ResultReason.HANTEI, null, false),
         TestGames.SCOREKEEPER,
         LATER);
-    givenTheRead(new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER));
+    givenTheRead(new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER));
 
     Map<String, Object> points =
         Map.of("outcome", "WIN", "winner", "AKA", "reason", "POINTS", "bothDisqualified", false);
@@ -998,7 +1030,7 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         "aiko",
         LATER);
     return new Recording(
-        new GameRead(game, VERSION, game.state(), Map.of(), Map.of(), LATER), List.of());
+        new GameRead(game, VERSION, game.state(LATER), Map.of(), Map.of(), LATER), List.of());
   }
 
   @Test

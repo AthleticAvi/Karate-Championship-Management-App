@@ -149,7 +149,7 @@ class KumiteGameDocumentMapperTest {
     KumiteGame read = KumiteGameDocumentMapper.toDomain(stored(game), TestGames.rules());
 
     assertThat(read).usingRecursiveComparison().isEqualTo(game);
-    assertThat(read.state()).isEqualTo(game.state());
+    assertThat(read.state(TestClock.NOW)).isEqualTo(game.state(TestClock.NOW));
     assertThat(read.penalties(Side.AO).getFirst().meta().raisedWarnings()).isNotEmpty();
   }
 
@@ -330,8 +330,8 @@ class KumiteGameDocumentMapperTest {
 
     KumiteGame read = KumiteGameDocumentMapper.toDomain(overItsLimit, TestGames.rules());
 
-    assertThat(read.state().panel()).hasSize(10);
-    assertThat(read.state().warnings()).isEmpty();
+    assertThat(read.state(TestClock.NOW).panel()).hasSize(10);
+    assertThat(read.state(TestClock.NOW).warnings()).isEmpty();
     assertThatThrownBy(() ->
             read.recordAssignment(
                 new NewAssignment(
@@ -366,7 +366,7 @@ class KumiteGameDocumentMapperTest {
     }
 
     assertThat(read.settings().panelLimit()).isNull();
-    assertThat(read.state().panel()).hasSize(11);
+    assertThat(read.state(TestClock.NOW).panel()).hasSize(11);
     assertThat(KumiteGameDocumentMapper.toDocument(read, shapeFour).getSettings().panelLimit())
         .isNull();
   }
@@ -391,7 +391,7 @@ class KumiteGameDocumentMapperTest {
         TestClock.NOW.plusSeconds(10));
 
     assertThat(read.settings().pauseDelayLimitMs()).isNull();
-    assertThat(read.state().mainClock().remainingMs()).isEqualTo(115_000);
+    assertThat(read.state(TestClock.NOW).mainClock().remainingMs()).isEqualTo(115_000);
     assertThat(
             KumiteGameDocumentMapper.toDocument(read, shapeSix).getSettings().pauseDelayLimitMs())
         .isNull();
@@ -462,7 +462,7 @@ class KumiteGameDocumentMapperTest {
 
     KumiteGame read = KumiteGameDocumentMapper.toDomain(shapeFive, TestGames.rules());
 
-    assertThat(read.state()).isEqualTo(game.state());
+    assertThat(read.state(TestClock.NOW)).isEqualTo(game.state(TestClock.NOW));
     assertThat(
             read.recordScore(
                     new NewScore(
@@ -569,6 +569,6 @@ class KumiteGameDocumentMapperTest {
     assertThat(read.results()).isEqualTo(List.of());
     assertThat(read.senshuRecords()).isEmpty();
     assertThat(read.statusChanges()).isEmpty();
-    assertThat(read.state().side(Side.AO).athleteId()).isEqualTo(TestGames.AO_ATHLETE);
+    assertThat(read.state(TestClock.NOW).side(Side.AO).athleteId()).isEqualTo(TestGames.AO_ATHLETE);
   }
 }
