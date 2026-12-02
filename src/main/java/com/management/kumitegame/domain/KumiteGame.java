@@ -648,6 +648,38 @@ public final class KumiteGame {
   }
 
   /**
+   * Ends the game in one command: a TIME_UP on the main clock, the result, then APPROVE, all at
+   * {@code now}. Each step is the action sent alone, with its own checks, warnings and retry.
+   *
+   * <p><strong>The TIME_UP is recorded only while FIGHTING,</strong> the one status it moves. A
+   * game already time up, by a TIME_UP sent or by the clock running out on its own, gets no second
+   * one, and nor does a game not started or already DECIDED, where a TIME_UP moves no status. A
+   * TIME_UP whose id is on record is a retry, and answers as one.
+   *
+   * <p><strong>All or nothing.</strong> A step the game refuses throws, and the caller discards
+   * this game, so nothing is written. The warnings answer in the order of the steps. A retry of a
+   * command that landed replays every step, a skipped TIME_UP included, so it writes nothing.
+   *
+   * @param role the role the signed-in account acts under, as an APPROVE sent alone passes it
+   */
+  public Recorded recordEnding(NewEnding ending, ActingRole role, String recordedBy, Instant now) {
+    Recorded timeUp =
+        isOnRecord(ending.timeUpId()) || stateFor(now).status() == GameStatus.FIGHTING
+            ? recordClockAction(ending.timeUp(), recordedBy, now)
+            : Recorded.nothing();
+    Recorded result = recordResult(ending.result(), recordedBy, now);
+    Recorded approval = recordStatusChange(ending.approval(), role, recordedBy, now);
+    List<Warning> raised = new ArrayList<>(timeUp.raisedWarnings());
+    raised.addAll(result.raisedWarnings());
+    raised.addAll(approval.raisedWarnings());
+    return new Recorded(raised, timeUp.replayed() && result.replayed() && approval.replayed());
+  }
+
+  private boolean isOnRecord(String entryId) {
+    return entries().anyMatch(placed -> placed.entry().id().equals(entryId));
+  }
+
+  /**
    * Appends an entry. While DECIDED, an entry is a correction: when the result that stands agreed
    * with the suggestion before it and does not after, it carries a warning, and nothing reopens.
    */
