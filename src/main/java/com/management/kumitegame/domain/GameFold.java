@@ -81,8 +81,8 @@ final class GameFold {
 
   /**
    * Whether a read at {@code now} finds a time up the entries alone do not: the running clock has
-   * passed zero since its last entry. The same replay as a read, without SENSHU or the result
-   * rules, which a read at the same entries derives the same way at any time.
+   * passed zero since its last entry. The same replay as a read, without SENSHU and the result
+   * rules: at the same entries, those come out the same at any instant.
    */
   static boolean isPastZero(KumiteGame game, Instant now) {
     return replayed(game).runOut(now, 0);
