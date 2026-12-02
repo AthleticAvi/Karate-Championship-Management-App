@@ -79,6 +79,9 @@ class ApiDescriptionIT {
 
   private static final String ACCOUNTS = "/api/v1/accounts";
 
+  /** The account making the call. */
+  private static final String ME = "/api/v1/me";
+
   /**
    * A value of each JSON type, sent where the schema does not take it. Text looks like a number, so
    * no conversion can hide it.
@@ -248,6 +251,17 @@ class ApiDescriptionIT {
         .containsExactly("204", "401", "403", "404", "409", "500");
     assertThat(response("post", ACCOUNTS, "201").get("headers").propertyNames())
         .contains("Location");
+    assertThat(statusesOf(operation("get", ME))).containsExactly("200", "401", "500");
+    assertThat(operation("get", ME).get("security").toString()).contains("basicAuth");
+    assertThat(operation("get", ME).has("parameters")).isFalse();
+    assertThat(
+            response("get", ME, "200")
+                .get("content")
+                .get("application/json")
+                .get("schema")
+                .get("$ref")
+                .asString())
+        .isEqualTo("#/components/schemas/AccountResponse");
   }
 
   /** The request has a password, and the response must never have room for one. */

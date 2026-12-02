@@ -44,6 +44,8 @@ In the feature packages:
 - `RefereeController` at `/api/v1/referees`: creates, lists, reads, renames and deletes referees.
 - `AccountController` at `/api/v1/accounts`: creates and removes accounts. Hashes the password here,
   because the encoder is a Spring Security type.
+- `CallerController` at `/api/v1/me`: tells the caller their username and role, so a client can
+  check credentials. See `[identity]` for where both come from, and for the path.
 
 In this package:
 
@@ -112,7 +114,7 @@ names each path from `ApiPaths`, which each controller maps, so it reads no feat
 | Level | Endpoints under `/api/v1` |
 |---|---|
 | Public | `GET /athletes`, `GET /athletes/{athleteId}`, `GET /referees`, `GET /referees/{refereeId}`, `GET /kumite-games`, `GET /kumite-games/{gameId}` |
-| Scorekeeper and Admin | `POST /kumite-games`, `GET /kumite-games/{gameId}/full-view`, `PUT /kumite-games/{gameId}/settings`, `POST /kumite-games/{gameId}/` `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`, `amendments`, `results`, `status-changes` |
+| Scorekeeper and Admin | `POST /kumite-games`, `GET /kumite-games/{gameId}/full-view`, `PUT /kumite-games/{gameId}/settings`, `POST /kumite-games/{gameId}/` `scores`, `penalties`, `clock-actions`, `senshu-records`, `assignments`, `amendments`, `results`, `status-changes`, `GET /me` |
 | Admin | `POST /athletes`, `PUT /athletes/{athleteId}`, `DELETE /athletes/{athleteId}`, `POST /referees`, `PUT /referees/{refereeId}`, `DELETE /referees/{refereeId}`, `POST /accounts`, `DELETE /accounts/{username}` |
 
 Any Scorekeeper may act on any game: there is no assignment of scorekeepers. `status-changes` admits
@@ -120,7 +122,8 @@ both roles because the role a move needs depends on the game's status: reopening
 and voiding are an Admin's, and the game refuses them to a Scorekeeper with a 403. See `[status]`
 in `src/main/java/com/management/kumitegame/domain/README.md`. Anyone may read a game's public
 view; its full view, with who recorded what, the warnings and the notes, is a Scorekeeper's or an
-Admin's.
+Admin's. `GET /me` is at Scorekeeper level so that every account may ask who it is, and nobody
+else.
 Anyone may list athletes, referees and games, the last as summaries that hold nothing the public view
 leaves out.
 Athletes follow the levels `/players` had,
@@ -142,6 +145,13 @@ account's type. No request has room
 for it, so a body that sends one is refused as a field the request does not take: see `[validation]`. `Principal` is the
 JDK's type, so the description does not list it as a parameter and no Spring Security type comes
 near the signature.
+
+**`GET /api/v1/me` tells the caller who they are,** for the login screen: the username and the
+role, as `AccountResponse`, never a password or a hash. Both come the same way, from `Principal` and
+`isUserInRole`, so it reads nothing the chain has not just checked. Wrong or missing credentials are
+its 401, with no challenge, as anywhere: see the security README. It sits outside `/accounts`
+because a username may be any word the pattern admits, `me` included, so no path under
+`/accounts/{username}` is free of one.
 
 ## [wire-formats] Wire formats, and why
 

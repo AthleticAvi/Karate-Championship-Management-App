@@ -52,7 +52,10 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
   private static final String REFEREES = "/api/v1/referees";
   private static final String ONE_REFEREE = REFEREES + "/{refereeId}";
 
-  /** Anyone lists and reads, a game as its public view; a game's full view is a Scorekeeper's. */
+  /**
+   * Anyone lists and reads, a game as its public view; a game's full view is a Scorekeeper's. Any
+   * account may ask who it is.
+   */
   private static final Map<String, String> TABLE =
       Map.ofEntries(
           Map.entry("GET " + ATHLETES, PUBLIC),
@@ -72,6 +75,7 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
           Map.entry("POST " + ONE_GAME + "/amendments", SCOREKEEPER),
           Map.entry("POST " + ONE_GAME + "/results", SCOREKEEPER),
           Map.entry("POST " + ONE_GAME + "/status-changes", SCOREKEEPER),
+          Map.entry("GET /api/v1/me", SCOREKEEPER),
           Map.entry("POST " + ATHLETES, ADMIN),
           Map.entry("PUT " + ONE_ATHLETE, ADMIN),
           Map.entry("DELETE " + ONE_ATHLETE, ADMIN),

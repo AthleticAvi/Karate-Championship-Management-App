@@ -2085,6 +2085,47 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
       security:
       - basicAuth: []
+  /api/v1/me:
+    get:
+      tags:
+      - caller-controller
+      operationId: getCaller
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
   /api/v1/kumite-games/{gameId}:
     get:
       tags:

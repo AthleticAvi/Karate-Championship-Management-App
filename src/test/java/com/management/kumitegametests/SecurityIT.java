@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.management.account.data.AccountRepository;
 import com.management.athlete.data.AthleteDocument;
 import com.management.athlete.data.AthleteDocumentMapper;
 import com.management.athlete.data.AthleteRepository;
@@ -17,6 +18,7 @@ import java.net.http.HttpResponse;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,7 @@ class SecurityIT extends IntegrationTestBase {
 
   private static final String ATHLETES = "/api/v1/athletes";
   private static final String GAMES = "/api/v1/kumite-games";
+  private static final String ME = "/api/v1/me";
   private static final String CORRELATION_ID = "X-Correlation-ID";
   private static final String AUTHORIZATION = "Authorization";
   private static final String CHALLENGE = "WWW-Authenticate";
@@ -43,6 +46,8 @@ class SecurityIT extends IntegrationTestBase {
   @LocalServerPort private int port;
 
   @Autowired private AthleteRepository athletes;
+
+  @Autowired private AccountRepository accounts;
 
   /** A game between two athletes stored for it. */
   private String newGame() {
@@ -139,6 +144,38 @@ class SecurityIT extends IntegrationTestBase {
         .isEqualTo(201);
     assertThat(send(post(GAMES, newGame).header(AUTHORIZATION, adminCredentials())).statusCode())
         .isEqualTo(201);
+  }
+
+  /** How a client checks credentials: the stored account answers, and never its hash. */
+  @ParameterizedTest
+  @CsvSource({ADMIN + ", ADMIN", SCOREKEEPER + ", SCOREKEEPER"})
+  void validCredentials_tellTheCallerWhoTheyAre(String username, String role) throws Exception {
+    HttpResponse<String> response =
+        send(to(ME).header(AUTHORIZATION, basic(username, PASSWORD)).GET());
+    JsonNode body = JsonMapper.shared().readTree(response.body());
+
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(body.propertyNames()).containsExactlyInAnyOrder("username", "role");
+    assertThat(body.get("username").asString()).isEqualTo(username);
+    assertThat(body.get("role").asString()).isEqualTo(role);
+    assertThat(response.body())
+        .doesNotContain(PASSWORD)
+        .doesNotContain(accounts.findById(username).orElseThrow().getPasswordHash())
+        .doesNotContain("bcrypt");
+  }
+
+  @Test
+  void wrongOrNoCredentials_askingWhoTheyAre_answerTheSameRefusal() throws Exception {
+    HttpResponse<String> none = send(to(ME).GET());
+    HttpResponse<String> wrongPassword =
+        send(to(ME).header(AUTHORIZATION, basic(ADMIN, "wrong")).GET());
+    HttpResponse<String> unknownAccount =
+        send(to(ME).header(AUTHORIZATION, basic("nobody", PASSWORD)).GET());
+
+    assertRefusal(none, 401, ME);
+    assertRefusal(wrongPassword, 401, ME);
+    assertRefusal(unknownAccount, 401, ME);
+    assertThat(wrongPassword.body()).isEqualTo(unknownAccount.body()).isEqualTo(none.body());
   }
 
   @Test
