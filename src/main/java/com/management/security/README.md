@@ -65,7 +65,8 @@ types stay in this package, the controllers and the shared `web`: a strict rule,
   401 carries a challenge. The challenge makes a browser show its login prompt, and from then on
   resend the credentials by itself on every request, which is what would make CSRF off unsafe. The
   frontend sends `Authorization` itself. A client that waits for a challenge before sending
-  credentials gets none, so it must send them first.
+  credentials gets none, so it must send them first. A client checks them, and learns its role,
+  with `GET /api/v1/me`: see `[identity]` in the web README.
 - **The entry point is set on the Basic configurer, and that covers both paths.** It answers wrong
   credentials itself, and it becomes the default for exception handling, which answers none. Set on
   exception handling alone, wrong credentials would still get the challenge.
