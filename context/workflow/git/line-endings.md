@@ -22,6 +22,10 @@ Status: enforced
   `sed -i` on Windows may write the file back as LF. The diff then shows the whole file, and a
   formatter check fails the build on it, which hides the edit's real effect. Keep the endings with
   binary mode, such as `sed -b -i`, and check that the diff shows only the intended lines.
+- A pattern anchored at the line end, such as `^text$` in a binary-mode `sed`, finds nothing on a
+  CRLF line, because the `\r` sits before the end. A mutation made to prove a test fails then
+  changes nothing, and the test passes for the wrong reason. Anchor with `\r\?$`, or leave the end
+  open, and check that the file changed before reading the result.
 - A file a tool or test compares byte for byte is pinned with `text eol=lf` in `.gitattributes`, so
   it reads the same on every platform.
 
