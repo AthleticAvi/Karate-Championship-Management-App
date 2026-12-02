@@ -584,13 +584,31 @@ class KumiteGameTest {
       assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
     }
 
-    /** A clock that ran out derives zero: a PAUSE keeps up to the limit above it, no more. */
+    /**
+     * Past zero, the limit counts from where the clock would be: a PAUSE late by less than the
+     * limit keeps what it showed, and one later than that puts no time back.
+     */
     @Test
-    void afterTheClockRanOut_keepsUpToTheLimitAboveZero() {
+    void afterTheClockRanOut_keepsOnlyWhatTheLimitCovers() {
       start();
 
-      assertThat(clock(ClockActionKind.PAUSE, 1_000, null, at(125)).raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().remainingAt(at(130))).isEqualTo(1_000);
+      assertThat(clock(ClockActionKind.PAUSE, 300, null, at(120.5)).raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().remainingAt(at(130))).isEqualTo(300);
+      clock(ClockActionKind.START, 300, null, at(130));
+
+      assertThat(clock(ClockActionKind.PAUSE, 300, null, at(135)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().remainingAt(at(140))).isZero();
+    }
+
+    /** A limit as large as configuration admits still bounds a PAUSE by the time at the start. */
+    @Test
+    void hugeLimit_isBoundedByTheTimeLeftAtTheLastAction() {
+      KumiteGame lenient = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
+
+      assertThat(pause(lenient, 120_000, at(10)).raisedWarnings()).isEmpty();
+      assertThat(lenient.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+      assertThat(pause(lenient, 120_000, at(20)).raisedWarnings()).isEmpty();
     }
 
     @ParameterizedTest(name = "{0} ms shown")

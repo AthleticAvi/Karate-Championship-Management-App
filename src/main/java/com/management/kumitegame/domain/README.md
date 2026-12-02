@@ -253,8 +253,9 @@ it runs, the time left, and the instant that was true. All times are whole milli
   an earlier medical PAUSE with the new tolerance, as `SETTINGS_CHANGE_AFTER_ENTRIES` says.
 - **The last action moves the bound.** A START on a running clock, such as a double tap, or an
   ADD_TIME while it runs, takes the time left when it reached the server, so a PAUSE straight after
-  it is bound by that time. A PAUSE of a clock whose derived time reached zero before the TIME_UP
-  keeps up to the limit above zero.
+  it is bound by that time. Past zero, the limit counts from where the clock would be: a PAUSE of a
+  clock that ran out before its TIME_UP keeps what it showed only if it is late by less than the
+  limit, so it puts no time back.
 - **A game created before the limit existed has none.** Its PAUSE keeps the time shown, and warns
   outside the tolerance, as it always did.
 - **TIME_UP is the screen's report of zero.** A second one changes nothing. Time put back after
