@@ -11,8 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Every setting a game may change before it starts, in whole milliseconds. The rulebook version and
- * the panel limit are not here: they stay what configuration gave the game.
+ * Every setting a game may change before it starts, in whole milliseconds. The rulebook version,
+ * the pause delay limit and the panel limit are not here: they stay what configuration gave the
+ * game.
  *
  * @param pointValues what each score level is worth: every level, IPPON, WAZA_ARI and YUKO
  * @param expectedVersion the game's {@code version} the change was chosen against

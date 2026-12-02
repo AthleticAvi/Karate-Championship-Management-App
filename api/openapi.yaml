@@ -3098,6 +3098,11 @@ components:
         timeShownToleranceMs:
           type: integer
           format: int64
+        pauseDelayLimitMs:
+          type:
+          - integer
+          - "null"
+          format: int64
         panelLimit:
           type:
           - integer
@@ -3115,6 +3120,7 @@ components:
       - leadToWin
       - medicalTimeMs
       - panelLimit
+      - pauseDelayLimitMs
       - pointValues
       - roundRobinForfeitPoints
       - rulebookVersion
@@ -4373,6 +4379,11 @@ components:
         timeShownToleranceMs:
           type: integer
           format: int64
+        pauseDelayLimitMs:
+          type:
+          - integer
+          - "null"
+          format: int64
         panelLimit:
           type:
           - integer
@@ -4390,6 +4401,7 @@ components:
       - leadToWin
       - medicalTimeMs
       - panelLimit
+      - pauseDelayLimitMs
       - pointValues
       - roundRobinForfeitPoints
       - rulebookVersion
