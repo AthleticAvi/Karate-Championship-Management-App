@@ -45,6 +45,13 @@ covers the `service` package of each feature.
   create, read, update and delete one document. A delete asks the references interface first.
 - `AccountService`, in `account.service`: a leaf that reads, creates and deletes accounts. A
   password reaches it already hashed.
+- `ClockRecovery`, in `kumitegame.service`, under the `local` profile only: after
+  `DatastoreAccepted`, as the first Admin, has `KumiteGameService.pauseClocksLeftRunning` pause
+  every main clock left running when the application stopped, once. A hosted instance restarting
+  interrupts no bout. Each game is its own append, published as any write; one that fails is logged
+  and the others go on, and nothing stops the application. A game acted on since the bean was built
+  is live: the datastore may first answer after the port opens. See `[clock]` in
+  `src/main/java/com/management/kumitegame/domain/README.md`.
 - `AccountRemoval`, in `account.service`: the one transaction in this application. See
   `[last-admin]`.
 
@@ -54,7 +61,7 @@ Each top-level class in a `service` package, of every feature and the shared one
 
 | Kind | What it is | Today |
 |---|---|---|
-| Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, each feature's service, `AccountRemoval` |
+| Bean | Meta-annotated `@Component`, as `@Service` is | `KumiteGameService`, `KumiteGameWriter`, `GameReferences`, `ClockRecovery`, each feature's service, `AccountRemoval` |
 | Port | An interface that is not sealed, or an abstract class | `AthleteReferences`, `RefereeReferences`, `IdentityService` |
 | Carrier | Top level, and a record, an enum, an exception, or a sealed interface of carriers. Or a record, an enum or an exception nested in a sealed carrier interface it implements | `GameRead`, `Recording`, `VersionedGameRead`, `GameChange`, `GameChangedException`, `Versioned` |
 
@@ -119,7 +126,7 @@ One game is one document, so every action is one atomic write, with no transacti
 
 | Operation | Atomic unit | Invariants | Guard | Acknowledgement |
 |---|---|---|---|---|
-| Score, penalty, clock action but SET_TIME, SENSHU record, assignment, amendment | One `kumiteGame` document | `KumiteGame`: refusals, then warnings | Version, bounded retry | `w=majority` |
+| Score, penalty, clock action but SET_TIME, SENSHU record, assignment, amendment, the PAUSE of a clock left running | One `kumiteGame` document | `KumiteGame`: refusals, then warnings | Version, bounded retry | `w=majority` |
 | SET_TIME, result, settings change | One `kumiteGame` document | `KumiteGame`: the status matrix | `expectedVersion` equals the stored one, then the versioned save; no retry; 409 with the game as it stands | `w=majority` |
 | Approve, reopen, void | One `kumiteGame` document | `KumiteGame`: the status move and the role | `expectedVersion` equals the stored one, then the versioned save; no retry; 409 with the game as it stands | `w=majority` |
 | Create a game | One new `kumiteGame` document | Athletes and referees exist, read first; `KumiteGame`: each referee once, the panel within its limit | Insert | `w=majority` |

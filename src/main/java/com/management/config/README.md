@@ -169,6 +169,10 @@ The rest is the base: the first Admin is required, which the launcher asks for o
 description is off, and no browser origin is allowed, because the UI is served from the same
 address. The public readiness probe is what the launcher waits on.
 
+Only under `local`, a restart pauses every main clock left running, as after a crash or a power
+loss: see `ClockRecovery` in `src/main/java/com/management/kumitegame/service/README.md`. It sits
+in the service, not here, because this package may not call a service.
+
 `StartupSettingsCheck` runs from `KumiteGameStarter.main`, before any bean, so test contexts do not
 pass through it.
 
