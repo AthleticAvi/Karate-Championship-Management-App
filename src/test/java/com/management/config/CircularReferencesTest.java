@@ -51,7 +51,7 @@ class CircularReferencesTest {
 
   @Test
   void profiles_findsEveryProfileFile() throws IOException {
-    assertThat(profiles()).contains("dev", "prod");
+    assertThat(profiles()).contains("dev", "local", "prod");
   }
 
   @ParameterizedTest

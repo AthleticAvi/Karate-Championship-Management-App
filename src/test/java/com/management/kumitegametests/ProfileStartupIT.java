@@ -8,14 +8,25 @@ import com.management.KumiteGameStarter;
 import com.management.config.StartupSettingsCheck;
 import com.management.testsupport.IntegrationTestBase;
 import com.mongodb.ConnectionString;
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Path;
+import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.mongodb.autoconfigure.MongoConnectionDetails;
@@ -23,6 +34,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.core.env.StandardEnvironment;
 import org.w3c.dom.NodeList;
 import tools.jackson.databind.JsonNode;
@@ -68,9 +80,10 @@ class ProfileStartupIT {
         .hasMessageContaining("no datastore address");
   }
 
-  @Test
-  void startup_underProdWithEmptyMongoUri_failsNamingIt() {
-    assertThatThrownBy(() -> start("prod", "--server.port=0", "--MONGO_URI="))
+  @ParameterizedTest
+  @ValueSource(strings = {"dev", "local", "prod"})
+  void startup_withEmptyMongoUri_failsNamingIt(String profile) {
+    assertThatThrownBy(() -> start(profile, "--server.port=0", "--MONGO_URI="))
         .hasMessageContaining("MONGO_URI is empty");
   }
 
@@ -117,14 +130,60 @@ class ProfileStartupIT {
   }
 
   /** The first Admin needs the datastore, so the refusal comes from a real one. */
-  @Test
-  void startup_underProdWithNoAdminAndNoValues_failsNamingThem() {
+  @ParameterizedTest
+  @ValueSource(strings = {"local", "prod"})
+  void startup_withNoAdminAndNoValues_failsNamingThem(String profile) {
     String uri = IntegrationTestBase.replicaSetUri();
 
     assertThatThrownBy(() ->
-            start("prod", "--server.port=0", "--MONGO_URI=" + uri, "--MONGO_DB=profile-no-admin"))
+            start(profile, "--server.port=0", "--MONGO_URI=" + uri, "--MONGO_DB=profile-no-admin"))
         .hasStackTraceContaining("ADMIN_USERNAME")
         .hasStackTraceContaining("ADMIN_PASSWORD");
+  }
+
+  /**
+   * On the laptop the application answers this machine alone. Every other address of this machine
+   * is refused, which is what another machine on the venue network would reach.
+   */
+  @Test
+  void local_answersOnLoopbackOnly_atTheConfiguredPort() throws Exception {
+    List<InetAddress> otherAddresses = addressesOtherThanLoopback();
+    assumeThat(otherAddresses).as("a network address other than loopback").isNotEmpty();
+    int port = freePort();
+    String uri = IntegrationTestBase.replicaSetUri();
+
+    try (ConfigurableApplicationContext context =
+        start("local", "--server.port=" + port, "--MONGO_URI=" + uri, ADMIN_NAME, ADMIN_PASSWORD)) {
+      HttpRequest readiness =
+          HttpRequest.newBuilder(
+                  URI.create("http://127.0.0.1:" + port + "/actuator/health/readiness"))
+              .build();
+      try (HttpClient client = HttpClient.newHttpClient()) {
+        assertThat(client.send(readiness, BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+      }
+      for (InetAddress address : otherAddresses) {
+        assertThatThrownBy(() -> connect(address, port))
+            .as("connecting through %s", address)
+            .isInstanceOf(ConnectException.class);
+      }
+    }
+  }
+
+  /** No beans, so nothing connects: the bundled MongoDB need not be running. */
+  @Test
+  void local_withNothingSet_usesLoopbackAndTheBundledReplicaSet() {
+    try (ConfigurableApplicationContext context =
+        IntegrationTestBase.refusingCircularReferences(
+            application(NoBeans.class, "local").web(WebApplicationType.NONE).run())) {
+      Environment environment = context.getEnvironment();
+      ConnectionString connection =
+          new ConnectionString(environment.getRequiredProperty("spring.mongodb.uri"));
+
+      assertThat(connection.getHosts()).containsExactly("127.0.0.1:27027");
+      assertThat(connection.getRequiredReplicaSetName()).isEqualTo("rs0");
+      assertThat(environment.getProperty("server.address")).isEqualTo("127.0.0.1");
+      assertThat(environment.getProperty("server.port")).isEqualTo("8787");
+    }
   }
 
   /** No beans, so nothing connects: a database on this machine cannot change the result. */
@@ -167,6 +226,37 @@ class ProfileStartupIT {
         .environment(environment)
         .initializers(new StartupSettingsCheck())
         .profiles(profile);
+  }
+
+  /** A port nothing listens on now, so the test names the port the way the launcher would. */
+  private static int freePort() throws IOException {
+    try (ServerSocket socket = new ServerSocket(0)) {
+      return socket.getLocalPort();
+    }
+  }
+
+  /** Every address of this machine's working interfaces that another machine could reach. */
+  private static List<InetAddress> addressesOtherThanLoopback() throws SocketException {
+    return NetworkInterface.networkInterfaces()
+        .filter(ProfileStartupIT::isUp)
+        .flatMap(NetworkInterface::inetAddresses)
+        .filter(address -> !address.isLoopbackAddress() && !address.isLinkLocalAddress())
+        .toList();
+  }
+
+  /** An interface whose state cannot be read is left out, as one that is down. */
+  private static boolean isUp(NetworkInterface network) {
+    try {
+      return network.isUp();
+    } catch (SocketException unreadable) {
+      return false;
+    }
+  }
+
+  private static void connect(InetAddress address, int port) throws IOException {
+    try (Socket socket = new Socket()) {
+      socket.connect(new InetSocketAddress(address, port), 5_000);
+    }
   }
 
   @Configuration(proxyBeanMethods = false)
