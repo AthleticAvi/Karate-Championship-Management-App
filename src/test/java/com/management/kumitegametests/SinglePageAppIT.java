@@ -10,10 +10,16 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ConfigurableApplicationContext;
 
 /**
  * The UI's static build, served beside the API from the folder the configuration names.
@@ -28,7 +34,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  */
 class SinglePageAppIT extends IntegrationTestBase {
 
-  /** What a browser sends for a page. The framework answers {@code /} only to an HTML request. */
+  /** What a browser sends for a page. */
   private static final String BROWSER_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8";
 
   private static final String PAGE = "index.html";
@@ -102,6 +108,28 @@ class SinglePageAppIT extends IntegrationTestBase {
     assertThat(anonymous.headers().firstValue("WWW-Authenticate")).isEmpty();
     assertThat(anonymous.body()).isNotEqualTo(placeholder(PAGE));
     assertThat(admin.body()).isNotEqualTo(placeholder(PAGE));
+  }
+
+  /**
+   * A build copied in after startup is served at once, at {@code /} too, with no restart. Started
+   * by hand, because the folder must be empty when the application starts.
+   */
+  @Test
+  void folderFilledAfterStartup_isServedWithNoRestart(@TempDir Path folder) throws Exception {
+    try (ConfigurableApplicationContext application =
+        startApplication(
+            replicaSetUri(),
+            Map.of("spring.web.resources.static-locations", folder.toUri().toString()))) {
+      Files.writeString(folder.resolve(PAGE), placeholder(PAGE));
+
+      for (String page : new String[] {"/", "/control"}) {
+        HttpResponse<String> response =
+            send(request(application, page).header("Accept", BROWSER_ACCEPT));
+
+        assertThat(response.statusCode()).as(page).isEqualTo(200);
+        assertThat(response.body()).as(page).isEqualTo(placeholder(PAGE));
+      }
+    }
   }
 
   /** A public read answers {@code GET} only, as on the API. */

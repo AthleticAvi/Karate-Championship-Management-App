@@ -270,7 +270,8 @@ class ArchitectureTest {
   /**
    * Each shared package uses only what its {@code [may-call]} names. The shared web never uses a
    * feature's web, a service or a repository; the settings only domain types; the security only the
-   * account feature, the settings and the role table; the starter only the settings.
+   * account feature, the settings, the role table and the UI's paths; the starter only the
+   * settings.
    */
   @Test
   void sharedPackages_useOnlyWhatTheirMayCallAllows() {

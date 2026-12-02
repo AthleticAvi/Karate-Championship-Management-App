@@ -238,8 +238,8 @@ key, so there is no record here. The value is a Spring resource location, such a
 the jar's folder, it is the `ui` folder beside the jar.
 
 The value replaces the framework's classpath locations, so nothing inside the jar is served. A
-missing folder does not stop startup: every page and file answers 404 until it exists, and `/` until
-a restart.
+missing folder does not stop startup, and logs nothing: every page and file answers 404 until it
+exists.
 
 ## [accounts] The first Admin
 

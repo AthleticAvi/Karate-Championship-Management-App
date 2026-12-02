@@ -296,22 +296,23 @@ see `[ui]` in the config README. A file is read on each request, so a new build 
 no restart.
 
 `SinglePageAppConfiguration` lists what is served. The security chain permits exactly these, to
-anyone, `GET` only, and denies everything else, a file in the folder included.
+anyone, `GET` only, and denies everything else, a file in the folder included. One exception: in
+`prod`, nothing answers under the description's public paths, so a file at that path in the folder
+would be served.
 
 | Path | Answers |
 |---|---|
-| `/` | `index.html`, through the framework's welcome page |
+| `/`, `/control`, `/display` | `index.html`, forwarded. The UI reads its own path and query |
 | `/index.html`, `/assets/**`, `/favicon.ico`, `/favicon.svg`, `/fonts/**` | The file, or a 404 when the folder has none |
-| `/control`, `/display` | `index.html`, forwarded. The UI reads its own path and query |
 
 - **A page the UI adds needs a row in `PAGES`,** as an endpoint needs one in `ApiAccess`. Until then
   it is denied. Each page is one exact path: `/control/x` and `/display/` are denied, and so
   `/api/**` and `/actuator/**` never answer `index.html`.
 - **A forward goes through the security chain again,** as a `GET` of `/index.html`, which is listed
   for that reason too.
-- **`/` is decided once, at startup.** The framework answers it only if `index.html` was in the
-  folder when the application started, and only to a request that accepts HTML. Otherwise `/`
-  answers 404, or 406, while every other page and file is served. Open the UI at a page.
+- **`/` is a page, not the framework's welcome page.** That one looks for `index.html` once, at
+  startup, and answers only a request that accepts HTML, so a folder filled after startup would
+  serve every page but `/` until a restart.
 - **A Vite build copies its `public` folder to the root.** Only the icon and `fonts/` are listed
   there, so keep anything else under `assets/`, where the build puts what it hashes.
 - **Every answer carries `Cache-Control: no-store`,** from Spring Security, so a browser fetches the

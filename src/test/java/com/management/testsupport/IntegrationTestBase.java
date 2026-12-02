@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -129,7 +130,10 @@ public abstract class IntegrationTestBase {
 
   /** The folder of the placeholder UI build, as a file location. */
   private static String uiPlaceholder() {
-    return String.valueOf(IntegrationTestBase.class.getResource("/ui-placeholder/"));
+    return Objects.requireNonNull(
+            IntegrationTestBase.class.getResource("/ui-placeholder/"),
+            "the placeholder UI build is missing from the test resources")
+        .toString();
   }
 
   private static Map<String, String> firstAdminSettings() {
