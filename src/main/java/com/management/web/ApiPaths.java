@@ -33,6 +33,9 @@ public final class ApiPaths {
 
   public static final String STATUS_CHANGES = "/status-changes";
 
+  /** A TIME_UP, the result and its approval, recorded in one write. */
+  public static final String ENDINGS = "/endings";
+
   public static final String ATHLETES = "/athletes";
 
   public static final String REFEREES = "/referees";

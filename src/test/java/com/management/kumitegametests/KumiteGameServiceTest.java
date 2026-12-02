@@ -36,6 +36,7 @@ import com.management.kumitegame.domain.InvalidGameRequestException;
 import com.management.kumitegame.domain.KumiteGame;
 import com.management.kumitegame.domain.NewAssignment;
 import com.management.kumitegame.domain.NewClockAction;
+import com.management.kumitegame.domain.NewEnding;
 import com.management.kumitegame.domain.NewGame;
 import com.management.kumitegame.domain.NewResult;
 import com.management.kumitegame.domain.NewScore;
@@ -747,6 +748,112 @@ class KumiteGameServiceTest {
             changed ->
                 assertThat(changed.current().state().status()).isNotEqualTo(GameStatus.VOIDED));
     verify(repository, never()).save(any(KumiteGameDocument.class));
+  }
+
+  /** An ending whose steps are named {@code t1}, {@code r1} and {@code a1}, a KIKEN for AKA. */
+  private static NewEnding ending(String approvalId) {
+    return new NewEnding(
+        "t1",
+        120_000,
+        new NewResult("r1", Outcome.WIN, Side.AKA, ResultReason.KIKEN, null, false),
+        approvalId);
+  }
+
+  private String started() {
+    String gameId = created();
+    service.recordClockAction(
+        gameId,
+        new NewClockAction("c1", Timer.MAIN, null, ClockActionKind.START, 120_000, null, null),
+        null,
+        TestGames.SCOREKEEPER);
+    clearInvocations(repository);
+    published.clear();
+    return gameId;
+  }
+
+  /** Three entries, one save, one change published, naming the approval. */
+  @Test
+  void ending_ofFightingGame_isOneWrite_publishedOnce() {
+    String gameId = started();
+
+    Recording ended =
+        service.recordEnding(
+            gameId,
+            ending("a1"),
+            service.get(gameId).version(),
+            ActingRole.SCOREKEEPER,
+            TestGames.SCOREKEEPER);
+
+    verify(repository).save(any(KumiteGameDocument.class));
+    assertThat(ended.game().state().status()).isEqualTo(GameStatus.APPROVED);
+    KumiteGame stored = service.get(gameId).game();
+    assertThat(stored.clockActions()).extracting(Entry::id).containsExactly("c1", "t1");
+    assertThat(stored.results()).extracting(Entry::id).containsExactly("r1");
+    assertThat(stored.statusChanges()).extracting(Entry::id).containsExactly("a1");
+    assertThat(changes())
+        .singleElement()
+        .extracting(KumiteGameServiceTest::lastActionId)
+        .isEqualTo("a1");
+  }
+
+  @Test
+  void ending_withStaleVersion_answersTheCurrentGame_andWritesNothing() {
+    String gameId = started();
+    long stale = staleVersion(gameId);
+
+    assertThatThrownBy(() ->
+            service.recordEnding(
+                gameId, ending("a1"), stale, ActingRole.SCOREKEEPER, TestGames.SCOREKEEPER))
+        .isInstanceOfSatisfying(
+            GameChangedException.class,
+            changed -> {
+              assertThat(changed.current().state().status()).isEqualTo(GameStatus.FIGHTING);
+              assertThat(changed.current().game().results()).isEmpty();
+            });
+    verify(repository, never()).save(any(KumiteGameDocument.class));
+    assertThat(published).isEmpty();
+  }
+
+  /** The approval is refused after the TIME_UP and the result were applied: none of them lands. */
+  @Test
+  void ending_withRefusedLastStep_writesNothing() {
+    String gameId = started();
+
+    assertThatThrownBy(() ->
+            service.recordEnding(
+                gameId,
+                ending("r1"),
+                service.get(gameId).version(),
+                ActingRole.SCOREKEEPER,
+                TestGames.SCOREKEEPER))
+        .isInstanceOf(ActionRefusedException.class);
+
+    verify(repository, never()).save(any(KumiteGameDocument.class));
+    assertThat(published).isEmpty();
+    KumiteGame stored = service.get(gameId).game();
+    assertThat(stored.clockActions()).extracting(Entry::id).containsExactly("c1");
+    assertThat(stored.results()).isEmpty();
+    assertThat(stored.statusChanges()).isEmpty();
+  }
+
+  /**
+   * The first attempt moved the game on, so the retry's version is stale: it answers as a retry.
+   */
+  @Test
+  void retriedEnding_whoseFirstAttemptLanded_answersAsRetry_withStaleVersion() {
+    String gameId = started();
+    long read = service.get(gameId).version();
+    service.recordEnding(gameId, ending("a1"), read, ActingRole.SCOREKEEPER, TestGames.SCOREKEEPER);
+    clearInvocations(repository);
+    published.clear();
+
+    Recording retry =
+        service.recordEnding(
+            gameId, ending("a1"), read - 1, ActingRole.SCOREKEEPER, TestGames.SCOREKEEPER);
+
+    verify(repository, never()).save(any(KumiteGameDocument.class));
+    assertThat(published).isEmpty();
+    assertThat(retry.game().state().status()).isEqualTo(GameStatus.APPROVED);
   }
 
   @Test

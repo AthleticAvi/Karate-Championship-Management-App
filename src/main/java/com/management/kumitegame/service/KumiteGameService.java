@@ -19,6 +19,7 @@ import com.management.kumitegame.domain.KumiteGame;
 import com.management.kumitegame.domain.NewAmendment;
 import com.management.kumitegame.domain.NewAssignment;
 import com.management.kumitegame.domain.NewClockAction;
+import com.management.kumitegame.domain.NewEnding;
 import com.management.kumitegame.domain.NewGame;
 import com.management.kumitegame.domain.NewPenalty;
 import com.management.kumitegame.domain.NewResult;
@@ -66,9 +67,10 @@ import org.springframework.stereotype.Service;
  *
  * <p><strong>Appends retry, absolute actions do not.</strong> A score, penalty, clock action,
  * SENSHU record, assignment or amendment goes through {@link KumiteGameWriter#append}. Setting the
- * time, recording a result, changing the settings, and approving, reopening or voiding set a value,
- * so each is made against the version the caller read: a stale one, or a race lost inside the
- * request, answers 409 with the game as it now stands. See {@code [version-writes]} in {@code
+ * time, recording a result, changing the settings, approving, reopening or voiding, and ending a
+ * game, which records a result and approves it, set a value, so each is made against the version
+ * the caller read: a stale one, or a race lost inside the request, answers 409 with the game as it
+ * now stands. See {@code [version-writes]} in {@code
  * context/workflow/design/concurrency-consistency.md}.
  *
  * <p><strong>Every write that lands is published</strong> as a {@link GameChange}, after the save
@@ -331,6 +333,22 @@ public class KumiteGameService {
         expectedVersion,
         true,
         game -> game.recordStatusChange(change, role, recordedBy, clock.instant()));
+  }
+
+  /**
+   * Ends the game in one command: a TIME_UP while FIGHTING, the result, then APPROVE, in one write.
+   * Absolute, like the result and the approval it holds: a step the game refuses, a stale version
+   * and a race lost inside the request each write nothing. Published once, naming the APPROVE.
+   *
+   * @param role the role the signed-in account acts under, as the approval sent alone takes it
+   */
+  public Recording recordEnding(
+      String gameId, NewEnding ending, long expectedVersion, ActingRole role, String recordedBy) {
+    return absolute(
+        gameId,
+        expectedVersion,
+        true,
+        game -> game.recordEnding(ending, role, recordedBy, clock.instant()));
   }
 
   /**

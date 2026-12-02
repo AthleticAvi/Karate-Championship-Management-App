@@ -1020,6 +1020,80 @@ class KumiteGameApiIT extends IntegrationTestBase {
   }
 
   /**
+   * An ending whose steps are named {@code t1}, {@code r1} and {@code a1}, chosen at {@code
+   * version}.
+   */
+  private static String ending(@Nullable String winner, long version) {
+    return """
+    {"timeUpId": "t1", "timeShownMs": 60000, "resultId": "r1", "outcome": "WIN",
+     "winner": %s, "reason": "KIKEN", "bothDisqualified": false, "approvalId": "a1",
+     "expectedVersion": %d}
+    """
+        .formatted(winner == null ? "null" : "\"" + winner + "\"", version);
+  }
+
+  private void start(String gameId) {
+    post(
+        asScorekeeper(),
+        gameId,
+        "clock-actions",
+        """
+        {"id": "c1", "timer": "MAIN", "action": "START", "timeShownMs": 120000}
+        """);
+  }
+
+  @Test
+  void ending_takesFightingGameToApproved_inOneWrite() {
+    String gameId = create();
+    start(gameId);
+    long read = version(gameId);
+
+    ResponseEntity<String> ended = post(asScorekeeper(), gameId, "endings", ending("AKA", read));
+
+    assertThat(status(ended)).isEqualTo(200);
+    JsonNode game = body(ended).get("game");
+    assertThat(game.get("status").asString()).isEqualTo("APPROVED");
+    assertThat(game.get("version").asLong()).isEqualTo(read + 1);
+    assertThat(game.get("currentResult").get("winner").asString()).isEqualTo("AKA");
+    Document stored = stored(gameId);
+    assertThat(stored.getLong("version")).isEqualTo(read + 1);
+    assertThat(stored.getList("clockActions", Document.class))
+        .extracting(action -> action.get("action"))
+        .containsExactly("START", "TIME_UP");
+    assertThat(stored.getList("results", Document.class)).hasSize(1);
+    assertThat(stored.getList("statusChanges", Document.class))
+        .singleElement()
+        .extracting(change -> change.get("kind"))
+        .isEqualTo("APPROVE");
+  }
+
+  /** A step refused, here the result's, refuses the ending: nothing is written. */
+  @Test
+  void ending_withRefusedStep_writesNothing() {
+    String gameId = create();
+    start(gameId);
+    long read = version(gameId);
+
+    ResponseEntity<String> refused = post(asScorekeeper(), gameId, "endings", ending(null, read));
+
+    assertThat(status(refused)).isEqualTo(400);
+    Document stored = stored(gameId);
+    assertThat(stored.getLong("version")).isEqualTo(read);
+    assertThat(stored.getList("clockActions", Document.class)).hasSize(1);
+    assertThat(stored.getList("results", Document.class)).isEmpty();
+  }
+
+  @Test
+  void ending_withStaleVersion_isConflict_withCurrentVersion_applies() {
+    sendStaleThenCurrent(
+        asScorekeeper(),
+        HttpMethod.POST,
+        "endings",
+        version -> ending("AKA", version),
+        game -> game.get("status").asString());
+  }
+
+  /**
    * The first attempt landed, so the retry's version is now stale: it still answers as a retry,
    * with the warnings stored with the first and nothing written.
    */
