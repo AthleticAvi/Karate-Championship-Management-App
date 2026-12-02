@@ -170,7 +170,7 @@ WKF Kumite terms are authoritative. `RED`, `BLUE`, Player, Foul, Points, Match a
 | From | To | Entry that causes it |
 |---|---|---|
 | NOT_STARTED | FIGHTING | the first main-clock START |
-| FIGHTING | TIME_UP | a main-clock TIME_UP |
+| FIGHTING | TIME_UP | a main-clock TIME_UP, or the running main clock passing zero: see `[clock]` |
 | TIME_UP | FIGHTING | a main-clock ADD_TIME, RESTART or SET_TIME |
 | NOT_STARTED, FIGHTING, TIME_UP | DECIDED | a result |
 | DECIDED | APPROVED | APPROVE |
@@ -260,7 +260,27 @@ it runs, the time left, and the instant that was true. All times are whole milli
   too.
 - **A game created before the limit existed has none.** Its PAUSE keeps the time shown, and warns
   outside the tolerance, as it always did.
-- **TIME_UP is the screen's report of zero.** A second one changes nothing. Time put back after
+- **The clock runs out on its own.** A running main clock that passes zero reads as time up at its
+  zero instant, `since + remainingMs`, with the suggestion that brings, whether or not a screen
+  sends TIME_UP: a minimized window may never send it. It takes the TIME_UP path, so a game DECIDED
+  meanwhile moves the status a reopen returns to. Nothing is scheduled or written: `GameFold` folds
+  at `now`.
+  - **A read** at `now` finds it run out from just after zero.
+  - **An entry** finds it run out only when recorded later than `timeShownToleranceMs` after zero:
+    the fold places a TIME_UP at the zero before it, and the entry is checked against that. So a
+    PAUSE taken on screen just before zero that arrives just after it still stops the running
+    clock, within the PAUSE range. A read in that second then shows time up, and the PAUSE takes
+    the game back to FIGHTING.
+  - **Later than the tolerance,** a PAUSE finds the clock at zero and keeps nothing, and an ADD_TIME
+    leaves it stopped, as after a TIME_UP sent at zero. With `pauseDelayLimitMs` above the
+    tolerance, the limit past zero covers only the tolerance.
+  - **The time up is at the zero itself,** so the late-score window counts from it. A TIME_UP sent
+    after zero takes the zero too; one sent before it, from a screen running fast, keeps its own
+    instant.
+  - **Stored history folds under this rule,** so a game stored before it whose clock ran past zero
+    now reads as time up, and warnings stored on its later entries were raised without it.
+- **TIME_UP is the screen's report of zero.** It is still accepted, and a second one, or one after
+  the clock ran out on its own, changes nothing. Time put back after
   zero returns the game to FIGHTING, but only if the clock then has time left: SET_TIME to 0 stays
   TIME_UP.
 - A START on a clock already running, such as a double tap, opens no new exchange.

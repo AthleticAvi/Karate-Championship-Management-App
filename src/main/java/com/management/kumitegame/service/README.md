@@ -24,9 +24,11 @@ covers the `service` package of each feature.
   the web README. Builds every game with the `ResultRules` bean from `kumitegame.rules`, as
   `KumiteGameWriter` does, so each read and action sees the suggestion. `getVersioned` answers
   `VersionedGameRead`: the game as stored and not folded, the athletes and referees it names, and
-  the version of each, each from the same read as what it describes. The gateway builds the game's
-  tag from them. `read` folds that record into a `GameRead` at the server's time and reads nothing,
-  so a 304 costs only the reads and a body always matches its tag. See `[conditional-reads]` in the
+  the version of each, each from the same read as what it describes, with the instant it was taken
+  and whether the running clock had passed zero then. The gateway builds the game's tag from them.
+  `read` folds that record into a `GameRead` at that instant and reads nothing, so a 304 costs only
+  the reads and a replay of the entries, and a body always matches its tag. Every read is folded at
+  the instant it is served at, `serverTime`, and a list folds its page at one instant. See `[conditional-reads]` in the
   web README.
 - The reads `KumiteGameService` composes, in `kumitegame.service`, because no domain logic uses
   them: `GameRead`, the game with the athletes and referees it names and the stored version it was
