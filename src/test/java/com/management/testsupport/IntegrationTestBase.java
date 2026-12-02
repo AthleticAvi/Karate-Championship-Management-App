@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -116,6 +117,23 @@ public abstract class IntegrationTestBase {
   @DynamicPropertySource
   static void firstAdmin(DynamicPropertyRegistry registry) {
     firstAdminSettings().forEach((key, value) -> registry.add(key, () -> value));
+  }
+
+  /**
+   * A placeholder UI build, read from a folder on disk as the real one is, so every test shares the
+   * context that serves it.
+   */
+  @DynamicPropertySource
+  static void uiFolder(DynamicPropertyRegistry registry) {
+    registry.add("spring.web.resources.static-locations", IntegrationTestBase::uiPlaceholder);
+  }
+
+  /** The folder of the placeholder UI build, as a file location. */
+  private static String uiPlaceholder() {
+    return Objects.requireNonNull(
+            IntegrationTestBase.class.getResource("/ui-placeholder/"),
+            "the placeholder UI build is missing from the test resources")
+        .toString();
   }
 
   private static Map<String, String> firstAdminSettings() {

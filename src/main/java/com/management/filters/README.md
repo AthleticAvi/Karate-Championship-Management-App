@@ -45,9 +45,11 @@ Nothing in this application. A strict rule, `sharedPackages_useOnlyWhatTheirMayC
 - **The route is logged, never the path.** A path holds what the client typed, so it could carry a
   line break or a credential into the logs. The pattern also groups cleanly in a query.
 - `UNMATCHED` is a request no handler took. That is every refusal by the security chain, and so any
-  unknown path or unlisted verb, because neither has a rule. The one exception is a path the chain
-  lets through with nothing there, under the description's paths in `prod`: it reaches the static
-  resource handler, so its route is `/**`.
+  unknown path or unlisted verb, because neither has a rule. A path the chain lets through with
+  nothing there, under the description's paths in `prod`, reaches the static resource handler, so
+  its route is `/**`.
+- **Every UI page and file logs `/**`, `/` included.** A page forwards to `index.html`, and the file
+  served sets the route. See `[ui]` in the web README.
 - **Tomcat refuses some requests before any filter runs,** such as headers past the size limit. They
   get no ID and no line: see `[error-facts]` in the web README.
 - **An exception that escapes the chain outlives the ID.** The container logs it after this filter

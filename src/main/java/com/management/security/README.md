@@ -50,10 +50,11 @@ unlisted: a public read answers `GET` only.
 | `/actuator/health/liveness`, `/actuator/health/readiness` | Anyone, `GET` only, status alone |
 | Everything else the actuator serves | Admin |
 | `/v3/api-docs`, `/v3/api-docs.yaml`, under it | Anyone, `GET` only. Only `dev` has anything there, so `prod` answers 404 as it always did |
+| `/`, `/index.html`, `/assets/**`, `/favicon.ico`, `/favicon.svg`, `/fonts/**`, `/control`, `/display` | Anyone, `GET` only: the UI. Listed in `SinglePageAppConfiguration`, see `[ui]` in the web README |
 
 ## [may-call] May call
 
-`account.service`, `account.domain`, `config`, and `web` for `ApiAccess`. A strict rule,
+`account.service`, `account.domain`, `config`, and `web` for `ApiAccess` and the UI's paths. A strict rule,
 `sharedPackages_useOnlyWhatTheirMayCallAllows`. Nothing depends on this package, so it cannot form a cycle. Spring Security
 types stay in this package, the controllers and the shared `web`: a strict rule,
 `securityTypes_stayInTheGateways`. A controller is any class meta-annotated `@RestController`.

@@ -3,7 +3,9 @@ package com.management.security;
 import com.management.account.domain.AccountRole;
 import com.management.account.service.AccountService;
 import com.management.web.ApiAccess;
+import com.management.web.SinglePageAppConfiguration;
 import jakarta.servlet.DispatcherType;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
@@ -89,7 +91,15 @@ public class SecurityConfiguration {
         .permitAll();
     // Only a profile that serves the description has anything here: elsewhere this is a 404.
     rules.requestMatchers(HttpMethod.GET, "/v3/api-docs.yaml", "/v3/api-docs/**").permitAll();
+    // The UI: its files, and its pages, which forward to its index.html, checked again here.
+    rules.requestMatchers(HttpMethod.GET, uiPaths()).permitAll();
     rules.requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole(ADMIN);
     rules.anyRequest().denyAll();
+  }
+
+  private static String[] uiPaths() {
+    return Stream.concat(
+            SinglePageAppConfiguration.FILES.stream(), SinglePageAppConfiguration.PAGES.stream())
+        .toArray(String[]::new);
   }
 }
