@@ -34,6 +34,8 @@ public record ClockState(boolean running, long remainingMs, @Nullable Instant si
    * The clock after an action, per the clock table: only ADD_TIME keeps the run state, and only
    * START and ADD_TIME keep the time left. A second START or PAUSE changes nothing but the instant.
    *
+   * @param timeShownMs what a PAUSE of a running clock stops at, as {@code ClockTolerance} bounds
+   *     it
    * @param amountMs the time added or set; zero for an action that takes none
    * @param startingMs what RESTART puts back: the game's duration, or the medical time
    */

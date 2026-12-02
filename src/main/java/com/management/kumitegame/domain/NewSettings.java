@@ -5,7 +5,8 @@ import java.util.Map;
 
 /**
  * Settings as the client sent them: every value a game may change before it starts. The rulebook
- * version and the panel limit are not among them: they stay what configuration gave the game.
+ * version, the pause delay limit and the panel limit are not among them: they stay what
+ * configuration gave the game.
  */
 public record NewSettings(
     long durationMs,
@@ -34,6 +35,7 @@ public record NewSettings(
         addTimeStepsMs,
         medicalTimeMs,
         timeShownToleranceMs,
+        current.pauseDelayLimitMs(),
         current.panelLimit(),
         current.rulebookVersion());
   }

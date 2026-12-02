@@ -295,7 +295,12 @@ public final class KumiteGame {
     requireWellFormed(action);
     List<Warning> raised = admit(EntryKind.CLOCK_ACTION, state);
     ClockTolerance.checkTimeShown(
-        state.clock(action.timer(), action.side()), action.timeShownMs(), now, settings, raised);
+        state.clock(action.timer(), action.side()),
+        action.action(),
+        action.timeShownMs(),
+        now,
+        settings,
+        raised);
     return append(
         clockActions,
         meta ->

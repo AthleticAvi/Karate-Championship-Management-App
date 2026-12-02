@@ -39,9 +39,11 @@ public class KumiteGameDocument {
    *       with none: it keeps no limit, as it was created.
    *   <li>6: adds {@code exchangeNamed} to each score, penalty and SENSHU record. A shape 5 entry
    *       reads as one whose exchange the server filled in.
+   *   <li>7: adds {@code pauseDelayLimitMs} to the settings. A shape 6 game reads with none and is
+   *       saved with none: its PAUSE keeps the time shown, as it was created.
    * </ul>
    */
-  public static final int CURRENT_SCHEMA_VERSION = 6;
+  public static final int CURRENT_SCHEMA_VERSION = 7;
 
   @Id private String id;
 
@@ -113,7 +115,10 @@ public class KumiteGameDocument {
       String recordedBy,
       List<String> raisedWarnings) {}
 
-  /** The rule values the game runs under. {@code panelLimit} is absent before shape 5. */
+  /**
+   * The rule values the game runs under. {@code panelLimit} is absent before shape 5, {@code
+   * pauseDelayLimitMs} before shape 7.
+   */
   public record StoredSettings(
       long durationMs,
       List<Long> durationsOfferedMs,
@@ -126,6 +131,7 @@ public class KumiteGameDocument {
       List<Long> addTimeStepsMs,
       long medicalTimeMs,
       long timeShownToleranceMs,
+      Long pauseDelayLimitMs,
       Integer panelLimit,
       String rulebookVersion) {}
 

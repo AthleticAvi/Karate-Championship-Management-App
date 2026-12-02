@@ -137,6 +137,7 @@ class KumiteGameServiceTest {
             List.of(Duration.ofSeconds(10), Duration.ofSeconds(20), Duration.ofSeconds(30)),
             Duration.ofMinutes(3),
             Duration.ofSeconds(1),
+            Duration.ofSeconds(1),
             panelLimit,
             "WKF 2026.01"),
         Map.of(Side.AKA, "red", Side.AO, "blue"));

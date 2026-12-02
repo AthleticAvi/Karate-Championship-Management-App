@@ -167,16 +167,27 @@ final class GameFold {
         skip(action);
         return;
       }
+      ClockState medical = Objects.requireNonNull(medicalClocks.get(side));
       medicalClocks.put(
           side,
-          Objects.requireNonNull(medicalClocks.get(side))
-              .after(
-                  action.action(), at, action.timeShownMs(), amountMs, settings.medicalTimeMs()));
+          medical.after(
+              action.action(),
+              at,
+              ClockTolerance.timeShownKept(
+                  medical, action.action(), action.timeShownMs(), at, settings),
+              amountMs,
+              settings.medicalTimeMs()));
       return;
     }
     boolean wasRunning = mainClock.running();
     mainClock =
-        mainClock.after(action.action(), at, action.timeShownMs(), amountMs, settings.durationMs());
+        mainClock.after(
+            action.action(),
+            at,
+            ClockTolerance.timeShownKept(
+                mainClock, action.action(), action.timeShownMs(), at, settings),
+            amountMs,
+            settings.durationMs());
     if (action.action() == ClockActionKind.START && !wasRunning) {
       exchange++;
     }

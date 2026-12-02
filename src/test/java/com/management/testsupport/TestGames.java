@@ -73,6 +73,7 @@ public final class TestGames {
         List.of(10_000L, 20_000L, 30_000L),
         180_000,
         1_000,
+        1_000L,
         panelLimit,
         "WKF 2026.01");
   }

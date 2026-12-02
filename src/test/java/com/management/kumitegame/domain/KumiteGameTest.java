@@ -492,6 +492,200 @@ class KumiteGameTest {
     }
   }
 
+  /**
+   * A PAUSE of a running clock keeps the time shown from the derived time less the tolerance up to
+   * the smaller of the derived time plus the pause delay limit and the time the clock last started
+   * with. Outside that, the derived time stands and it warns. Defaults: 1 s each. Here the clock
+   * started with 120 s at T0, so 110 s is derived at 10 s.
+   */
+  @Nested
+  class PauseBound {
+
+    private static Settings withPauseDelayLimit(@Nullable Long limitMs) {
+      Settings defaults = TestGames.settings();
+      return new Settings(
+          defaults.durationMs(),
+          defaults.durationsOfferedMs(),
+          defaults.pointValues(),
+          defaults.leadToWin(),
+          defaults.finalWindowMs(),
+          defaults.lateScoreWindowMs(),
+          defaults.chuiLimit(),
+          defaults.roundRobinForfeitPoints(),
+          defaults.addTimeStepsMs(),
+          defaults.medicalTimeMs(),
+          defaults.timeShownToleranceMs(),
+          limitMs,
+          defaults.panelLimit(),
+          defaults.rulebookVersion());
+    }
+
+    private static Recorded pause(KumiteGame on, long shownMs, Instant at) {
+      return on.recordClockAction(
+          new NewClockAction("pause", Timer.MAIN, null, ClockActionKind.PAUSE, shownMs, null, null),
+          SK,
+          at);
+    }
+
+    private static KumiteGame startedWith(Settings settings) {
+      KumiteGame started = created(panelOf(1), settings);
+      started.recordClockAction(
+          new NewClockAction("start", Timer.MAIN, null, ClockActionKind.START, 120_000, null, null),
+          SK,
+          T0);
+      return started;
+    }
+
+    @ParameterizedTest(name = "{0} ms shown")
+    @CsvSource({"109000", "109500", "110000", "110800", "111000"})
+    void inRange_keepsTheTimeShown_withNoWarning(long shownMs) {
+      start();
+
+      Recorded paused = clock(ClockActionKind.PAUSE, shownMs, null, at(10));
+
+      assertThat(paused.raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().running()).isFalse();
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(shownMs);
+    }
+
+    /** Above derived plus the limit, or below derived less the tolerance. */
+    @ParameterizedTest(name = "{0} ms shown")
+    @CsvSource({"111001", "119000", "108999", "100000"})
+    void outOfRange_stopsAtTheDerivedTime_andWarns(long shownMs) {
+      start();
+
+      Recorded paused = clock(ClockActionKind.PAUSE, shownMs, null, at(10));
+
+      assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.clockActions().getLast().meta().raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().running()).isFalse();
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+      // The entry keeps what the screen showed: only the derived clock is bounded.
+      assertThat(game.clockActions().getLast().timeShownMs()).isEqualTo(shownMs);
+    }
+
+    /** Never more than the clock had when it started, even within the limit of the derived time. */
+    @Test
+    void aboveTheTimeAtTheStart_stopsAtTheDerivedTime_andWarns() {
+      start();
+
+      Recorded paused = clock(ClockActionKind.PAUSE, 120_200, null, at(0.5));
+
+      assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(119_500);
+    }
+
+    @Test
+    void theTimeAtTheStart_isKept() {
+      start();
+
+      assertThat(clock(ClockActionKind.PAUSE, 120_000, null, at(0.5)).raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+    }
+
+    /** A clock that ran out derives zero: a PAUSE keeps up to the limit above it, no more. */
+    @Test
+    void afterTheClockRanOut_keepsUpToTheLimitAboveZero() {
+      start();
+
+      assertThat(clock(ClockActionKind.PAUSE, 1_000, null, at(125)).raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().remainingAt(at(130))).isEqualTo(1_000);
+    }
+
+    @ParameterizedTest(name = "{0} ms shown")
+    @CsvSource({"0", "110000", "9223372036854775807"})
+    void isNeverRefused_andAlwaysStopsTheClock(long shownMs) {
+      start();
+
+      clock(ClockActionKind.PAUSE, shownMs, null, at(10));
+
+      assertThat(game.clockActions()).hasSize(2);
+      assertThat(game.state().mainClock().running()).isFalse();
+      assertThat(game.state().mainClock().remainingAt(at(60))).isLessThanOrEqualTo(110_000);
+    }
+
+    /** A hosted deployment raises the limit: 2.5 s above derived is kept, though past tolerance. */
+    @Test
+    void raisedLimit_keepsLaterPause_withNoWarning() {
+      KumiteGame hosted = startedWith(withPauseDelayLimit(3_000L));
+
+      assertThat(pause(hosted, 112_500, at(10)).raisedWarnings()).isEmpty();
+      assertThat(hosted.state().mainClock().remainingAt(at(60))).isEqualTo(112_500);
+      assertThat(pause(hosted, 112_500, at(20)).raisedWarnings()).isEmpty();
+    }
+
+    @Test
+    void limitOfZero_keepsNothingAboveTheDerivedTime() {
+      KumiteGame strict = startedWith(withPauseDelayLimit(0L));
+
+      assertThat(pause(strict, 110_001, at(10)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(strict.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+    }
+
+    /** A game created before the limit existed keeps the time shown, as it always did. */
+    @Test
+    void gameWithNoLimit_keepsTheTimeShown_andWarnsOutsideTheTolerance() {
+      KumiteGame older = startedWith(withPauseDelayLimit(null));
+
+      assertThat(pause(older, 115_000, at(10)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(older.state().mainClock().remainingAt(at(60))).isEqualTo(115_000);
+    }
+
+    @Test
+    void medicalTimer_isBoundTheSameWay() {
+      medical(Side.AKA, ClockActionKind.START, 180_000, T0);
+
+      Recorded paused = medical(Side.AKA, ClockActionKind.PAUSE, 175_000, at(10));
+
+      assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().medicalClock(Side.AKA).remainingAt(at(60))).isEqualTo(170_000);
+    }
+
+    /**
+     * A START on a running clock, such as a double tap, takes the time left when it reached the
+     * server, so a PAUSE right after it is bound by that time, late as it is.
+     */
+    @Test
+    void afterStartOfRunningClock_isBoundByTheTimeLeftAtThatStart() {
+      start();
+      clock(ClockActionKind.START, 115_000, null, at(5.8));
+
+      Recorded paused = clock(ClockActionKind.PAUSE, 114_900, null, at(5.9));
+
+      assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(114_100);
+    }
+
+    /** Time added to a running clock counts from the ADD_TIME, so a PAUSE may keep all of it. */
+    @Test
+    void afterTimeAddedToRunningClock_isBoundByTheTimeLeftThen() {
+      start();
+      clock(ClockActionKind.ADD_TIME, 110_000, 10_000L, at(10));
+
+      assertThat(clock(ClockActionKind.PAUSE, 120_000, null, at(10.5)).raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+      assertThat(clock(ClockActionKind.START, 120_000, null, at(20)).raisedWarnings()).isEmpty();
+      assertThat(clock(ClockActionKind.PAUSE, 120_300, null, at(20.5)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(119_500);
+    }
+
+    /** A paused clock takes no time from a PAUSE, so the tolerance alone decides the warning. */
+    @Test
+    void pauseOfPausedClock_keepsItsTime() {
+      start();
+      clock(ClockActionKind.PAUSE, 110_000, null, at(10));
+
+      assertThat(clock(ClockActionKind.PAUSE, 110_900, null, at(20)).raisedWarnings()).isEmpty();
+      assertThat(clock(ClockActionKind.PAUSE, 115_000, null, at(30)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+    }
+  }
+
   @Nested
   class Warnings {
 
@@ -1149,13 +1343,14 @@ class KumiteGameTest {
   class SettingsAndResults {
 
     @Test
-    void settingsChange_beforeTheStart_keepsTheRulebookVersionAndThePanelLimit() {
+    void settingsChange_beforeTheStart_keepsWhatConfigurationGave() {
       Recorded changed = game.changeSettings(newSettings(90_000));
 
       assertThat(changed.raisedWarnings()).as("only the creation entries").isEmpty();
       assertThat(game.settings().durationMs()).isEqualTo(90_000);
       assertThat(game.settings().rulebookVersion()).isEqualTo("WKF 2026.01");
       assertThat(game.settings().panelLimit()).isEqualTo(10);
+      assertThat(game.settings().pauseDelayLimitMs()).isEqualTo(1_000L);
       assertThat(game.state().mainClock().remainingMs()).isEqualTo(90_000);
     }
 

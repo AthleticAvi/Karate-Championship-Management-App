@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -66,6 +67,25 @@ class KumiteGamePropertiesTest {
                 .isEqualTo(4));
   }
 
+  /** A game copies the configured pause delay limit: raised when hosted, or none above derived. */
+  @ParameterizedTest
+  @CsvSource({"3s, 3000", "0s, 0"})
+  void pauseDelayLimit_isCopiedFromConfiguration(String configured, long expectedMs)
+      throws IOException {
+    List<String> values = shipped();
+    values.add("kumite-game.rules.pause-delay-limit=" + configured);
+
+    runner(values)
+        .run(context ->
+            assertThat(
+                    context
+                        .getBean(KumiteGameProperties.class)
+                        .rules()
+                        .snapshot()
+                        .pauseDelayLimitMs())
+                .isEqualTo(expectedMs));
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -77,6 +97,7 @@ class KumiteGamePropertiesTest {
         "kumite-game.rules.panel-limit=0",
         "kumite-game.rules.point-values.yuko=0",
         "kumite-game.rules.time-shown-tolerance=-1ms",
+        "kumite-game.rules.pause-delay-limit=-1ms",
         "kumite-game.rules.durations-offered=",
         "kumite-game.rules.rulebook-version=",
         "kumite-game.side-colours.ao="
@@ -94,7 +115,8 @@ class KumiteGamePropertiesTest {
         "kumite-game.rules.point-values.waza-ari",
         "kumite-game.side-colours.aka",
         "kumite-game.rules.duration",
-        "kumite-game.rules.panel-limit"
+        "kumite-game.rules.panel-limit",
+        "kumite-game.rules.pause-delay-limit"
       })
   void missingValue_stopsTheApplication(String missing) throws IOException {
     List<String> values = shipped();

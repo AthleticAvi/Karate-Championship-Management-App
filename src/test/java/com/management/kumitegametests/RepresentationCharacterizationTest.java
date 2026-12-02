@@ -65,7 +65,7 @@ class RepresentationCharacterizationTest {
     // The id is given before the insert; the version and the schema version are stored.
     assertThat(stored.get("_id")).isEqualTo(TestGames.GAME_ID);
     assertThat(stored.get("version")).isEqualTo(0L);
-    assertThat(stored.get("schemaVersion")).isEqualTo(6);
+    assertThat(stored.get("schemaVersion")).isEqualTo(7);
     // Spring Data writes a type hint alongside the data.
     assertThat(stored.get("_class")).isEqualTo("com.management.kumitegame.data.KumiteGameDocument");
     // Enums are stored as their names.
@@ -75,6 +75,7 @@ class RepresentationCharacterizationTest {
     assertThat(settings.get("durationMs")).isEqualTo(120_000L);
     assertThat(settings.get("pointValues", Document.class)).containsEntry("WAZA_ARI", 2);
     assertThat(settings.get("panelLimit")).isEqualTo(10);
+    assertThat(settings.get("pauseDelayLimitMs")).isEqualTo(1_000L);
     // Scores sit on their side, keyed by the side's name, each with its meta embedded.
     Document aka = stored.get("sides", Document.class).get("AKA", Document.class);
     Document score = aka.getList("scores", Document.class).getFirst();
