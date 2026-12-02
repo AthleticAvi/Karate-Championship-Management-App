@@ -31,12 +31,14 @@ public final class ApiAccess {
   private static final String REFEREES = ApiVersionConfiguration.PREFIX + ApiPaths.REFEREES;
   private static final String ONE_REFEREE = REFEREES + "/{refereeId}";
   private static final String ACCOUNTS = ApiVersionConfiguration.PREFIX + ApiPaths.ACCOUNTS;
+  private static final String ME = ApiVersionConfiguration.PREFIX + ApiPaths.ME;
 
   /**
    * Anyone may list and read athletes, referees and games, a game as its public view; a game's full
    * view, with who recorded what and the warnings, is a Scorekeeper's or an Admin's. Athletes
    * follow the referee levels. A status change admits both, because which role a move needs depends
-   * on the game's status: the game refuses an Admin's move from a Scorekeeper.
+   * on the game's status: the game refuses an Admin's move from a Scorekeeper. Any account may ask
+   * who it is, which is how a client checks credentials.
    */
   public static final List<Rule> RULES =
       List.of(
@@ -57,6 +59,7 @@ public final class ApiAccess {
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.AMENDMENTS, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.RESULTS, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.STATUS_CHANGES, Level.SCOREKEEPER),
+          new Rule(HttpMethod.GET, ME, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ATHLETES, Level.ADMIN),
           new Rule(HttpMethod.PUT, ONE_ATHLETE, Level.ADMIN),
           new Rule(HttpMethod.DELETE, ONE_ATHLETE, Level.ADMIN),

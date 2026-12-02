@@ -36,6 +36,12 @@ public final class ApiPaths {
 
   public static final String ACCOUNTS = "/accounts";
 
+  /**
+   * The account making the call. Outside {@link #ACCOUNTS}, because a username may be any word, so
+   * no path under it is free of one.
+   */
+  public static final String ME = "/me";
+
   private ApiPaths() {
     throw new IllegalStateException("Utility class cannot be instantiated");
   }
