@@ -76,13 +76,14 @@ final class ClockTolerance {
   /**
    * The highest is the time left at the clock's last action, less the time passed beyond the limit:
    * the derived time plus the limit, counted past zero, so a PAUSE that arrives long after the
-   * clock ran out puts no time back. Written so a large limit cannot overflow.
+   * clock ran out puts no time back. Never below zero, so a screen showing the zero the clock
+   * derives is kept. Written so a large limit cannot overflow.
    */
   private static boolean isInPauseRange(
       ClockState clock, long shownMs, Instant at, Settings settings) {
     long lowest = clock.remainingAt(at) - settings.timeShownToleranceMs();
     long limit = Objects.requireNonNull(settings.pauseDelayLimitMs());
-    long highest = clock.remainingMs() - Math.max(0, clock.passedAt(at) - limit);
+    long highest = Math.max(0, clock.remainingMs() - Math.max(0, clock.passedAt(at) - limit));
     return shownMs >= lowest && shownMs <= highest;
   }
 

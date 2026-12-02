@@ -601,6 +601,16 @@ class KumiteGameTest {
       assertThat(game.state().mainClock().remainingAt(at(140))).isZero();
     }
 
+    /** A screen that shows zero long after the clock ran out agrees with it: no warning. */
+    @Test
+    void longAfterTheClockRanOut_zeroShown_isKept_withNoWarning() {
+      start();
+
+      assertThat(clock(ClockActionKind.PAUSE, 0, null, at(135)).raisedWarnings()).isEmpty();
+      assertThat(game.state().mainClock().running()).isFalse();
+      assertThat(game.state().mainClock().remainingAt(at(140))).isZero();
+    }
+
     /** A limit as large as configuration admits still bounds a PAUSE by the time at the start. */
     @Test
     void hugeLimit_isBoundedByTheTimeLeftAtTheLastAction() {
