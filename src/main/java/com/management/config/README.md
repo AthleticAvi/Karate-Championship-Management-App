@@ -12,6 +12,7 @@
 - [server] Server limits
 - [cors] Allowed origins, preflight max age and the API description
 - [ui] The UI folder
+- [stream] A game's stream
 - [accounts] The first Admin
 - [actuator] Actuator
 - [logging] Logging
@@ -36,6 +37,8 @@ see `[datastore]`.
 `FirstAdminProperties`: see `[accounts]`.
 
 `AuditingConfiguration`: see `[auditing]`.
+
+`GameStreamProperties` and `SchedulingConfiguration`: see `[stream]`.
 
 `TimeConfiguration`: the one `Clock` bean. It is UTC, and ticks in whole milliseconds because that
 is what a BSON date keeps, so a value in memory equals the value a reload returns. Nothing else
@@ -241,6 +244,22 @@ the jar's folder, it is the `ui` folder beside the jar.
 The value replaces the framework's classpath locations, so nothing inside the jar is served. A
 missing folder does not stop startup, and logs nothing: every page and file answers 404 until it
 exists.
+
+## [stream] A game's stream
+
+| Setting | Default | Key |
+|---|---|---|
+| How long one stream stays open before the server ends it | 30m | `game-stream.timeout` |
+| How often each open stream is sent a comment | 20s | `game-stream.heartbeat` |
+
+`GameStreamProperties`, validated at startup: each a positive duration, and the heartbeat shorter
+than the timeout. A browser opens an ended stream again by itself, so the timeout bounds how long a
+stream to a screen that vanished without closing it can live. The heartbeat stays under the 60s
+idle timeout common in proxies, and a send to a screen that has gone fails and drops its stream.
+What the stream sends is in `[push]` in the web README.
+
+`SchedulingConfiguration` turns on the framework's task scheduler, for the heartbeat alone. Nothing
+that holds or writes a game's state runs on it: see `[no-tick]` in `context/workflow/design/timers.md`.
 
 ## [accounts] The first Admin
 

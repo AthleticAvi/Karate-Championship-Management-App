@@ -5,6 +5,7 @@ import com.management.athlete.service.AthleteService;
 import com.management.config.AthleteProperties;
 import com.management.config.KumiteGameProperties;
 import com.management.kumitegame.service.KumiteGameService;
+import com.management.kumitegame.web.SubscriberRegistry;
 import com.management.referee.service.RefereeService;
 import com.management.security.SecurityConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -61,6 +62,9 @@ public abstract class WebSliceTestBase {
 
   @MockitoBean private KumiteGameService kumiteGameService;
 
+  /** The game controller opens its streams here, which a slice does not start. */
+  @MockitoBean private SubscriberRegistry subscriberRegistry;
+
   protected AccountService accountService() {
     return accountService;
   }
@@ -75,5 +79,9 @@ public abstract class WebSliceTestBase {
 
   protected KumiteGameService kumiteGameService() {
     return kumiteGameService;
+  }
+
+  protected SubscriberRegistry subscriberRegistry() {
+    return subscriberRegistry;
   }
 }

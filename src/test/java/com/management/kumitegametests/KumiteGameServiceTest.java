@@ -12,6 +12,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -23,8 +24,10 @@ import com.management.kumitegame.data.KumiteGameDocumentMapper;
 import com.management.kumitegame.data.KumiteGameRepository;
 import com.management.kumitegame.domain.ActingRole;
 import com.management.kumitegame.domain.ActionRefusedException;
+import com.management.kumitegame.domain.Assignment;
 import com.management.kumitegame.domain.AssignmentKind;
 import com.management.kumitegame.domain.ClockActionKind;
+import com.management.kumitegame.domain.Entry;
 import com.management.kumitegame.domain.GameFormat;
 import com.management.kumitegame.domain.GameNotFoundException;
 import com.management.kumitegame.domain.GameStatus;
@@ -51,6 +54,7 @@ import com.management.kumitegame.domain.StatusChangeKind;
 import com.management.kumitegame.domain.SuggestedResult;
 import com.management.kumitegame.domain.Timer;
 import com.management.kumitegame.domain.Warning;
+import com.management.kumitegame.service.GameChange;
 import com.management.kumitegame.service.GameChangedException;
 import com.management.kumitegame.service.GameRead;
 import com.management.kumitegame.service.KumiteGameService;
@@ -68,6 +72,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +84,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 
 /**
  * The game service over an in-memory store: the settings snapshot, reads before writes, and an
@@ -101,6 +110,9 @@ class KumiteGameServiceTest {
   private final KumiteGameRepository repository = FakeRepositories.kumiteGames(storage);
   private final AthleteService athletes = mock(AthleteService.class);
   private final RefereeService referees = mock(RefereeService.class);
+
+  /** Every change the service published, in order. */
+  private final List<Object> published = new ArrayList<>();
 
   @BeforeEach
   void knownAthletesAndReferees() {
@@ -158,6 +170,7 @@ class KumiteGameServiceTest {
         referees,
         properties,
         TestGames.rules(),
+        published::add,
         clock);
   }
 
@@ -352,6 +365,7 @@ class KumiteGameServiceTest {
             referees,
             properties(Duration.ofMinutes(2), 3),
             counted,
+            event -> {},
             TestClock.FIXED);
 
     VersionedGameRead versioned = watched.getVersioned(gameId);
@@ -436,6 +450,7 @@ class KumiteGameServiceTest {
             referees,
             properties(Duration.ofMinutes(2), 3),
             failing,
+            event -> {},
             TestClock.FIXED);
     Recording created =
         degraded.create(
@@ -805,4 +820,153 @@ class KumiteGameServiceTest {
         .hasMessageContaining("expectedVersion");
     verify(repository, never()).save(any(KumiteGameDocument.class));
   }
+
+  private List<GameChange> changes() {
+    return published.stream().map(GameChange.class::cast).toList();
+  }
+
+  private static String lastActionId(GameChange change) {
+    Entry last = change.lastAction();
+    return last == null ? "none" : last.id();
+  }
+
+  private static NewScore yuko(String id) {
+    return new NewScore(id, Side.AKA, ScoreLevel.YUKO, ScoreSource.JUDGES, null, null);
+  }
+
+  /**
+   * A create and a score are each published once, after the save, as the game now reads at its
+   * stored version, naming the entry recorded last: the score, or the last of the creation's.
+   */
+  @Test
+  void writeThatLands_isPublishedOnce_atTheStoredVersion_namingTheEntryItRecorded() {
+    String gameId = created();
+    GameChange create = changes().getFirst();
+    assertThat(changes()).hasSize(1);
+    assertThat(create.lastAction()).isInstanceOf(Assignment.class);
+    assertThat(lastActionId(create)).isEqualTo(create.game().game().lastEntry().orElseThrow().id());
+
+    Recording scored = service.recordScore(gameId, yuko("s1"), TestGames.SCOREKEEPER);
+
+    assertThat(changes()).hasSize(2);
+    GameChange change = changes().getLast();
+    assertThat(lastActionId(change)).isEqualTo("s1");
+    assertThat(change.game().version())
+        .isEqualTo(storage.findById(KumiteGameDocument.class, gameId).orElseThrow().getVersion())
+        .isEqualTo(scored.game().version());
+    assertThat(change.game().game().scores(Side.AKA)).extracting(Score::id).containsExactly("s1");
+  }
+
+  /** A retry already on record wrote nothing, so it publishes nothing. */
+  @Test
+  void retryAlreadyOnRecord_publishesNothing() {
+    String gameId = created();
+    service.recordScore(gameId, yuko("s1"), TestGames.SCOREKEEPER);
+    published.clear();
+
+    Recording retried = service.recordScore(gameId, yuko("s1"), TestGames.SCOREKEEPER);
+
+    assertThat(retried.game().game().scores(Side.AKA)).hasSize(1);
+    assertThat(published).isEmpty();
+  }
+
+  /** A settings change records no entry, so its change names no action. */
+  @Test
+  void settingsChange_isPublished_namingNoAction() {
+    String gameId = created();
+    published.clear();
+
+    service.changeSettings(gameId, ninetySeconds(), service.get(gameId).version());
+
+    assertThat(changes())
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.lastAction()).isNull();
+          assertThat(change.game().game().settings().durationMs()).isEqualTo(90_000);
+        });
+  }
+
+  /** A stale absolute action writes nothing, and a refused one too: neither publishes. */
+  @Test
+  void staleOrRefusedAction_publishesNothing() {
+    String gameId = created();
+    long current = service.get(gameId).version();
+    published.clear();
+
+    assertThatThrownBy(() -> service.changeSettings(gameId, ninetySeconds(), current + 5))
+        .isInstanceOf(GameChangedException.class);
+    assertThatThrownBy(() ->
+            service.recordStatusChange(
+                gameId,
+                new NewStatusChange("a1", StatusChangeKind.APPROVE, null),
+                current,
+                ActingRole.ADMIN,
+                "admin"))
+        .isInstanceOf(ActionRefusedException.class);
+
+    assertThat(published).isEmpty();
+  }
+
+  /**
+   * The game as it stands names its entry recorded last, whatever came after it: after a settings
+   * change, the entry before it. A screen plays an action once by its id.
+   */
+  @Test
+  void current_namesTheEntryRecordedLast_evenAfterSettingsChange() {
+    String gameId = created();
+    service.recordScore(gameId, yuko("s1"), TestGames.SCOREKEEPER);
+    service.changeSettings(gameId, ninetySeconds(), service.get(gameId).version());
+
+    GameChange current = service.current(gameId);
+
+    assertThat(lastActionId(current)).isEqualTo("s1");
+    assertThat(current.game().game().settings().durationMs()).isEqualTo(90_000);
+  }
+
+  /**
+   * An append that loses a race is retried by the writer's real proxy, and lands on the second
+   * attempt: published once, as the attempt that landed left the game.
+   */
+  @Test
+  void appendRetriedAfterLostRace_publishesOnce() {
+    String gameId = created();
+    published.clear();
+    willThrow(new OptimisticLockingFailureException("stale version"))
+        .willAnswer(call -> storage.save(call.getArgument(0)))
+        .given(repository)
+        .save(any(KumiteGameDocument.class));
+
+    try (AnnotationConfigApplicationContext retrying = new AnnotationConfigApplicationContext()) {
+      retrying.registerBean(KumiteGameRepository.class, () -> repository);
+      retrying.registerBean(ResultRules.class, TestGames::rules);
+      retrying.register(RetryingWriter.class);
+      retrying.refresh();
+      KumiteGameService withRetries =
+          new KumiteGameService(
+              repository,
+              retrying.getBean(KumiteGameWriter.class),
+              athletes,
+              referees,
+              properties(Duration.ofMinutes(2), 3),
+              TestGames.rules(),
+              published::add,
+              TestClock.FIXED);
+
+      withRetries.recordScore(gameId, yuko("s1"), TestGames.SCOREKEEPER);
+    }
+
+    verify(repository, times(2)).save(any(KumiteGameDocument.class));
+    assertThat(changes())
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(lastActionId(change)).isEqualTo("s1");
+          assertThat(change.game().game().scores(Side.AKA)).hasSize(1);
+        });
+  }
+
+  /** The writer behind its real proxy, so its retry runs as in the application. */
+  @Configuration(proxyBeanMethods = false)
+  @EnableResilientMethods
+  @Import(KumiteGameWriter.class)
+  static class RetryingWriter {}
 }

@@ -35,10 +35,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Kumite games, and every action recorded on one, each a sub-resource that reads as a thing.
@@ -74,7 +76,11 @@ public class KumiteGameController {
       "Conflict. Refused, or the game changed since expectedVersion: then `current` holds the game"
           + " as it now stands";
 
+  /** What a browser's stream sends when it opens again: the id of the last event it had. */
+  private static final String LAST_EVENT_ID = "Last-Event-ID";
+
   private final KumiteGameService kumiteGameService;
+  private final SubscriberRegistry subscribers;
   private final KumiteGameProperties properties;
   private final long startedAt;
 
@@ -86,9 +92,11 @@ public class KumiteGameController {
    */
   public KumiteGameController(
       KumiteGameService kumiteGameService,
+      SubscriberRegistry subscribers,
       KumiteGameProperties properties,
       ApplicationContext context) {
     this.kumiteGameService = kumiteGameService;
+    this.subscribers = subscribers;
     this.properties = properties;
     this.startedAt = context.getStartupDate();
   }
@@ -187,6 +195,32 @@ public class KumiteGameController {
   public ResponseEntity<KumiteGameResponse> getFullView(
       @PathVariable String gameId, WebRequest request) {
     return readTagged(gameId, GameViews.Scorekeeper.class, CacheControl.empty(), request);
+  }
+
+  /**
+   * Follows one game: anyone may, as with the public view, because a browser's {@code EventSource}
+   * cannot send credentials. Each event is the public view with the action that changed it, and the
+   * game's version as its id.
+   *
+   * <p>The game as it stands comes first, unless {@code Last-Event-ID} already names its version: a
+   * browser opening its stream again sends it. Then one event per write that lands, and a comment
+   * as a heartbeat. The server ends a stream after its timeout, and the browser opens it again.
+   */
+  @JsonView(GameViews.Public.class)
+  @ApiResponse(
+      responseCode = "200",
+      description =
+          "A stream of Server-Sent Events. Each event's id is the game's version and its data a"
+              + " GameChangeResponse; keep the highest version seen",
+      content =
+          @Content(
+              mediaType = MediaType.TEXT_EVENT_STREAM_VALUE,
+              schema = @Schema(implementation = GameChangeResponse.class)))
+  @GetMapping(path = "/{gameId}" + ApiPaths.CHANGES, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  public SseEmitter followGame(
+      @PathVariable String gameId,
+      @RequestHeader(name = LAST_EVENT_ID, required = false) @Nullable String lastEventId) {
+    return subscribers.subscribe(gameId, lastEventId, () -> kumiteGameService.current(gameId));
   }
 
   /**

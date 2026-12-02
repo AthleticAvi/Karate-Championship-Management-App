@@ -34,7 +34,8 @@ public final class ApiAccess {
   private static final String ME = ApiVersionConfiguration.PREFIX + ApiPaths.ME;
 
   /**
-   * Anyone may list and read athletes, referees and games, a game as its public view; a game's full
+   * Anyone may list and read athletes, referees and games, a game as its public view, and follow a
+   * game's changes, each the public view: a browser's stream cannot send credentials. A game's full
    * view, with who recorded what and the warnings, is a Scorekeeper's or an Admin's. Athletes
    * follow the referee levels. A status change admits both, because which role a move needs depends
    * on the game's status: the game refuses an Admin's move from a Scorekeeper. Any account may ask
@@ -48,6 +49,7 @@ public final class ApiAccess {
           new Rule(HttpMethod.GET, ONE_REFEREE, Level.PUBLIC),
           new Rule(HttpMethod.GET, GAMES, Level.PUBLIC),
           new Rule(HttpMethod.GET, ONE_GAME, Level.PUBLIC),
+          new Rule(HttpMethod.GET, ONE_GAME + ApiPaths.CHANGES, Level.PUBLIC),
           new Rule(HttpMethod.POST, GAMES, Level.SCOREKEEPER),
           new Rule(HttpMethod.GET, ONE_GAME + ApiPaths.FULL_VIEW, Level.SCOREKEEPER),
           new Rule(HttpMethod.PUT, ONE_GAME + ApiPaths.SETTINGS, Level.SCOREKEEPER),

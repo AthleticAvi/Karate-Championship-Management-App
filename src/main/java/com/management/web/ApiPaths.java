@@ -11,6 +11,9 @@ public final class ApiPaths {
   /** The scorekeeper's view of one game, under the game's own path, which is the public view. */
   public static final String FULL_VIEW = "/full-view";
 
+  /** The stream of one game's changes, as Server-Sent Events, under the game's own path. */
+  public static final String CHANGES = "/changes";
+
   /** What a Scorekeeper does to one game, each under the game's own path. */
   public static final String SETTINGS = "/settings";
 

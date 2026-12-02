@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -69,6 +70,11 @@ import org.springframework.stereotype.Service;
  * so each is made against the version the caller read: a stale one, or a race lost inside the
  * request, answers 409 with the game as it now stands. See {@code [version-writes]} in {@code
  * context/workflow/design/concurrency-consistency.md}.
+ *
+ * <p><strong>Every write that lands is published</strong> as a {@link GameChange}, after the save
+ * and never from inside an attempt, so an append retried after a lost race publishes once. A retry
+ * already on record, and an action refused or answered 409, write nothing and publish nothing. The
+ * listeners run on the calling thread, so one must hand any slow work to another.
  */
 @Service
 public class KumiteGameService {
@@ -85,6 +91,7 @@ public class KumiteGameService {
   private final RefereeService refereeService;
   private final KumiteGameProperties properties;
   private final ResultRules rules;
+  private final ApplicationEventPublisher events;
   private final Clock clock;
 
   public KumiteGameService(
@@ -94,6 +101,7 @@ public class KumiteGameService {
       RefereeService refereeService,
       KumiteGameProperties properties,
       ResultRules rules,
+      ApplicationEventPublisher events,
       Clock clock) {
     this.kumiteGameRepository = kumiteGameRepository;
     this.writer = writer;
@@ -101,6 +109,7 @@ public class KumiteGameService {
     this.refereeService = refereeService;
     this.properties = properties;
     this.rules = rules;
+    this.events = events;
     this.clock = clock;
   }
 
@@ -135,12 +144,22 @@ public class KumiteGameService {
             inserted.getVersion(),
             athletes,
             referees);
+    published(read, true);
     return new Recording(read, read.state().warnings().stream().map(GameWarning::code).toList());
   }
 
   public GameRead get(String gameId) {
     KumiteGameDocument stored = stored(gameId);
     return read(KumiteGameDocumentMapper.toDomain(stored, rules), stored.getVersion());
+  }
+
+  /**
+   * The game as it now stands, in the shape a change is published in: its last action is the entry
+   * recorded last, whichever action came after it.
+   */
+  public GameChange current(String gameId) {
+    GameRead read = get(gameId);
+    return new GameChange(read, read.game().lastEntry().orElse(null));
   }
 
   /**
@@ -214,10 +233,13 @@ public class KumiteGameService {
         matching.size());
   }
 
-  /** Absolute. A change has no entry id, so one sent again after it landed answers 409. */
+  /**
+   * Absolute. A change has no entry id, so one sent again after it landed answers 409. It records
+   * no entry, so it is published with no last action.
+   */
   public Recording changeSettings(String gameId, NewSettings settings, long expectedVersion) {
     return absolute(
-        gameId, expectedVersion, game -> game.changeSettings(settings, clock.instant()));
+        gameId, expectedVersion, false, game -> game.changeSettings(settings, clock.instant()));
   }
 
   public Recording recordScore(String gameId, NewScore score, String recordedBy) {
@@ -248,7 +270,7 @@ public class KumiteGameService {
       throw new InvalidGameRequestException(
           "SET_TIME needs expectedVersion, the version of the game it was chosen against.");
     }
-    return absolute(gameId, expectedVersion, record);
+    return absolute(gameId, expectedVersion, true, record);
   }
 
   public Recording recordSenshu(String gameId, NewSenshuRecord record, String recordedBy) {
@@ -280,7 +302,10 @@ public class KumiteGameService {
   public Recording recordResult(
       String gameId, NewResult result, long expectedVersion, String recordedBy) {
     return absolute(
-        gameId, expectedVersion, game -> game.recordResult(result, recordedBy, clock.instant()));
+        gameId,
+        expectedVersion,
+        true,
+        game -> game.recordResult(result, recordedBy, clock.instant()));
   }
 
   /**
@@ -298,26 +323,46 @@ public class KumiteGameService {
     return absolute(
         gameId,
         expectedVersion,
+        true,
         game -> game.recordStatusChange(change, role, recordedBy, clock.instant()));
   }
 
   private Recording append(String gameId, Function<KumiteGame, Recorded> action) {
-    return recording(writer.append(gameId, action));
+    return recording(writer.append(gameId, action), true);
   }
 
-  /** A stale version, or a race lost inside the request, answers the game as it now stands. */
+  /**
+   * A stale version, or a race lost inside the request, answers the game as it now stands.
+   *
+   * @param recordsAnEntry whether the action records an entry, which a change then names
+   */
   private Recording absolute(
-      String gameId, long expectedVersion, Function<KumiteGame, Recorded> action) {
+      String gameId,
+      long expectedVersion,
+      boolean recordsAnEntry,
+      Function<KumiteGame, Recorded> action) {
+    KumiteGameWriter.Applied applied;
     try {
-      return recording(writer.applyAt(gameId, expectedVersion, action));
+      applied = writer.applyAt(gameId, expectedVersion, action);
     } catch (OptimisticLockingFailureException lost) {
       throw new GameChangedException(get(gameId), lost);
     }
+    return recording(applied, recordsAnEntry);
   }
 
-  private Recording recording(KumiteGameWriter.Applied applied) {
-    return new Recording(
-        read(applied.game(), applied.version()), applied.recorded().raisedWarnings());
+  /** The answer, published first when the action wrote: a retry already on record wrote nothing. */
+  private Recording recording(KumiteGameWriter.Applied applied, boolean recordsAnEntry) {
+    GameRead read = read(applied.game(), applied.version());
+    if (!applied.recorded().replayed()) {
+      published(read, recordsAnEntry);
+    }
+    return new Recording(read, applied.recorded().raisedWarnings());
+  }
+
+  /** Publishes a write that landed, naming the entry recorded last when the action recorded one. */
+  private void published(GameRead read, boolean recordsAnEntry) {
+    events.publishEvent(
+        new GameChange(read, recordsAnEntry ? read.game().lastEntry().orElse(null) : null));
   }
 
   private static boolean matches(

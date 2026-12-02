@@ -6,6 +6,7 @@ import com.management.kumitegame.domain.Assignment;
 import com.management.kumitegame.domain.ClockAction;
 import com.management.kumitegame.domain.ClockState;
 import com.management.kumitegame.domain.EffectiveScore;
+import com.management.kumitegame.domain.Entry;
 import com.management.kumitegame.domain.EntryMeta;
 import com.management.kumitegame.domain.GameState;
 import com.management.kumitegame.domain.KumiteGame;
@@ -29,8 +30,11 @@ import com.management.kumitegame.domain.Side;
 import com.management.kumitegame.domain.SideState;
 import com.management.kumitegame.domain.StatusChange;
 import com.management.kumitegame.domain.SuggestedResult;
+import com.management.kumitegame.service.GameChange;
 import com.management.kumitegame.service.GameRead;
 import com.management.kumitegame.service.Recording;
+import com.management.kumitegame.web.GameChangeResponse.Kind;
+import com.management.kumitegame.web.GameChangeResponse.LastActionResponse;
 import com.management.kumitegame.web.KumiteGameResponse.AmendmentResponse;
 import com.management.kumitegame.web.KumiteGameResponse.AssignmentResponse;
 import com.management.kumitegame.web.KumiteGameResponse.ClockActionResponse;
@@ -108,6 +112,14 @@ public final class KumiteGameMapper {
             .map(warning -> new GameWarningResponse(warning.code(), warning.entryId()))
             .toList(),
         now);
+  }
+
+  /** A change as its stream sends it: the game, and the entry the action recorded, if any. */
+  public static GameChangeResponse toResponse(GameChange change, Map<Side, String> colours) {
+    Entry last = change.lastAction();
+    return new GameChangeResponse(
+        toResponse(change.game(), colours),
+        last == null ? null : new LastActionResponse(kindOf(last), last.id()));
   }
 
   /** A game as a list shows it: where it stands, who fights, and the result that stands. */
@@ -378,5 +390,18 @@ public final class KumiteGameMapper {
 
   private static StatusChangeResponse statusChange(StatusChange change) {
     return new StatusChangeResponse(change.kind(), change.reason(), meta(change.meta()));
+  }
+
+  private static Kind kindOf(Entry entry) {
+    return switch (entry) {
+      case Score _ -> Kind.SCORE;
+      case Penalty _ -> Kind.PENALTY;
+      case ClockAction _ -> Kind.CLOCK_ACTION;
+      case SenshuRecord _ -> Kind.SENSHU_RECORD;
+      case Assignment _ -> Kind.ASSIGNMENT;
+      case Amendment _ -> Kind.AMENDMENT;
+      case Result _ -> Kind.RESULT;
+      case StatusChange _ -> Kind.STATUS_CHANGE;
+    };
   }
 }

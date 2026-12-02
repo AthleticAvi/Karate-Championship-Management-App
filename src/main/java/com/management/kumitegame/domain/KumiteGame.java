@@ -892,6 +892,13 @@ public final class KumiteGame {
     return Collections.unmodifiableList(statusChanges);
   }
 
+  /** The entry recorded last, by its order: none only for a game with no entry at all. */
+  public Optional<Entry> lastEntry() {
+    return entries()
+        .map(SidedEntry::entry)
+        .max(Comparator.comparingInt(entry -> entry.meta().order()));
+  }
+
   ResultRules rules() {
     return rules;
   }
