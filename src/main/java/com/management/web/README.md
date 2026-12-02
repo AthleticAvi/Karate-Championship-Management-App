@@ -12,6 +12,7 @@
 - [mutations] Mutations return the new state
 - [validation] Validation at the boundary
 - [cors] Cross-origin calls
+- [ui] The UI's pages and files
 - [conditional-reads] Two views of a game, and their tag
 - [countdown] Keeping time between changes
 - [lists] Lists: pages, filters and order
@@ -26,9 +27,9 @@
 The inbound gateway. Accepts HTTP, delegates to a service, maps the result, returns. No logic.
 
 This package holds what every feature's API shares: the version prefix, the role table, CORS, the
-API description and the error contract. Each feature keeps its controller, its request and response
-records and its mapper in its own `web` package: `kumitegame.web`, `athlete.web`, `referee.web`
-and `account.web`.
+API description and the error contract. It also serves the UI's pages and files. Each feature keeps
+its controller, its request and response records and its mapper in its own `web` package:
+`kumitegame.web`, `athlete.web`, `referee.web` and `account.web`.
 
 ## [owns] Owns
 
@@ -55,6 +56,7 @@ In this package:
 - `ApiPaths`: the path of each resource, and each sub-path under one, such as `/scores`. Each
   controller's mappings and `ApiAccess` read it, so this package names no feature's controller.
 - `ApiCorsConfiguration`: which browsers may call the API. See `[cors]`.
+- `SinglePageAppConfiguration`: the UI's pages and files, served beside the API. See `[ui]`.
 - `ApiDescriptionConfiguration`: what the generated description cannot find. See `[description]`.
 - `RecordSchemaConverter`: what a request record enforces and the generator does not state, and
   the record lookup a feature's converter shares. `EveryKeyOf` and its validator, the constraint
@@ -126,6 +128,8 @@ and the referees': listed for the owner to confirm. A new endpoint needs a row h
 and until it has one it is refused to everyone. `SecurityRulesSliceTest` writes the table out and
 compares it with the real mappings, so a new endpoint fails the build until someone decides. What
 each answer means is in the security README.
+
+The UI's pages and files are public `GET`s outside `/api/v1`: see `[ui]`.
 
 ## [identity] Who did it
 
@@ -283,6 +287,35 @@ The chain's own CORS filter is turned off: Spring Security adds it by itself on 
 such as the actuator. Keep this the one such bean all the same, and keep the registration named
 `apiCorsFilter`: Spring Security looks up a bean named `corsFilter` and expects a plain `CorsFilter`.
 A preflight on the actuator is plain `OPTIONS` there, so it gets the 401 of any unlisted method.
+
+## [ui] The UI's pages and files
+
+The UI is a single-page app built to static files. This app serves them at its own address, so the UI
+calls the API with no CORS. They are read from a folder beside the jar, which configuration names:
+see `[ui]` in the config README. A file is read on each request, so a new build needs no new jar and
+no restart.
+
+`SinglePageAppConfiguration` lists what is served. The security chain permits exactly these, to
+anyone, `GET` only, and denies everything else, a file in the folder included.
+
+| Path | Answers |
+|---|---|
+| `/` | `index.html`, through the framework's welcome page |
+| `/index.html`, `/assets/**`, `/favicon.ico`, `/favicon.svg`, `/fonts/**` | The file, or a 404 when the folder has none |
+| `/control`, `/display` | `index.html`, forwarded. The UI reads its own path and query |
+
+- **A page the UI adds needs a row in `PAGES`,** as an endpoint needs one in `ApiAccess`. Until then
+  it is denied. Each page is one exact path: `/control/x` and `/display/` are denied, and so
+  `/api/**` and `/actuator/**` never answer `index.html`.
+- **A forward goes through the security chain again,** as a `GET` of `/index.html`, which is listed
+  for that reason too.
+- **`/` is decided once, at startup.** The framework answers it only if `index.html` was in the
+  folder when the application started, and only to a request that accepts HTML. Otherwise `/`
+  answers 404, or 406, while every other page and file is served. Open the UI at a page.
+- **A Vite build copies its `public` folder to the root.** Only the icon and `fonts/` are listed
+  there, so keep anything else under `assets/`, where the build puts what it hashes.
+- **Every answer carries `Cache-Control: no-store`,** from Spring Security, so a browser fetches the
+  hashed files again on each load. Nothing here caches them.
 
 ## [conditional-reads] Two views of a game, and their tag
 

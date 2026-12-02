@@ -11,6 +11,7 @@
 - [profiles] Profiles
 - [server] Server limits
 - [cors] Allowed origins, preflight max age and the API description
+- [ui] The UI folder
 - [accounts] The first Admin
 - [actuator] Actuator
 - [logging] Logging
@@ -224,6 +225,21 @@ list stays allowed for longer in a browser that kept the answer: see `[cors]` in
 
 The rest of the CORS rules and the reasons for the description settings are in `[cors]` and
 `[description]` in the web README.
+
+## [ui] The UI folder
+
+| Environment variable | Default | Key |
+|---|---|---|
+| `UI_LOCATION` | `file:ui/` | `spring.web.resources.static-locations` |
+
+The folder the UI's static build is served from: see `[ui]` in the web README. The framework's own
+key, so there is no record here. The value is a Spring resource location, such as
+`file:C:/kumite/ui/`. The default is relative, so it is read from the working directory: started from
+the jar's folder, it is the `ui` folder beside the jar.
+
+The value replaces the framework's classpath locations, so nothing inside the jar is served. A
+missing folder does not stop startup: every page and file answers 404 until it exists, and `/` until
+a restart.
 
 ## [accounts] The first Admin
 
