@@ -1,15 +1,19 @@
 package com.management.kumitegametests;
 
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.management.account.web.CallerController;
 import com.management.testsupport.WebSliceTestBase;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,5 +38,15 @@ class CallerControllerSliceTest extends WebSliceTestBase {
                     JsonCompareMode.STRICT));
 
     verifyNoInteractions(accountService());
+  }
+
+  /** The chain admits no other role, so this is a guard: a role it cannot name is never guessed. */
+  @Test
+  void callerWithNoAccountRole_isNeverGivenOne() {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    request.addUserRole("SPECTATOR");
+
+    assertThatIllegalStateException()
+        .isThrownBy(() -> new CallerController().getCaller(() -> "someone", request));
   }
 }
