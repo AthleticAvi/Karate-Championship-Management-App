@@ -464,18 +464,25 @@ one again each time its stream opens.
 event after each save that landed, outside the writer's retry: an append that lost a race publishes
 once. `PublishedGameChanges` takes those events, as the one `GameChangeSource`, and hands each to
 `SubscriberRegistry`, which the controller alone uses. The registry holds the open streams, the only
-state, in memory. It maps and writes out a change once, then sends it to each stream, each on a
-virtual thread of its own: a screen that stops reading blocks its own thread until the container's
-write timeout, never the scorekeeper's answer or another screen. A failure on this side is logged and
+state, in memory. The writer's thread only queues a change on each stream's lane: one virtual thread
+per stream, which sends what is queued in order, and the first lane to send a change maps and writes
+it out, once. A screen that stops reading blocks its own lane until the container's write timeout,
+never the scorekeeper's answer, another screen or the shutdown. A failure on this side is logged and
 never reaches the write, which has already landed. The heartbeat runs on the framework's scheduler,
-which `config` turns on for it alone. On `ContextClosedEvent`, before the web server's graceful
-shutdown starts, every stream is ended and new ones are refused, so shutdown never waits on one.
+which `config` turns on for it alone, and only queues a comment on each lane. On
+`ContextClosedEvent`, before the web server's graceful shutdown starts, the end of every stream is
+queued on its lane and new streams are refused, so shutdown does not wait on a healthy one. A
+stalled one ends at the write timeout, inside the graceful shutdown's 20 seconds.
+
+**Order.** A stream sends changes in the order the writers handed them over. Two writes landing
+together can hand theirs over in the other order, and the screen then drops the older event, and
+its action: the owner's choice of snapshots accepts this.
 
 **Why a port in `web`.** The registry is not a controller, so it may use only the service's
 carriers, never a service bean or port: `nonControllerWebClasses_useOnlyServiceCarriers`. The port
 it is fed through sits beside it for that reason.
 
-`GameStreamIT` proves each row, a stalled screen and the shutdown over real HTTP, and
+`GameStreamIT` proves each row, the order, a stalled screen and the shutdown over real HTTP, and
 `KumiteGameServiceTest` that a write publishes once, through the writer's real retry, and a retry
 on record not at all.
 

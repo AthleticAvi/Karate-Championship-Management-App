@@ -5,8 +5,10 @@ import com.management.config.KumiteGameProperties;
 import com.management.kumitegame.service.GameChange;
 import java.io.IOException;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -14,11 +16,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.core.task.SimpleAsyncTaskExecutor;
-import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
+import org.springframework.util.function.SingletonSupplier;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,32 +31,34 @@ import tools.jackson.databind.json.JsonMapper;
  * browser opens its stream again by itself, sending the id of the last event it had, and gets the
  * game when it changed meanwhile.
  *
- * <p><strong>Nothing is sent on the thread that hands a change over,</strong> which is the
- * scorekeeper's request: a change is mapped and written out once on a virtual thread, and each
- * stream is sent it on a virtual thread of its own. A send to a screen that stopped reading blocks
- * only its own thread, until the container's write timeout fails it, so a stalled screen delays
- * neither the write's answer nor another screen, however many stall.
+ * <p><strong>Each stream sends on a lane of its own:</strong> one virtual thread that takes what is
+ * queued for it in order. Nothing is sent on the thread that hands a change over, which is the
+ * scorekeeper's request: it only queues the change, and the first lane to send it maps and writes
+ * it out, once for every stream. A send to a screen that stopped reading blocks its own lane until
+ * the container's write timeout fails it, so a stalled screen delays neither a write's answer, nor
+ * another screen, nor the shutdown. A stream's events leave in the order they were handed over.
  *
  * <p><strong>Every event is the game's public view,</strong> with the action that changed it, and
- * the game's version as its id. A screen keeps the highest version it has seen, so order and a
- * missed event do not matter.
+ * the game's version as its id. A screen keeps the highest version it has seen, so a missed event
+ * does not matter.
  */
 @Component
 public final class SubscriberRegistry {
 
   private static final Logger log = LoggerFactory.getLogger(SubscriberRegistry.class);
 
-  private final Map<String, Set<SseEmitter>> streams = new ConcurrentHashMap<>();
+  /** By game, each open stream with the lane everything sent on it takes, in order. */
+  private final Map<String, Map<SseEmitter, ExecutorService>> streams = new ConcurrentHashMap<>();
+
   private final GameStreamProperties settings;
   private final KumiteGameProperties properties;
   private final JsonMapper jsonMapper;
-  private final SimpleAsyncTaskExecutor sender = new SimpleAsyncTaskExecutor("game-stream-");
   private final ScheduledFuture<?> heartbeats;
   private volatile boolean closed;
 
   /**
    * Takes every change from {@code source}, and sends a heartbeat at the configured rate from then
-   * on. The scheduler only hands each heartbeat to the senders, so one thread is enough for it.
+   * on. The scheduler only queues each heartbeat on the lanes, so one thread is enough for it.
    */
   public SubscriberRegistry(
       GameChangeSource source,
@@ -66,7 +69,6 @@ public final class SubscriberRegistry {
     this.settings = settings;
     this.properties = properties;
     this.jsonMapper = jsonMapper;
-    sender.setVirtualThreads(true);
     source.subscribe(this::publish);
     heartbeats = scheduler.scheduleAtFixedRate(this::heartbeat, settings.heartbeat());
   }
@@ -88,73 +90,81 @@ public final class SubscriberRegistry {
    */
   public SseEmitter subscribe(
       String gameId, @Nullable String lastEventId, Supplier<GameChange> current) {
-    SseEmitter stream = new SseEmitter(settings.timeout().toMillis());
-    stream.onCompletion(() -> remove(gameId, stream));
-    stream.onError(failure -> remove(gameId, stream));
-    stream.onTimeout(stream::complete);
-    if (closed) {
-      stream.complete();
-      return stream;
+    SseEmitter emitter = new SseEmitter(settings.timeout().toMillis());
+    ExecutorService lane =
+        Executors.newSingleThreadExecutor(
+            Thread.ofVirtual().name("game-stream-" + gameId).factory());
+    emitter.onCompletion(() -> remove(gameId, emitter, lane));
+    emitter.onError(failure -> remove(gameId, emitter, lane));
+    emitter.onTimeout(emitter::complete);
+    if (!closed) {
+      streams.compute(
+          gameId,
+          (id, open) -> {
+            Map<SseEmitter, ExecutorService> all = open == null ? new ConcurrentHashMap<>() : open;
+            all.put(emitter, lane);
+            return all;
+          });
     }
-    streams.compute(
-        gameId,
-        (id, open) -> {
-          Set<SseEmitter> all = open == null ? ConcurrentHashMap.newKeySet() : open;
-          all.add(stream);
-          return all;
-        });
     if (closed) {
-      remove(gameId, stream);
-      stream.complete();
-      return stream;
+      remove(gameId, emitter, lane);
+      emitter.complete();
+      return emitter;
     }
     try {
       GameChange now = current.get();
       Long seen = versionOf(lastEventId);
       if (seen == null || now.game().version() > seen) {
-        send(gameId, stream, event(now.game().version(), payload(now)));
+        String payload = payload(now);
+        queue(
+            gameId, lane, () -> send(gameId, emitter, lane, event(now.game().version(), payload)));
       }
     } catch (RuntimeException failure) {
-      remove(gameId, stream);
+      remove(gameId, emitter, lane);
       throw failure;
     }
-    return stream;
+    return emitter;
   }
 
   /**
-   * Sends a change to every open stream of its game, off the calling thread. Never throws: the
-   * change has already been saved, and its writer is owed its answer.
+   * Queues a change on every open stream of its game, and returns. Never throws: the change has
+   * already been saved, and its writer is owed its answer.
    */
   void publish(GameChange change) {
     String gameId = change.game().game().id();
-    if (!streams.containsKey(gameId)) {
+    Map<SseEmitter, ExecutorService> open = streams.get(gameId);
+    if (open == null) {
       return;
     }
-    run(() -> {
-      String payload = payload(change);
-      long version = change.game().version();
-      streams
-          .getOrDefault(gameId, Set.of())
-          .forEach(stream -> run(() -> send(gameId, stream, event(version, payload))));
-    });
+    long version = change.game().version();
+    Supplier<String> payload = SingletonSupplier.of(() -> payload(change));
+    open.forEach((emitter, lane) ->
+        queue(gameId, lane, () -> send(gameId, emitter, lane, event(version, payload.get()))));
   }
 
   /** A comment on every open stream, which also finds a stream whose screen has gone. */
   void heartbeat() {
     streams.forEach((gameId, open) ->
-        open.forEach(stream -> run(() -> send(gameId, stream, SseEmitter.event().comment("")))));
+        open.forEach((emitter, lane) ->
+            queue(
+                gameId, lane, () -> send(gameId, emitter, lane, SseEmitter.event().comment("")))));
   }
 
   /**
    * Ends every open stream as the application closes, before the web server stops: a graceful
-   * shutdown would otherwise wait its whole timeout on streams that never end by themselves.
+   * shutdown would otherwise wait its whole timeout on streams that never end by themselves. Each
+   * end is queued on its stream's lane, so a lane blocked on a screen that stopped reading never
+   * holds up this thread.
    */
   @EventListener(ContextClosedEvent.class)
   void closeAll() {
     closed = true;
     heartbeats.cancel(false);
-    sender.close();
-    streams.values().forEach(open -> open.forEach(SseEmitter::complete));
+    streams.forEach((gameId, open) ->
+        open.forEach((emitter, lane) -> {
+          queue(gameId, lane, emitter::complete);
+          lane.shutdown();
+        }));
     streams.clear();
   }
 
@@ -169,30 +179,39 @@ public final class SubscriberRegistry {
   }
 
   /** A stream that cannot be written to has gone: it is dropped, and the container ends it. */
-  private void send(String gameId, SseEmitter stream, SseEmitter.SseEventBuilder event) {
+  private void send(
+      String gameId, SseEmitter emitter, ExecutorService lane, SseEmitter.SseEventBuilder event) {
     try {
-      stream.send(event);
+      emitter.send(event);
     } catch (IOException | IllegalStateException gone) {
       log.debug("A stream of game {} is gone: {}", gameId, gone.getMessage());
-      remove(gameId, stream);
+      remove(gameId, emitter, lane);
     }
   }
 
-  private void run(Runnable task) {
+  /** Queues work on a stream's lane. A failure in it is logged, and never reaches the caller. */
+  private static void queue(String gameId, ExecutorService lane, Runnable work) {
     try {
-      sender.execute(task);
-    } catch (TaskRejectedException rejected) {
-      log.debug("Nothing more is sent: the application is closing", rejected);
+      lane.execute(() -> {
+        try {
+          work.run();
+        } catch (RuntimeException failure) {
+          log.warn("Nothing was sent on a stream of game {}", gameId, failure);
+        }
+      });
+    } catch (RejectedExecutionException ended) {
+      log.debug("A stream of game {} has ended: nothing more is sent on it", gameId);
     }
   }
 
-  private void remove(String gameId, SseEmitter stream) {
+  private void remove(String gameId, SseEmitter emitter, ExecutorService lane) {
     streams.computeIfPresent(
         gameId,
         (id, open) -> {
-          open.remove(stream);
+          open.remove(emitter);
           return open.isEmpty() ? null : open;
         });
+    lane.shutdownNow();
   }
 
   private static @Nullable Long versionOf(@Nullable String lastEventId) {

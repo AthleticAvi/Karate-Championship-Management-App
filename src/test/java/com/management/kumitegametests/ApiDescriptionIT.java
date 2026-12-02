@@ -345,10 +345,15 @@ class ApiDescriptionIT {
         described.stream().filter(name -> name.endsWith(PUBLIC_VIEW)).collect(Collectors.toSet());
     Set<String> pages =
         described.stream().filter(name -> name.startsWith(PAGE)).collect(Collectors.toSet());
+    Set<String> publicOnly = Set.of("GameChangeResponse", "LastActionResponse");
+    assertThat(described)
+        .as("an event on a game's stream is only ever the public view, so only that is described")
+        .doesNotContainAnyElementsOf(publicOnly)
+        .contains("GameChangeResponse" + PUBLIC_VIEW, "LastActionResponse" + PUBLIC_VIEW);
     assertThat(described)
         .containsExactlyInAnyOrderElementsOf(
             Stream.of(
-                    shapes.stream(),
+                    shapes.stream().filter(shape -> !publicOnly.contains(shape)),
                     publicView.stream(),
                     pages.stream(),
                     Stream.of("ProblemDetail", PAGE_METADATA))

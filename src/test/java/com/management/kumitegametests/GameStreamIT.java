@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.management.athlete.data.AthleteDocumentMapper;
 import com.management.athlete.data.AthleteRepository;
+import com.management.kumitegame.service.GameChange;
+import com.management.kumitegame.service.GameRead;
+import com.management.kumitegame.service.KumiteGameService;
 import com.management.referee.data.RefereeDocumentMapper;
 import com.management.referee.data.RefereeRepository;
 import com.management.testsupport.IntegrationTestBase;
@@ -32,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ConfigurableApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -49,6 +53,8 @@ class GameStreamIT extends IntegrationTestBase {
 
   @Autowired private AthleteRepository athletes;
   @Autowired private RefereeRepository referees;
+  @Autowired private KumiteGameService kumiteGameService;
+  @Autowired private ApplicationEventPublisher events;
   @LocalServerPort private int port;
 
   private String aka;
@@ -303,6 +309,41 @@ class GameStreamIT extends IntegrationTestBase {
     try (EventStream unreadable = follow(gameId, "not-a-version")) {
       assertThat(unreadable.nextChange().id())
           .isEqualTo(json(send("GET", GAMES + "/" + gameId, "")).get("version").asString());
+    }
+  }
+
+  /**
+   * Changes handed over one after another reach a screen in that order, however close together, so
+   * a screen that keeps the highest version drops none of their actions. Published straight to the
+   * application's events, faster than any scorekeeper writes.
+   */
+  @Test
+  void changesInQuickSuccession_reachTheScreenInTheOrderTheyWereHandedOver() throws Exception {
+    String gameId = create();
+    try (EventStream stream = follow(gameId, null)) {
+      long first = Long.parseLong(stream.nextChange().id());
+      GameRead read = kumiteGameService.get(gameId);
+      List<String> handedOver = new ArrayList<>();
+      for (long version = first + 1; version <= first + 200; version++) {
+        events.publishEvent(
+            new GameChange(
+                new GameRead(
+                    read.game(),
+                    version,
+                    read.state(),
+                    read.athletes(),
+                    read.referees(),
+                    read.serverTime()),
+                null));
+        handedOver.add(Long.toString(version));
+      }
+
+      List<String> received = new ArrayList<>();
+      for (int i = 0; i < handedOver.size(); i++) {
+        received.add(stream.nextChange().id());
+      }
+
+      assertThat(received).containsExactlyElementsOf(handedOver);
     }
   }
 
