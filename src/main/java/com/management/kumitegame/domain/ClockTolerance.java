@@ -11,10 +11,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The screen's time is what the scorekeeper reacted to, and network delay moves the server's
  * instant by an unknown amount. A PAUSE of a running clock keeps it only within a range, so a
- * client can never add time by pausing: from the derived time less the tolerance, up to the smaller
- * of the derived time plus the pause delay limit and the time left at the clock's last action.
- * Outside that, the derived time stands and the action warns. A PAUSE is never refused: the clock
- * must stop.
+ * client can never add time by pausing: from the derived time less the tolerance, up to the time
+ * left at the clock's last action less the time it has run beyond the pause delay limit, never
+ * below zero. Outside that, the derived time stands and the action warns. A PAUSE is never refused:
+ * the clock must stop.
  */
 final class ClockTolerance {
 

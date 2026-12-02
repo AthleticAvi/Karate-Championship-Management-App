@@ -242,21 +242,22 @@ it runs, the time left, and the instant that was true. All times are whole milli
 - **The time shown is checked, and a PAUSE is bounded by it.** Every clock action carries what the
   screen showed, and the server warns when it is further from the derived clock than the tolerance.
 - **The PAUSE range.** A PAUSE of a running clock stops at the time shown when it lies from the
-  derived time less `timeShownToleranceMs`, up to the smaller of the derived time plus
-  `pauseDelayLimitMs` and the time left at the clock's last action. Outside it, the clock stops at
-  the derived time and the PAUSE warns `TIME_SHOWN_OUT_OF_TOLERANCE`. So network delay up to the
-  limit is honoured, and a client can never add time by pausing. A PAUSE is never refused: the clock
-  must stop. The limit is in the settings snapshot, 1 s by default: see `[facts]` in
-  `src/main/java/com/management/config/README.md`.
+  derived time less `timeShownToleranceMs`, up to the time left at the clock's last action less the
+  time it has run beyond `pauseDelayLimitMs`, never below zero. While time is left, that top is the
+  smaller of the derived time plus the limit and the time left at the last action. Outside it, the
+  clock stops at the derived time and the PAUSE warns `TIME_SHOWN_OUT_OF_TOLERANCE`. So network
+  delay up to the limit is honoured, and a client can never add time by pausing. A PAUSE is never
+  refused: the clock must stop. The limit is in the settings snapshot, 1 s by default: see
+  `[facts]` in `src/main/java/com/management/config/README.md`.
 - **The range is folded, not stored.** The entry keeps the time shown as sent, so the history and a
   retry show it, while the clock folds the bounded time. A settings change before the start folds
   an earlier medical PAUSE with the new tolerance, as `SETTINGS_CHANGE_AFTER_ENTRIES` says.
 - **The last action moves the bound.** A START on a running clock, such as a double tap, or an
   ADD_TIME while it runs, takes the time left when it reached the server, so a PAUSE straight after
   it is bound by that time. Past zero, the limit counts from where the clock would be: a PAUSE of a
-  clock that ran out before its TIME_UP keeps what it showed only if it is late by less than the
-  limit, so it puts no time back. A screen that shows zero is always kept, since the clock derives
-  zero too.
+  clock that ran out before its TIME_UP keeps at most the limit less how far past zero it arrived,
+  so it puts no time back. A screen that shows zero is always kept, since the clock derives zero
+  too.
 - **A game created before the limit existed has none.** Its PAUSE keeps the time shown, and warns
   outside the tolerance, as it always did.
 - **TIME_UP is the screen's report of zero.** A second one changes nothing. Time put back after

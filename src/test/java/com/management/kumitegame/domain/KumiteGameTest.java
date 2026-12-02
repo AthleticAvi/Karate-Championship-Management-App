@@ -614,11 +614,14 @@ class KumiteGameTest {
     /** A limit as large as configuration admits still bounds a PAUSE by the time at the start. */
     @Test
     void hugeLimit_isBoundedByTheTimeLeftAtTheLastAction() {
-      KumiteGame lenient = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
+      KumiteGame kept = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
+      assertThat(pause(kept, 120_000, at(10)).raisedWarnings()).isEmpty();
+      assertThat(kept.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
 
-      assertThat(pause(lenient, 120_000, at(10)).raisedWarnings()).isEmpty();
-      assertThat(lenient.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
-      assertThat(pause(lenient, 120_000, at(20)).raisedWarnings()).isEmpty();
+      KumiteGame capped = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
+      assertThat(pause(capped, 120_001, at(10)).raisedWarnings())
+          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
+      assertThat(capped.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
     }
 
     @ParameterizedTest(name = "{0} ms shown")
