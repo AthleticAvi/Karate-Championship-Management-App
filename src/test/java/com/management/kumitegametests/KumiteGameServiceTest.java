@@ -821,6 +821,65 @@ class KumiteGameServiceTest {
     verify(repository, never()).save(any(KumiteGameDocument.class));
   }
 
+  /**
+   * At a restart, a main clock left running is paused once, by the application, and published. A
+   * paused or unstarted clock is left as it is, and a game that fails never stops the others.
+   */
+  @Test
+  void pauseClocksLeftRunning_pausesEachRunningClockOnce_andSkipsOneThatFails() {
+    String gone = created();
+    KumiteGameDocument goneDocument =
+        storage.findById(KumiteGameDocument.class, gone).orElseThrow();
+    storage.delete(goneDocument);
+    String running = created();
+    String paused = created();
+    String notStarted = created();
+    for (String gameId : List.of(running, paused)) {
+      service.recordClockAction(
+          gameId,
+          new NewClockAction("c", Timer.MAIN, null, ClockActionKind.START, 120_000, null, null),
+          null,
+          TestGames.SCOREKEEPER);
+    }
+    service.recordClockAction(
+        paused,
+        new NewClockAction("p", Timer.MAIN, null, ClockActionKind.PAUSE, 120_000, null, null),
+        null,
+        TestGames.SCOREKEEPER);
+    given(repository.findAll())
+        .willAnswer(call -> {
+          List<KumiteGameDocument> all = new ArrayList<>(List.of(goneDocument));
+          for (String gameId : List.of(running, paused, notStarted)) {
+            all.add(storage.findById(KumiteGameDocument.class, gameId).orElseThrow());
+          }
+          return all;
+        });
+    published.clear();
+    Instant restart = TestClock.NOW.plusSeconds(3600);
+
+    service.pauseClocksLeftRunning(restart);
+    service.pauseClocksLeftRunning(restart);
+
+    assertThat(service.get(running).game().clockActions())
+        .hasSize(2)
+        .last()
+        .satisfies(pause -> {
+          assertThat(pause.id()).isEqualTo("recover-" + TestClock.NOW);
+          assertThat(pause.action()).isEqualTo(ClockActionKind.PAUSE);
+          assertThat(pause.meta().recordedBy()).isEqualTo(KumiteGameService.SYSTEM);
+          assertThat(pause.meta().raisedWarnings()).containsExactly(Warning.CLOCK_INTERRUPTED);
+        });
+    assertThat(service.get(running).game().state(restart).status()).isEqualTo(GameStatus.FIGHTING);
+    assertThat(service.get(paused).game().clockActions()).hasSize(2);
+    assertThat(service.get(notStarted).game().clockActions()).isEmpty();
+    assertThat(changes())
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.game().game().id()).isEqualTo(running);
+          assertThat(lastActionId(change)).isEqualTo("recover-" + TestClock.NOW);
+        });
+  }
+
   private List<GameChange> changes() {
     return published.stream().map(GameChange.class::cast).toList();
   }

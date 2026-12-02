@@ -81,6 +81,12 @@ public class KumiteGameService {
 
   private static final Logger log = LoggerFactory.getLogger(KumiteGameService.class);
 
+  /**
+   * Who records what the application does on its own, as {@code recordedBy}. Outside the pattern a
+   * username must match, so no account can ever be named the same.
+   */
+  public static final String SYSTEM = "(system)";
+
   /** Newest first, then by id, so games created in one instant keep their place between pages. */
   private static final Sort NEWEST_FIRST =
       Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
@@ -325,6 +331,34 @@ public class KumiteGameService {
         expectedVersion,
         true,
         game -> game.recordStatusChange(change, role, recordedBy, clock.instant()));
+  }
+
+  /**
+   * Pauses each game's main clock left running when the application stopped, as {@link
+   * KumiteGame#pauseClockLeftRunning} says, each in an append of its own, published as any write.
+   * Every game is read, then read again by the writer: at one championship's load, tens to hundreds
+   * of small documents, that is enough. A game that fails, such as one this build cannot read, is
+   * logged and left as it is, so one game never stops the others. A document the datastore cannot
+   * convert at all fails the read of every game, and so the whole sweep, which the caller logs.
+   *
+   * @param startedAt when the application started: a game acted on since then is live, and kept
+   */
+  public void pauseClocksLeftRunning(Instant startedAt) {
+    for (KumiteGameDocument document : kumiteGameRepository.findAll()) {
+      String gameId = document.getId();
+      try {
+        KumiteGameWriter.Applied applied =
+            writer.append(gameId, game -> game.pauseClockLeftRunning(SYSTEM, startedAt));
+        if (!applied.recorded().replayed()) {
+          recording(applied, true);
+          log.info(
+              "Paused the main clock of game {}, left running when the application stopped",
+              gameId);
+        }
+      } catch (RuntimeException failed) {
+        log.warn("Game {} was not checked for a main clock left running", gameId, failed);
+      }
+    }
   }
 
   private Recording append(String gameId, Function<KumiteGame, Recorded> action) {

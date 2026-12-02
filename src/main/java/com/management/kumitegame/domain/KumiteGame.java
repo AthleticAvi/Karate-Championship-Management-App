@@ -53,6 +53,9 @@ public final class KumiteGame {
   private final List<StatusChange> statusChanges;
   private final ResultRules rules;
 
+  /** What the id of the PAUSE that stops a clock left running starts with. */
+  private static final String LEFT_RUNNING_ID = "recover-";
+
   /**
    * A game as stored. Any history loads: see {@link GameFold}.
    *
@@ -300,7 +303,56 @@ public final class KumiteGame {
         raised);
   }
 
+  /**
+   * Pauses a main clock left running when the application stopped, such as after a crash, at the
+   * time it had at the entry recorded last: nothing shows how long it ran after that, and left
+   * running it would read as time up after the restart. Recorded at that entry's instant, so the
+   * time up the fold derives for a running clock past zero never comes first, and warns {@link
+   * Warning#CLOCK_INTERRUPTED}, so the scorekeeper confirms the time.
+   *
+   * <p>Records nothing, and answers as a replay, unless the entry recorded last came before {@code
+   * lastEntryBefore} and left the main clock running with time left. A game paused, stopped, run
+   * out or acted on since keeps what it has, so a second call adds nothing. The PAUSE takes the
+   * clock action's path, with the id {@code recover-} and the instant its run began, so a retry of
+   * it is a replay.
+   *
+   * @param lastEntryBefore when the application started: an entry from then on is live
+   */
+  public Recorded pauseClockLeftRunning(String recordedBy, Instant lastEntryBefore) {
+    Optional<Instant> last =
+        lastEntry()
+            .map(entry -> entry.meta().recordedAt())
+            .filter(at -> at.isBefore(lastEntryBefore));
+    if (last.isEmpty()) {
+      return Recorded.nothing();
+    }
+    Instant at = last.get();
+    ClockState main = stateFor(at).clock(Timer.MAIN, null);
+    long left = main.remainingAt(at);
+    if (!main.running() || left == 0) {
+      return Recorded.nothing();
+    }
+    NewClockAction pause =
+        new NewClockAction(
+            LEFT_RUNNING_ID + Objects.requireNonNull(main.since()),
+            Timer.MAIN,
+            null,
+            ClockActionKind.PAUSE,
+            left,
+            null,
+            null);
+    return recordClockAction(pause, recordedBy, at, List.of(Warning.CLOCK_INTERRUPTED));
+  }
+
   public Recorded recordClockAction(NewClockAction action, String recordedBy, Instant now) {
+    return recordClockAction(action, recordedBy, now, List.of());
+  }
+
+  /**
+   * Records a clock action, with warnings the caller raises beside those the action raises itself.
+   */
+  private Recorded recordClockAction(
+      NewClockAction action, String recordedBy, Instant now, List<Warning> also) {
     Optional<Recorded> replay =
         replayOf(
             action.id(),
@@ -313,6 +365,7 @@ public final class KumiteGame {
     refuseIfFinal(EntryKind.CLOCK_ACTION, state);
     requireWellFormed(action);
     List<Warning> raised = admit(EntryKind.CLOCK_ACTION, state);
+    raised.addAll(also);
     ClockTolerance.checkTimeShown(
         state.clock(action.timer(), action.side()),
         action.action(),

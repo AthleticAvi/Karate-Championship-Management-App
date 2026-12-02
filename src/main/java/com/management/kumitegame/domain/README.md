@@ -289,6 +289,24 @@ it runs, the time left, and the instant that was true. All times are whole milli
 - A START on a clock already running, such as a double tap, opens no new exchange.
 - A PAUSE of a clock already paused keeps the time it had.
 - The medical timer runs per side (Article 11.3) and never touches the status.
+- **A clock left running when the application stopped is paused at the restart,** on the offline
+  laptop only: see `[owns]` in `src/main/java/com/management/kumitegame/service/README.md`. Nothing
+  shows how long it ran after the entry recorded last, so `pauseClockLeftRunning` appends a main
+  PAUSE with the time it had then, recorded at that entry's instant, so the derived time up never
+  comes first. Its id is `recover-` and the instant the run began, its `recordedBy` is `(system)`,
+  outside the username pattern, and it warns `CLOCK_INTERRUPTED`. The scorekeeper confirms the time
+  with SET_TIME.
+  - **Only a clock still running with time left at the entry recorded last,** before the
+    application started. A clock paused, stopped, run out before that entry, or at zero within the
+    tolerance, is left as it is, so a second sweep adds nothing. An entry recorded since the start
+    is live, so its clock keeps running.
+  - **A DECIDED game is paused too,** warning `CLOCK_ACTION_AFTER_RESULT` as any clock action
+    then. The status a reopen returns to becomes FIGHTING, where a read before showed time up.
+  - **A crash cannot be told from a clean stop, or from a clock that really ran out.** Time up is
+    derived, never stored, so a game whose clock ran out with no entry after it comes back
+    FIGHTING, paused at the time it had at its last entry, as after a crash. The warning tells the
+    scorekeeper to confirm.
+  - **A medical timer left running is not paused.**
 
 ## [senshu] SENSHU
 
@@ -338,6 +356,7 @@ change is not an entry, so its warning is only returned.
 | `SENSHU_HOLDER_AVOIDING_COMBAT` | A penalty to the holder, in the final window, that names an avoiding-combat infraction, whatever its level. Not checked without an infraction | 12.2.8, 10.4.16 |
 | `SENSHU_HOLDER_WITHOUT_UNOPPOSED_SCORE` | A CANCEL of the holder's score that leaves the holder no standing score in an exchange where the opponent has none. A score before the start belongs to no exchange | 12.2.2 |
 | `CLOCK_ACTION_AFTER_RESULT`, `ASSIGNMENT_AFTER_START`, `RESULT_BEFORE_START`, `RESULT_WHILE_DECIDED` | The status matrix | |
+| `CLOCK_INTERRUPTED` | The PAUSE the application appends at a restart to a main clock left running, at the time it had at the entry recorded last: see `[clock]` | |
 | `SETTINGS_CHANGE_AFTER_ENTRIES` | A settings change after any entry but an assignment: those entries are now folded with the new values, and their stored warnings were raised under the old ones. Returned, never stored | |
 | `RESULT_DIFFERS_FROM_SUGGESTION` | A result that does not agree with the suggestion. Never KIKEN; with no suggestion, anything but SHIKKAKU | 12.2 |
 | `SUGGESTION_DIFFERS_FROM_RESULT` | Any entry while DECIDED after which the result standing, which agreed with the suggestion just before it, no longer agrees. Not raised for a result that already differed. The status stays | 12.2 |
@@ -347,7 +366,8 @@ change is not an entry, so its warning is only returned.
 
 ## [retries] Entry ids and retries
 
-Every entry carries the id the client made for it, and the client sends the same id when it
+Every entry carries the id the client made for it, but the PAUSE of a clock left running, whose id
+the game gives: see `[clock]`. The client sends the same id when it
 retries. The check runs per game, inside the versioned save:
 
 - Same id, same request: nothing is applied, and the stored warnings answer.
@@ -374,6 +394,8 @@ retries. The check runs per game, inside the versioned save:
   `suggested` on each result, shape 5 `panelLimit` in the settings, shape 6 `exchangeNamed` on
   each score, penalty and SENSHU record, and shape 7 `pauseDelayLimitMs` in the settings; an older
   game reads with none, or as filled in for `exchangeNamed`.
+- **A new warning raises no version.** Warnings are stored by name, so an older build refuses a
+  game holding one it does not know, as a raised version would.
 - **The type hint follows the package.** Spring Data stores each document's class name in `_class`,
   so moving a document class changes it on every later write. A document whose name no longer loads
   still reads, through the declared type.

@@ -885,6 +885,161 @@ class KumiteGameTest {
     }
   }
 
+  /** A main clock left running when the application stopped, paused at the restart. */
+  @Nested
+  class ClockLeftRunning {
+
+    private static final String SYSTEM = "(system)";
+
+    /** The restart, an hour on: long past the zero of any clock left running. */
+    private static final Instant RESTART = T0.plusSeconds(3600);
+
+    private Recorded pauseAtRestart() {
+      return game.pauseClockLeftRunning(SYSTEM, RESTART);
+    }
+
+    @Test
+    void runningClock_isPausedAtTheLastEntry_withTheTimeItHad() {
+      start();
+      score(Side.AKA, ScoreLevel.YUKO, null, at(30));
+      assertThat(game.state(RESTART).status()).isEqualTo(GameStatus.TIME_UP);
+
+      Recorded paused = pauseAtRestart();
+
+      assertThat(paused.replayed()).isFalse();
+      assertThat(paused.raisedWarnings()).containsExactly(Warning.CLOCK_INTERRUPTED);
+      ClockAction pause = game.clockActions().getLast();
+      assertThat(pause.id()).isEqualTo("recover-" + T0);
+      assertThat(pause.action()).isEqualTo(ClockActionKind.PAUSE);
+      assertThat(pause.timer()).isEqualTo(Timer.MAIN);
+      assertThat(pause.timeShownMs()).isEqualTo(90_000);
+      assertThat(pause.meta().recordedAt()).isEqualTo(at(30));
+      assertThat(pause.meta().recordedBy()).isEqualTo(SYSTEM);
+      assertThat(pause.meta().raisedWarnings()).containsExactly(Warning.CLOCK_INTERRUPTED);
+      assertThat(pause.meta().order())
+          .isEqualTo(game.scores(Side.AKA).getFirst().meta().order() + 1);
+      GameState state = game.state(RESTART);
+      assertThat(state.status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(state.mainClock().running()).isFalse();
+      assertThat(state.mainClock().remainingAt(RESTART)).isEqualTo(90_000);
+    }
+
+    @Test
+    void secondCall_addsNothing() {
+      start();
+      pauseAtRestart();
+
+      Recorded again = pauseAtRestart();
+
+      assertThat(again.replayed()).isTrue();
+      assertThat(again.raisedWarnings()).isEmpty();
+      assertThat(game.clockActions()).hasSize(2);
+    }
+
+    /** The id names the instant the run began, which an ADD_TIME while running moves. */
+    @Test
+    void runAnchoredByAddTime_isPausedWithThatInstantInItsId() {
+      start();
+      clock(ClockActionKind.ADD_TIME, 100_000, 10_000L, at(20));
+
+      pauseAtRestart();
+
+      ClockAction pause = game.clockActions().getLast();
+      assertThat(pause.id()).isEqualTo("recover-" + at(20));
+      assertThat(pause.timeShownMs()).isEqualTo(110_000);
+    }
+
+    /** The clock moves the status a reopen returns to, so a decided game is paused too. */
+    @Test
+    void whileDecided_isPaused_andWarnsAsAnyClockActionThen() {
+      start();
+      result(Outcome.WIN, Side.AKA, ResultReason.KIKEN, at(10));
+
+      Recorded paused = pauseAtRestart();
+
+      assertThat(paused.raisedWarnings())
+          .containsExactly(Warning.CLOCK_ACTION_AFTER_RESULT, Warning.CLOCK_INTERRUPTED);
+      assertThat(game.state(RESTART).status()).isEqualTo(GameStatus.DECIDED);
+      assertThat(game.clockActions().getLast().timeShownMs()).isEqualTo(110_000);
+    }
+
+    /** A final game stops its clocks, so one decided and approved mid-bout keeps them stopped. */
+    @Test
+    void approvedWhileTheClockRan_isLeftAsItIs() {
+      start();
+      result(Outcome.WIN, Side.AKA, ResultReason.KIKEN, at(10));
+      game.recordStatusChange(
+          new NewStatusChange(id(), StatusChangeKind.APPROVE, null),
+          ActingRole.SCOREKEEPER,
+          SK,
+          at(20));
+
+      assertNothingRecorded();
+    }
+
+    @Test
+    void notStarted_isLeftAsItIs() {
+      assertNothingRecorded();
+    }
+
+    @Test
+    void pausedClock_isLeftAsItIs() {
+      start();
+      clock(ClockActionKind.PAUSE, 100_000, null, at(20));
+
+      assertNothingRecorded();
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = GameStatus.class,
+        names = {"TIME_UP", "APPROVED", "VOIDED"})
+    void stoppedClock_isLeftAsItIs(GameStatus status) {
+      bring(status);
+
+      assertNothingRecorded();
+    }
+
+    /** At zero within the tolerance, the clock runs with nothing left: its time up stands. */
+    @Test
+    void clockAtZeroAtTheLastEntry_isLeftToRunOut() {
+      start();
+      score(Side.AKA, ScoreLevel.YUKO, null, at(120.5));
+
+      assertNothingRecorded();
+      assertThat(game.state(RESTART).status()).isEqualTo(GameStatus.TIME_UP);
+    }
+
+    /** Past the tolerance, the entry already found the clock run out. */
+    @Test
+    void clockRunOutBeforeTheLastEntry_isLeftAsItIs() {
+      start();
+      score(Side.AKA, ScoreLevel.YUKO, null, at(125));
+
+      assertNothingRecorded();
+    }
+
+    /** An entry recorded since the application started is live: its clock keeps running. */
+    @Test
+    void lastEntryAtOrAfterTheStart_isLive() {
+      start();
+
+      assertThat(game.pauseClockLeftRunning(SYSTEM, T0).replayed()).isTrue();
+      assertThat(game.clockActions()).hasSize(1);
+      assertThat(game.pauseClockLeftRunning(SYSTEM, at(0.001)).replayed()).isFalse();
+    }
+
+    private void assertNothingRecorded() {
+      int before = game.clockActions().size();
+
+      Recorded nothing = pauseAtRestart();
+
+      assertThat(nothing.replayed()).isTrue();
+      assertThat(nothing.raisedWarnings()).isEmpty();
+      assertThat(game.clockActions()).hasSize(before);
+    }
+  }
+
   @Nested
   class Warnings {
 

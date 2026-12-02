@@ -17,6 +17,11 @@ public record Recorded(List<Warning> raisedWarnings, boolean replayed) {
     return new Recorded(raisedWarnings, false);
   }
 
+  /** Nothing applied and nothing to write, answered as a replay is. */
+  static Recorded nothing() {
+    return new Recorded(List.of(), true);
+  }
+
   static Recorded replayOf(EntryMeta stored) {
     return new Recorded(stored.raisedWarnings(), true);
   }
