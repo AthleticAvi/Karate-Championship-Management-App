@@ -29,15 +29,16 @@ public class StartupSettingsCheck
     ConfigurableEnvironment environment = context.getEnvironment();
     if (environment.getActiveProfiles().length == 0) {
       throw new IllegalStateException(
-          "No profile is set. Set SPRING_PROFILES_ACTIVE to prod on a deployment, or to dev on a"
-              + " developer machine. mvn spring-boot:run already uses dev.");
+          "No profile is set. Set SPRING_PROFILES_ACTIVE to prod on a deployment, to local on the"
+              + " offline laptop, or to dev on a developer machine. mvn spring-boot:run already uses"
+              + " dev.");
     }
     String uri = environment.getProperty("spring.mongodb.uri");
     if (uri == null) {
       throw new IllegalStateException(
           "Profile "
               + Arrays.toString(environment.getActiveProfiles())
-              + " has no datastore address. Check the profile name: use dev or prod.");
+              + " has no datastore address. Check the profile name: use dev, local or prod.");
     }
     if (!StringUtils.hasText(uri)) {
       throw new IllegalStateException("MONGO_URI is empty. Set it to the connection string.");
