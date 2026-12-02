@@ -29,6 +29,18 @@ public record ClockState(boolean running, long remainingMs, @Nullable Instant si
     return Math.max(0, Duration.between(since, at).toMillis());
   }
 
+  /**
+   * The instant this running clock reached zero, when it had run past zero by more than {@code
+   * graceMs} at {@code at}; none otherwise, and none while stopped. Compared as a difference of two
+   * non-negative times, so a large time left cannot overflow.
+   */
+  @Nullable Instant zeroBefore(Instant at, long graceMs) {
+    if (!running || since == null || passedAt(at) - remainingMs <= graceMs) {
+      return null;
+    }
+    return since.plusMillis(remainingMs);
+  }
+
   /** The clock stopped at {@code at}, keeping the time it had left then. */
   ClockState stoppedAt(Instant at) {
     return new ClockState(false, remainingAt(at), at);

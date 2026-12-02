@@ -110,7 +110,7 @@ class KumiteGameTest {
     if (status == GameStatus.VOIDED) {
       change(StatusChangeKind.VOID, "never fought", ActingRole.ADMIN);
     }
-    assertThat(game.state().status()).isEqualTo(status);
+    assertThat(game.state(T0).status()).isEqualTo(status);
   }
 
   private Recorded change(StatusChangeKind kind, @Nullable String reason, ActingRole role) {
@@ -138,7 +138,7 @@ class KumiteGameTest {
                   id(), AssignmentKind.PANEL_ADD, null, null, "referee-2", PanelRole.JUDGE),
               SK,
               at);
-      case SETTINGS_CHANGE -> game.changeSettings(newSettings(100_000));
+      case SETTINGS_CHANGE -> game.changeSettings(newSettings(100_000), T0);
       case RESULT -> agreeingResult(status, at);
       case APPROVE -> change(StatusChangeKind.APPROVE, null, ActingRole.SCOREKEEPER);
       case REOPEN -> change(StatusChangeKind.REOPEN, "protest accepted", ActingRole.ADMIN);
@@ -152,7 +152,7 @@ class KumiteGameTest {
    * agree with either.
    */
   private Recorded agreeingResult(GameStatus status, Instant at) {
-    SuggestedResult suggested = game.state().suggested();
+    SuggestedResult suggested = game.state(T0).suggested();
     if (suggested != null) {
       Side winner = suggested.outcome() == Outcome.WIN ? Side.AO : null;
       return game.recordResult(
@@ -298,7 +298,7 @@ class KumiteGameTest {
       names = {"KIKEN", "SHIKKAKU"})
   void resultBeforeTheStart_forAnAbsentOrDisqualifiedAthlete_raisesNothing(ResultReason reason) {
     assertThat(result(Outcome.WIN, Side.AO, reason, T0).raisedWarnings()).isEmpty();
-    assertThat(game.state().status()).isEqualTo(GameStatus.DECIDED);
+    assertThat(game.state(T0).status()).isEqualTo(GameStatus.DECIDED);
   }
 
   @Nested
@@ -308,7 +308,7 @@ class KumiteGameTest {
     void start_runsTheClock_keepsTheTime_andOpensAnExchange() {
       start();
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isTrue();
       assertThat(state.mainClock().remainingAt(T0)).isEqualTo(120_000);
       assertThat(state.mainClock().remainingAt(at(10))).isEqualTo(110_000);
@@ -321,7 +321,7 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.PAUSE, 110_200, null, at(10));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isFalse();
       assertThat(state.mainClock().remainingAt(at(60))).isEqualTo(110_200);
       assertThat(state.exchange()).isEqualTo(1);
@@ -332,7 +332,7 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.RESTART, 110_000, null, at(10));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isFalse();
       assertThat(state.mainClock().remainingAt(at(60))).isEqualTo(120_000);
       assertThat(state.exchange()).isEqualTo(1);
@@ -343,7 +343,7 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.ADD_TIME, 110_000, 10_000L, at(10));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isTrue();
       assertThat(state.mainClock().remainingAt(at(10))).isEqualTo(120_000);
       assertThat(state.exchange()).isEqualTo(1);
@@ -354,7 +354,7 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.SET_TIME, 110_000, 50_000L, at(10));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isFalse();
       assertThat(state.mainClock().remainingAt(at(60))).isEqualTo(50_000);
       assertThat(state.exchange()).isEqualTo(1);
@@ -365,7 +365,7 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.TIME_UP, 0, null, at(120));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isFalse();
       assertThat(state.mainClock().remainingAt(at(130))).isZero();
       assertThat(state.exchange()).isEqualTo(1);
@@ -377,11 +377,11 @@ class KumiteGameTest {
     void secondTimeUp_isRecordedAndChangesNothing() {
       start();
       clock(ClockActionKind.TIME_UP, 0, null, at(120));
-      GameState before = game.state();
+      GameState before = game.state(T0);
 
       Recorded second = clock(ClockActionKind.TIME_UP, 0, null, at(125));
 
-      GameState after = game.state();
+      GameState after = game.state(T0);
       assertThat(second.raisedWarnings()).isEmpty();
       assertThat(game.clockActions()).hasSize(3);
       assertThat(after.status()).isEqualTo(GameStatus.TIME_UP);
@@ -398,8 +398,8 @@ class KumiteGameTest {
 
       clock(action, 0, amount, at(130));
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.FIGHTING);
-      assertThat(game.state().timeUpAt()).isNull();
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(game.state(T0).timeUpAt()).isNull();
     }
 
     /** A START on a clock already running, such as a double tap, opens no new exchange. */
@@ -408,10 +408,10 @@ class KumiteGameTest {
       start();
       clock(ClockActionKind.START, 119_000, null, at(1));
 
-      assertThat(game.state().exchange()).isEqualTo(1);
+      assertThat(game.state(T0).exchange()).isEqualTo(1);
       clock(ClockActionKind.PAUSE, 110_000, null, at(10));
       clock(ClockActionKind.START, 110_000, null, at(20));
-      assertThat(game.state().exchange()).isEqualTo(2);
+      assertThat(game.state(T0).exchange()).isEqualTo(2);
     }
 
     /** Setting the clock to zero puts no time back, so the game stays TIME_UP. */
@@ -422,8 +422,8 @@ class KumiteGameTest {
 
       clock(ClockActionKind.SET_TIME, 0, 0L, at(125));
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.TIME_UP);
-      assertThat(game.state().timeUpAt()).isEqualTo(at(120));
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(game.state(T0).timeUpAt()).isEqualTo(at(120));
     }
 
     /** Only a result ends a game: no clock action takes it out of FIGHTING or TIME_UP. */
@@ -433,8 +433,8 @@ class KumiteGameTest {
       start();
       clock(action, 119_000, action.hasAmount() ? 5_000L : null, at(1));
 
-      assertThat(game.state().status()).isNotEqualTo(GameStatus.DECIDED);
-      assertThat(game.state().currentResult()).isNull();
+      assertThat(game.state(T0).status()).isNotEqualTo(GameStatus.DECIDED);
+      assertThat(game.state(T0).currentResult()).isNull();
     }
 
     @Test
@@ -444,7 +444,7 @@ class KumiteGameTest {
 
       result(Outcome.WIN, Side.AKA, ResultReason.HANTEI, at(130));
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.DECIDED);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.DECIDED);
     }
 
     @Test
@@ -454,7 +454,7 @@ class KumiteGameTest {
       medical(Side.AO, ClockActionKind.START, 180_000, at(11));
       medical(Side.AO, ClockActionKind.TIME_UP, 0, at(191));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.status()).isEqualTo(GameStatus.FIGHTING);
       assertThat(state.exchange()).isEqualTo(1);
       assertThat(state.medicalClock(Side.AO).remainingAt(at(200))).isZero();
@@ -544,8 +544,8 @@ class KumiteGameTest {
       Recorded paused = clock(ClockActionKind.PAUSE, shownMs, null, at(10));
 
       assertThat(paused.raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().running()).isFalse();
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(shownMs);
+      assertThat(game.state(T0).mainClock().running()).isFalse();
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(shownMs);
     }
 
     /** Above derived plus the limit, or below derived less the tolerance. */
@@ -559,8 +559,8 @@ class KumiteGameTest {
       assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
       assertThat(game.clockActions().getLast().meta().raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().running()).isFalse();
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+      assertThat(game.state(T0).mainClock().running()).isFalse();
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(110_000);
       // The entry keeps what the screen showed: only the derived clock is bounded.
       assertThat(game.clockActions().getLast().timeShownMs()).isEqualTo(shownMs);
     }
@@ -573,7 +573,7 @@ class KumiteGameTest {
       Recorded paused = clock(ClockActionKind.PAUSE, 120_200, null, at(0.5));
 
       assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(119_500);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(119_500);
     }
 
     @Test
@@ -581,24 +581,34 @@ class KumiteGameTest {
       start();
 
       assertThat(clock(ClockActionKind.PAUSE, 120_000, null, at(0.5)).raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(120_000);
     }
 
     /**
-     * Past zero, the limit counts from where the clock would be: a PAUSE late by less than the
-     * limit keeps what it showed, and one later than that puts no time back.
+     * Past zero, within the tolerance, the limit counts from where the clock would be: a PAUSE half
+     * a second late keeps at most the half second the limit has left, and puts no more time back.
      */
-    @Test
-    void afterTheClockRanOut_keepsOnlyWhatTheLimitCovers() {
+    @ParameterizedTest(name = "{0} ms shown")
+    @CsvSource({"500, 500", "600, 0"})
+    void justAfterTheClockRanOut_keepsOnlyWhatTheLimitCovers(long shownMs, long keptMs) {
       start();
 
-      assertThat(clock(ClockActionKind.PAUSE, 300, null, at(120.5)).raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().remainingAt(at(130))).isEqualTo(300);
-      clock(ClockActionKind.START, 300, null, at(130));
+      Recorded paused = clock(ClockActionKind.PAUSE, shownMs, null, at(120.5));
 
-      assertThat(clock(ClockActionKind.PAUSE, 300, null, at(135)).raisedWarnings())
-          .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().remainingAt(at(140))).isZero();
+      assertThat(paused.raisedWarnings().contains(Warning.TIME_SHOWN_OUT_OF_TOLERANCE))
+          .isEqualTo(keptMs != shownMs);
+      assertThat(game.state(at(130)).mainClock().remainingAt(at(130))).isEqualTo(keptMs);
+      assertThat(game.state(at(130)).status()).isEqualTo(GameStatus.FIGHTING);
+    }
+
+    /** Later than the tolerance, the clock ran out at zero before the PAUSE: it keeps nothing. */
+    @Test
+    void laterThanTheTolerancePastZero_findsTheClockRunOut() {
+      start();
+
+      assertThat(clock(ClockActionKind.PAUSE, 300, null, at(121.5)).raisedWarnings()).isEmpty();
+      assertThat(game.state(at(130)).mainClock().remainingAt(at(130))).isZero();
+      assertThat(game.state(at(130)).status()).isEqualTo(GameStatus.TIME_UP);
     }
 
     /** A screen that shows zero long after the clock ran out agrees with it: no warning. */
@@ -607,8 +617,8 @@ class KumiteGameTest {
       start();
 
       assertThat(clock(ClockActionKind.PAUSE, 0, null, at(135)).raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().running()).isFalse();
-      assertThat(game.state().mainClock().remainingAt(at(140))).isZero();
+      assertThat(game.state(T0).mainClock().running()).isFalse();
+      assertThat(game.state(T0).mainClock().remainingAt(at(140))).isZero();
     }
 
     /** A limit as large as configuration admits still bounds a PAUSE by the time at the start. */
@@ -616,12 +626,12 @@ class KumiteGameTest {
     void hugeLimit_isBoundedByTheTimeLeftAtTheLastAction() {
       KumiteGame kept = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
       assertThat(pause(kept, 120_000, at(10)).raisedWarnings()).isEmpty();
-      assertThat(kept.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+      assertThat(kept.state(T0).mainClock().remainingAt(at(60))).isEqualTo(120_000);
 
       KumiteGame capped = startedWith(withPauseDelayLimit(Long.MAX_VALUE));
       assertThat(pause(capped, 120_001, at(10)).raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(capped.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+      assertThat(capped.state(T0).mainClock().remainingAt(at(60))).isEqualTo(110_000);
     }
 
     @ParameterizedTest(name = "{0} ms shown")
@@ -632,8 +642,8 @@ class KumiteGameTest {
       clock(ClockActionKind.PAUSE, shownMs, null, at(10));
 
       assertThat(game.clockActions()).hasSize(2);
-      assertThat(game.state().mainClock().running()).isFalse();
-      assertThat(game.state().mainClock().remainingAt(at(60))).isLessThanOrEqualTo(110_000);
+      assertThat(game.state(T0).mainClock().running()).isFalse();
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isLessThanOrEqualTo(110_000);
     }
 
     /** A hosted deployment raises the limit: 2.5 s above derived is kept, though past tolerance. */
@@ -642,7 +652,7 @@ class KumiteGameTest {
       KumiteGame hosted = startedWith(withPauseDelayLimit(3_000L));
 
       assertThat(pause(hosted, 112_500, at(10)).raisedWarnings()).isEmpty();
-      assertThat(hosted.state().mainClock().remainingAt(at(60))).isEqualTo(112_500);
+      assertThat(hosted.state(T0).mainClock().remainingAt(at(60))).isEqualTo(112_500);
       assertThat(pause(hosted, 112_500, at(20)).raisedWarnings()).isEmpty();
     }
 
@@ -652,7 +662,7 @@ class KumiteGameTest {
 
       assertThat(pause(strict, 110_001, at(10)).raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(strict.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+      assertThat(strict.state(T0).mainClock().remainingAt(at(60))).isEqualTo(110_000);
     }
 
     /** A game created before the limit existed keeps the time shown, as it always did. */
@@ -662,7 +672,7 @@ class KumiteGameTest {
 
       assertThat(pause(older, 115_000, at(10)).raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(older.state().mainClock().remainingAt(at(60))).isEqualTo(115_000);
+      assertThat(older.state(T0).mainClock().remainingAt(at(60))).isEqualTo(115_000);
     }
 
     @Test
@@ -672,7 +682,7 @@ class KumiteGameTest {
       Recorded paused = medical(Side.AKA, ClockActionKind.PAUSE, 175_000, at(10));
 
       assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().medicalClock(Side.AKA).remainingAt(at(60))).isEqualTo(170_000);
+      assertThat(game.state(T0).medicalClock(Side.AKA).remainingAt(at(60))).isEqualTo(170_000);
     }
 
     /**
@@ -687,7 +697,7 @@ class KumiteGameTest {
       Recorded paused = clock(ClockActionKind.PAUSE, 114_900, null, at(5.9));
 
       assertThat(paused.raisedWarnings()).containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(114_100);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(114_100);
     }
 
     /** Time added to a running clock counts from the ADD_TIME, so a PAUSE may keep all of it. */
@@ -697,11 +707,11 @@ class KumiteGameTest {
       clock(ClockActionKind.ADD_TIME, 110_000, 10_000L, at(10));
 
       assertThat(clock(ClockActionKind.PAUSE, 120_000, null, at(10.5)).raisedWarnings()).isEmpty();
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(120_000);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(120_000);
       assertThat(clock(ClockActionKind.START, 120_000, null, at(20)).raisedWarnings()).isEmpty();
       assertThat(clock(ClockActionKind.PAUSE, 120_300, null, at(20.5)).raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(119_500);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(119_500);
     }
 
     /** A paused clock takes no time from a PAUSE, so the tolerance alone decides the warning. */
@@ -713,7 +723,165 @@ class KumiteGameTest {
       assertThat(clock(ClockActionKind.PAUSE, 110_900, null, at(20)).raisedWarnings()).isEmpty();
       assertThat(clock(ClockActionKind.PAUSE, 115_000, null, at(30)).raisedWarnings())
           .containsExactly(Warning.TIME_SHOWN_OUT_OF_TOLERANCE);
-      assertThat(game.state().mainClock().remainingAt(at(60))).isEqualTo(110_000);
+      assertThat(game.state(T0).mainClock().remainingAt(at(60))).isEqualTo(110_000);
+    }
+  }
+
+  /**
+   * A running clock that passes zero reads as time up, at its zero instant, with no TIME_UP sent
+   * and nothing written. An entry finds it run out only later than the time-shown tolerance after
+   * zero, 1 s here. The clock started with 120 s at T0, so zero is at 120 s.
+   */
+  @Nested
+  class DerivedTimeUp {
+
+    @Test
+    void runningClock_readsAsTimeUpAfterZero_withTheSuggestion() {
+      start();
+      score(Side.AKA, ScoreLevel.WAZA_ARI, null, at(10));
+
+      GameState atZero = game.state(at(120));
+      assertThat(atZero.status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(atZero.suggested()).isNull();
+
+      GameState after = game.state(at(120.001));
+      assertThat(after.status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(after.timeUpAt()).isEqualTo(at(120));
+      assertThat(after.suggested()).isEqualTo(SuggestedResult.win(Side.AKA, ResultReason.POINTS));
+      assertThat(after.mainClock().running()).isFalse();
+      assertThat(after.mainClock().remainingAt(at(130))).isZero();
+      assertThat(game.clockActions()).hasSize(1);
+    }
+
+    @Test
+    void stoppedClock_neverRunsOut() {
+      start();
+      clock(ClockActionKind.PAUSE, 110_000, null, at(10));
+      medical(Side.AKA, ClockActionKind.START, 180_000, at(11));
+
+      assertThat(game.state(at(500)).status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(game.isPastZero(at(500))).isFalse();
+    }
+
+    /** The late-score window counts from the zero itself, whatever reached the server after it. */
+    @ParameterizedTest(name = "a score at {0} s")
+    @CsvSource({"121.4, false", "121.6, true", "125, true"})
+    void lateEntry_findsTheTimeUpBeforeIt_atTheZero(double seconds, boolean late) {
+      start();
+
+      Recorded scored = score(Side.AKA, ScoreLevel.YUKO, null, at(seconds));
+
+      assertThat(scored.raisedWarnings().contains(Warning.SCORE_AFTER_LATE_SCORE_WINDOW))
+          .isEqualTo(late);
+      assertThat(game.scores(Side.AKA).getFirst().meta().raisedWarnings())
+          .isEqualTo(scored.raisedWarnings());
+      GameState state = game.state(at(seconds));
+      assertThat(state.status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(state.timeUpAt()).isEqualTo(at(120));
+      assertThat(state.exchange()).isEqualTo(1);
+    }
+
+    /**
+     * Within the tolerance the clock still runs, so a PAUSE taken on screen just before zero that
+     * arrives just after it stops the clock, and the game fights on. At the tolerance exactly too.
+     */
+    @ParameterizedTest(name = "{1} ms shown at {0} s")
+    @CsvSource({"120.5, 300", "121, 0"})
+    void pauseWithinTheTolerance_isNotTimeUp(double seconds, long shownMs) {
+      start();
+
+      assertThat(clock(ClockActionKind.PAUSE, shownMs, null, at(seconds)).raisedWarnings())
+          .isEmpty();
+
+      GameState state = game.state(at(130));
+      assertThat(state.status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(state.mainClock().remainingAt(at(130))).isEqualTo(shownMs);
+      assertThat(state.timeUpAt()).isNull();
+    }
+
+    @Test
+    void pauseJustBeyondTheTolerance_findsTheGameTimeUp() {
+      start();
+
+      clock(ClockActionKind.PAUSE, 0, null, at(121.001));
+
+      assertThat(game.state(at(130)).status()).isEqualTo(GameStatus.TIME_UP);
+    }
+
+    /**
+     * A read just after zero shows time up, and a PAUSE then arriving within the tolerance takes
+     * the game back to FIGHTING, stopped where the screen stopped it.
+     */
+    @Test
+    void readJustAfterZero_isTimeUp_untilPauseWithinTheTolerance() {
+      start();
+      assertThat(game.state(at(120.3)).status()).isEqualTo(GameStatus.TIME_UP);
+
+      clock(ClockActionKind.PAUSE, 300, null, at(120.5));
+
+      GameState state = game.state(at(120.6));
+      assertThat(state.status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(state.mainClock().remainingAt(at(130))).isEqualTo(300);
+    }
+
+    /** A screen's TIME_UP after the derived one is still recorded, and changes nothing. */
+    @ParameterizedTest(name = "sent at {0} s")
+    @CsvSource({"120.5", "125"})
+    void timeUpSentAfterZero_isRecorded_andChangesNothing(double seconds) {
+      start();
+      score(Side.AKA, ScoreLevel.WAZA_ARI, null, at(10));
+      GameState derived = game.state(at(seconds));
+
+      Recorded sent = clock(ClockActionKind.TIME_UP, 0, null, at(seconds));
+
+      GameState after = game.state(at(seconds));
+      assertThat(sent.raisedWarnings()).isEmpty();
+      assertThat(game.clockActions()).hasSize(2);
+      assertThat(after.status()).isEqualTo(derived.status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(after.timeUpAt()).isEqualTo(derived.timeUpAt()).isEqualTo(at(120));
+      assertThat(after.suggested()).isEqualTo(derived.suggested());
+      assertThat(after.mainClock().remainingAt(at(130))).isZero();
+    }
+
+    /** A screen whose clock ran fast sends TIME_UP before the derived zero: its instant stands. */
+    @Test
+    void timeUpSentBeforeZero_keepsItsOwnInstant() {
+      start();
+
+      clock(ClockActionKind.TIME_UP, 0, null, at(119.5));
+
+      assertThat(game.state(at(130)).timeUpAt()).isEqualTo(at(119.5));
+    }
+
+    /**
+     * While a result stands, the clock moves the status a reopen returns to, as a TIME_UP would.
+     */
+    @Test
+    void whileDecided_reopenAfterZero_returnsToTimeUp() {
+      start();
+      result(Outcome.WIN, Side.AKA, ResultReason.KIKEN, at(10));
+
+      game.recordStatusChange(
+          new NewStatusChange(id(), StatusChangeKind.REOPEN, null),
+          ActingRole.SCOREKEEPER,
+          SK,
+          at(125));
+
+      GameState state = game.state(at(125));
+      assertThat(state.status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(state.timeUpAt()).isEqualTo(at(120));
+    }
+
+    /** Past zero from the zero on, until an entry holds the time up itself. */
+    @Test
+    void isPastZero_fromTheZero_untilAnEntryHoldsIt() {
+      start();
+
+      assertThat(game.isPastZero(at(120))).isFalse();
+      assertThat(game.isPastZero(at(120.001))).isTrue();
+      score(Side.AKA, ScoreLevel.YUKO, null, at(125));
+      assertThat(game.isPastZero(at(130))).isFalse();
+      assertThat(game.state(at(130)).status()).isEqualTo(GameStatus.TIME_UP);
     }
   }
 
@@ -793,7 +961,7 @@ class KumiteGameTest {
       assertThat(penalty(Side.AO, PenaltyLevel.CHUI, at(4)).raisedWarnings()).isEmpty();
       assertThat(penalty(Side.AO, PenaltyLevel.CHUI, at(5)).raisedWarnings())
           .containsExactly(Warning.CHUI_OVER_LIMIT);
-      assertThat(game.state().side(Side.AO).chuiCount()).isEqualTo(4);
+      assertThat(game.state(T0).side(Side.AO).chuiCount()).isEqualTo(4);
     }
 
     @Test
@@ -834,7 +1002,7 @@ class KumiteGameTest {
               T0,
               TestGames.rules());
 
-      assertThat(created.state().warnings())
+      assertThat(created.state(T0).warnings())
           .isEqualTo(
               warns ? List.of(new GameWarning(Warning.FORMAT_COMBINATION, null)) : List.of());
     }
@@ -852,12 +1020,12 @@ class KumiteGameTest {
 
       cancel(ippon);
 
-      SideState aka = game.state().side(Side.AKA);
+      SideState aka = game.state(T0).side(Side.AKA);
       assertThat(aka.total()).isEqualTo(2);
       assertThat(aka.ipponCount()).isZero();
       assertThat(aka.wazaAriCount()).isEqualTo(1);
       assertThat(game.scores(Side.AKA)).hasSize(2);
-      assertThat(game.state().isCancelled(ippon)).isTrue();
+      assertThat(game.state(T0).isCancelled(ippon)).isTrue();
     }
 
     @Test
@@ -867,7 +1035,7 @@ class KumiteGameTest {
 
       cancel(lastId());
 
-      assertThat(game.state().side(Side.AO).chuiCount()).isZero();
+      assertThat(game.state(T0).side(Side.AO).chuiCount()).isZero();
     }
 
     @Test
@@ -965,7 +1133,7 @@ class KumiteGameTest {
               List.of(),
               TestGames.rules());
 
-      GameState state = stored.state();
+      GameState state = stored.state(T0);
 
       assertThat(state.side(Side.AKA).total()).isZero();
       assertThat(state.side(Side.AO).total()).as("a reused id is skipped, not counted").isZero();
@@ -1138,7 +1306,7 @@ class KumiteGameTest {
               List.of(),
               TestGames.rules());
 
-      GameState state = stored.state();
+      GameState state = stored.state(T0);
 
       assertThat(state.exchange()).isEqualTo(1);
       assertThat(state.side(Side.AKA).total()).isEqualTo(3);
@@ -1237,7 +1405,7 @@ class KumiteGameTest {
           SK,
           T0);
 
-      assertThat(game.state().side(Side.AKA).athleteId()).isEqualTo("athlete-3");
+      assertThat(game.state(T0).side(Side.AKA).athleteId()).isEqualTo("athlete-3");
       assertThat(game.assignments()).hasSize(4);
     }
 
@@ -1254,7 +1422,7 @@ class KumiteGameTest {
           .isInstanceOf(ActionRefusedException.class)
           .hasMessageContaining("already on the panel");
 
-      assertThat(game.state().panel())
+      assertThat(game.state(T0).panel())
           .containsExactly(new PanelMember(TestGames.REFEREE, PanelRole.REFEREE));
     }
 
@@ -1272,7 +1440,7 @@ class KumiteGameTest {
           SK,
           T0);
 
-      assertThat(game.state().panel())
+      assertThat(game.state(T0).panel())
           .containsExactly(new PanelMember(TestGames.REFEREE, PanelRole.KANSA));
     }
 
@@ -1282,12 +1450,12 @@ class KumiteGameTest {
       for (int judge = 2; judge <= 10; judge++) {
         addJudge(game, "judge-" + judge);
       }
-      assertThat(game.state().panel()).hasSize(10);
+      assertThat(game.state(T0).panel()).hasSize(10);
 
       assertThatThrownBy(() -> addJudge(game, "judge-11"))
           .isInstanceOf(ActionRefusedException.class)
           .hasMessageContaining("already holds 10 referees");
-      assertThat(game.state().panel()).hasSize(10);
+      assertThat(game.state(T0).panel()).hasSize(10);
     }
 
     @Test
@@ -1297,7 +1465,7 @@ class KumiteGameTest {
 
       assertThatThrownBy(() -> addJudge(limitOfTwo, "judge-3"))
           .isInstanceOf(ActionRefusedException.class);
-      assertThat(limitOfTwo.state().panel()).hasSize(2);
+      assertThat(limitOfTwo.state(T0).panel()).hasSize(2);
     }
 
     @Test
@@ -1344,7 +1512,7 @@ class KumiteGameTest {
 
     @Test
     void creation_takesPanelUpToTheLimit_andRefusesOneMore() {
-      assertThat(created(panelOf(10), TestGames.settings()).state().panel()).hasSize(10);
+      assertThat(created(panelOf(10), TestGames.settings()).state(T0).panel()).hasSize(10);
 
       assertThatThrownBy(() -> created(panelOf(11), TestGames.settings()))
           .isInstanceOf(InvalidGameRequestException.class)
@@ -1353,7 +1521,7 @@ class KumiteGameTest {
 
     @Test
     void creation_readsTheLimitFromTheSettings() {
-      assertThat(created(panelOf(2), TestGames.settings(120_000, 2)).state().panel()).hasSize(2);
+      assertThat(created(panelOf(2), TestGames.settings(120_000, 2)).state(T0).panel()).hasSize(2);
 
       assertThatThrownBy(() -> created(panelOf(3), TestGames.settings(120_000, 2)))
           .isInstanceOf(InvalidGameRequestException.class);
@@ -1364,8 +1532,8 @@ class KumiteGameTest {
       assertThat(game.assignments())
           .extracting(assignment -> assignment.meta().order())
           .containsExactly(1, 2, 3);
-      assertThat(game.state().side(Side.AKA).athleteId()).isEqualTo(TestGames.AKA_ATHLETE);
-      assertThat(game.state().panel())
+      assertThat(game.state(T0).side(Side.AKA).athleteId()).isEqualTo(TestGames.AKA_ATHLETE);
+      assertThat(game.state(T0).panel())
           .containsExactly(new PanelMember(TestGames.REFEREE, PanelRole.REFEREE));
     }
   }
@@ -1375,14 +1543,14 @@ class KumiteGameTest {
 
     @Test
     void settingsChange_beforeTheStart_keepsWhatConfigurationGave() {
-      Recorded changed = game.changeSettings(newSettings(90_000));
+      Recorded changed = game.changeSettings(newSettings(90_000), T0);
 
       assertThat(changed.raisedWarnings()).as("only the creation entries").isEmpty();
       assertThat(game.settings().durationMs()).isEqualTo(90_000);
       assertThat(game.settings().rulebookVersion()).isEqualTo("WKF 2026.01");
       assertThat(game.settings().panelLimit()).isEqualTo(10);
       assertThat(game.settings().pauseDelayLimitMs()).isEqualTo(1_000L);
-      assertThat(game.state().mainClock().remainingMs()).isEqualTo(90_000);
+      assertThat(game.state(T0).mainClock().remainingMs()).isEqualTo(90_000);
     }
 
     /**
@@ -1396,7 +1564,7 @@ class KumiteGameTest {
     void settingsChange_afterAnEntry_isApplied_withWarning(EntryKind kind) {
       act(kind, GameStatus.NOT_STARTED);
 
-      Recorded changed = game.changeSettings(newSettings(90_000));
+      Recorded changed = game.changeSettings(newSettings(90_000), T0);
 
       assertThat(changed.raisedWarnings()).containsExactly(Warning.SETTINGS_CHANGE_AFTER_ENTRIES);
       assertThat(game.settings().durationMs()).isEqualTo(90_000);
@@ -1421,10 +1589,11 @@ class KumiteGameTest {
                   defaults.roundRobinForfeitPoints(),
                   defaults.addTimeStepsMs(),
                   defaults.medicalTimeMs(),
-                  defaults.timeShownToleranceMs()));
+                  defaults.timeShownToleranceMs()),
+              T0);
 
       assertThat(changed.raisedWarnings()).containsExactly(Warning.SETTINGS_CHANGE_AFTER_ENTRIES);
-      assertThat(game.state().side(Side.AKA).total()).isEqualTo(2);
+      assertThat(game.state(T0).side(Side.AKA).total()).isEqualTo(2);
       assertThat(game.scores(Side.AKA).getFirst().meta().raisedWarnings())
           .containsExactly(Warning.SCORE_BEFORE_START);
     }
@@ -1434,7 +1603,7 @@ class KumiteGameTest {
     void settingsChange_withOnlyAssignments_raisesNothing() {
       act(EntryKind.ASSIGNMENT, GameStatus.NOT_STARTED);
 
-      Recorded changed = game.changeSettings(newSettings(90_000));
+      Recorded changed = game.changeSettings(newSettings(90_000), T0);
 
       assertThat(changed.raisedWarnings()).isEmpty();
       assertThat(game.settings().durationMs()).isEqualTo(90_000);
@@ -1443,7 +1612,7 @@ class KumiteGameTest {
     @ParameterizedTest
     @CsvSource({"0", "-1"})
     void durationOfZeroOrLess_isRefused(long durationMs) {
-      assertThatThrownBy(() -> game.changeSettings(newSettings(durationMs)))
+      assertThatThrownBy(() -> game.changeSettings(newSettings(durationMs), T0))
           .isInstanceOf(InvalidGameRequestException.class);
       assertThat(game.settings().durationMs()).isEqualTo(120_000);
     }
@@ -1462,11 +1631,12 @@ class KumiteGameTest {
               4,
               List.of(10_000L),
               180_000,
-              1_000));
+              1_000),
+          T0);
       start();
       score(Side.AO, ScoreLevel.IPPON, null, at(1));
 
-      assertThat(game.state().side(Side.AO).total()).isEqualTo(5);
+      assertThat(game.state(T0).side(Side.AO).total()).isEqualTo(5);
     }
 
     @Test
@@ -1484,7 +1654,7 @@ class KumiteGameTest {
       result(Outcome.WIN, Side.AO, ResultReason.HANTEI, at(2));
 
       assertThat(game.results()).hasSize(2);
-      Result current = Objects.requireNonNull(game.state().currentResult());
+      Result current = Objects.requireNonNull(game.state(T0).currentResult());
       assertThat(current.winner()).isEqualTo(Side.AO);
     }
   }
@@ -1496,7 +1666,7 @@ class KumiteGameTest {
     private Result decided() {
       start();
       result(Outcome.WIN, Side.AKA, ResultReason.POINTS, at(1));
-      return Objects.requireNonNull(game.state().currentResult());
+      return Objects.requireNonNull(game.state(T0).currentResult());
     }
 
     @Test
@@ -1505,8 +1675,8 @@ class KumiteGameTest {
 
       change(StatusChangeKind.APPROVE, null, ActingRole.SCOREKEEPER);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.APPROVED);
-      assertThat(game.state().currentResult()).isEqualTo(result);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.APPROVED);
+      assertThat(game.state(T0).currentResult()).isEqualTo(result);
     }
 
     /** Before the start, while fighting, or after the time ran out: back to where it was. */
@@ -1521,7 +1691,7 @@ class KumiteGameTest {
 
       change(StatusChangeKind.REOPEN, null, ActingRole.SCOREKEEPER);
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.status()).isEqualTo(before);
       assertThat(state.currentResult()).as("superseded by the reopen").isNull();
       assertThat(game.results()).hasSize(1);
@@ -1538,8 +1708,8 @@ class KumiteGameTest {
 
       change(StatusChangeKind.REOPEN, null, ActingRole.SCOREKEEPER);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.FIGHTING);
-      assertThatThrownBy(() -> game.changeSettings(newSettings(100_000)))
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.FIGHTING);
+      assertThatThrownBy(() -> game.changeSettings(newSettings(100_000), T0))
           .as("a started game keeps its rules")
           .isInstanceOf(ActionRefusedException.class);
     }
@@ -1552,8 +1722,8 @@ class KumiteGameTest {
 
       change(StatusChangeKind.REOPEN, null, ActingRole.SCOREKEEPER);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.TIME_UP);
-      assertThat(game.state().timeUpAt()).isEqualTo(at(120));
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(game.state(T0).timeUpAt()).isEqualTo(at(120));
       assertThat(game.results()).hasSize(2);
     }
 
@@ -1565,8 +1735,9 @@ class KumiteGameTest {
       Recorded recorded = result(Outcome.WIN, Side.AO, ResultReason.KIKEN, at(30));
 
       assertThat(recorded.raisedWarnings()).isEmpty();
-      assertThat(game.state().status()).isEqualTo(GameStatus.DECIDED);
-      assertThat(Objects.requireNonNull(game.state().currentResult()).winner()).isEqualTo(Side.AO);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.DECIDED);
+      assertThat(Objects.requireNonNull(game.state(T0).currentResult()).winner())
+          .isEqualTo(Side.AO);
     }
 
     @Test
@@ -1576,11 +1747,11 @@ class KumiteGameTest {
 
       change(StatusChangeKind.REOPEN, "SHIKKAKU after the game", ActingRole.ADMIN);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.DECIDED);
-      assertThat(game.state().currentResult()).isEqualTo(result);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.DECIDED);
+      assertThat(game.state(T0).currentResult()).isEqualTo(result);
 
       change(StatusChangeKind.REOPEN, null, ActingRole.SCOREKEEPER);
-      assertThat(game.state().status())
+      assertThat(game.state(T0).status())
           .as("a further reopen goes back to before the result")
           .isEqualTo(GameStatus.FIGHTING);
     }
@@ -1594,7 +1765,7 @@ class KumiteGameTest {
 
       change(StatusChangeKind.APPROVE, null, ActingRole.ADMIN);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.APPROVED);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.APPROVED);
     }
 
     @Test
@@ -1606,7 +1777,7 @@ class KumiteGameTest {
       assertThatThrownBy(() -> change(StatusChangeKind.REOPEN, "protest", ActingRole.SCOREKEEPER))
           .isInstanceOf(ActionForbiddenException.class);
       assertThat(game.entriesInOrder()).hasSize(entries);
-      assertThat(game.state().status()).isEqualTo(GameStatus.APPROVED);
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.APPROVED);
     }
 
     @ParameterizedTest
@@ -1646,8 +1817,8 @@ class KumiteGameTest {
 
       change(StatusChangeKind.VOID, "never fought", ActingRole.ADMIN);
 
-      assertThat(game.state().status()).isEqualTo(GameStatus.VOIDED);
-      assertThat(game.state().currentResult()).isNull();
+      assertThat(game.state(T0).status()).isEqualTo(GameStatus.VOIDED);
+      assertThat(game.state(T0).currentResult()).isNull();
       assertThat(game.results()).hasSize(results);
       assertThat(game.entriesInOrder()).hasSize(entries + 1);
       assertThat(game.statusChanges().getLast().reason()).isEqualTo("never fought");
@@ -1675,7 +1846,7 @@ class KumiteGameTest {
 
       game.recordStatusChange(new NewStatusChange(id(), kind, "x"), ActingRole.ADMIN, SK, at(20));
 
-      GameState state = game.state();
+      GameState state = game.state(T0);
       assertThat(state.mainClock().running()).isFalse();
       assertThat(state.mainClock().remainingAt(at(60))).isEqualTo(100_000);
       assertThat(state.medicalClock(Side.AO).running()).isFalse();
@@ -1707,7 +1878,7 @@ class KumiteGameTest {
               game.recordAssignment(
                   new NewAssignment(id(), AssignmentKind.ATHLETE, null, null, null, null), SK, T0))
           .isInstanceOf(ActionRefusedException.class);
-      assertThatThrownBy(() -> game.changeSettings(newSettings(0)))
+      assertThatThrownBy(() -> game.changeSettings(newSettings(0), T0))
           .isInstanceOf(ActionRefusedException.class);
       assertThatThrownBy(() ->
               game.recordScore(
@@ -1770,7 +1941,7 @@ class KumiteGameTest {
                       new EntryMeta("again", 7, T0, SK, List.of()))),
               TestGames.rules());
 
-      GameState state = stored.state();
+      GameState state = stored.state(T0);
 
       assertThat(state.status()).isEqualTo(GameStatus.APPROVED);
       assertThat(state.side(Side.AKA).total()).isZero();

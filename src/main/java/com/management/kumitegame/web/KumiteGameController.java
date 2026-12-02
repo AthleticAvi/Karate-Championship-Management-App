@@ -52,8 +52,8 @@ import org.springframework.web.context.request.WebRequest;
 public class KumiteGameController {
 
   private static final String TAG =
-      "Changes when the game, or an athlete or referee it names, changes. Send it back in"
-          + " If-None-Match";
+      "Changes when the game, or an athlete or referee it names, changes, and when its running"
+          + " clock passes zero. Send it back in If-None-Match";
 
   private static final String NOT_MODIFIED =
       "Not Modified. The tag sent in If-None-Match is still current: keep the game already held."
@@ -384,6 +384,9 @@ public class KumiteGameController {
    * APPROVED game, which never changes again, at its old answer for good. A restart costs each
    * caller one full answer.
    *
+   * <p>Whether the running clock has passed zero goes in too. The game then reads as time up, with
+   * the suggestion that brings, though no version changed, and a 304 must not hide that.
+   *
    * <p>Weak, because two answers at the same versions still differ in {@code serverTime} and a
    * running clock's {@code remainingMs}. The digest is the one the framework's own body tags use:
    * it shortens the tag and guards nothing.
@@ -398,7 +401,9 @@ public class KumiteGameController {
             + "|"
             + new TreeMap<>(versioned.athleteVersions())
             + "|"
-            + new TreeMap<>(versioned.refereeVersions());
+            + new TreeMap<>(versioned.refereeVersions())
+            + "|"
+            + versioned.pastZero();
     return "W/\"" + DigestUtils.md5DigestAsHex(versions.getBytes(StandardCharsets.UTF_8)) + "\"";
   }
 }

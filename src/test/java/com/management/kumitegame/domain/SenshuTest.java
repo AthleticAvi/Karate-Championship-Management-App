@@ -92,7 +92,7 @@ class SenshuTest {
   }
 
   private SenshuState held() {
-    return game.state().senshu();
+    return game.state(T0).senshu();
   }
 
   @Nested
@@ -241,7 +241,7 @@ class SenshuTest {
       cancel(lastId());
 
       assertThat(held()).isEqualTo(new SenshuState(null, false));
-      assertThat(game.state().isCancelled("entry-2")).isTrue();
+      assertThat(game.state(T0).isCancelled("entry-2")).isTrue();
       assertThat(award(Side.AO, at(101)).raisedWarnings()).isEmpty();
     }
 
@@ -539,7 +539,7 @@ class SenshuTest {
               List.of(),
               TestGames.rules());
 
-      GameState state = stored.state();
+      GameState state = stored.state(T0);
 
       assertThat(state.senshu()).isEqualTo(new SenshuState(Side.AKA, false));
       assertThat(state.warnings())

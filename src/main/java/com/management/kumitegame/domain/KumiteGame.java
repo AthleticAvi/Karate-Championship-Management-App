@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A Kumite game: what happened, as ordered entries, and the rules it ran under. Everything else is
- * derived from these by {@link #state()}.
+ * derived from these by {@link #state(Instant)}.
  *
  * <p><strong>Officials decide, the system records.</strong> An action is refused only when the data
  * would contradict itself. A rule breach the system can see is applied, and the warning is stored
@@ -171,9 +171,26 @@ public final class KumiteGame {
         rules);
   }
 
-  /** Everything derived from the entries. */
-  public GameState state() {
-    return GameFold.fold(this);
+  /**
+   * Everything derived from the entries, as read at {@code now}: a running clock past zero reads as
+   * time up. See {@link GameFold}.
+   */
+  public GameState state(Instant now) {
+    return GameFold.read(this, now);
+  }
+
+  /**
+   * Whether the read at {@code now} holds a time up the entries alone do not, because the running
+   * clock passed zero since the last one. Two reads at the same entries differ in nothing else that
+   * is not a running time, so a tag needs this and the stored versions.
+   */
+  public boolean isPastZero(Instant now) {
+    return GameFold.isPastZero(this, now);
+  }
+
+  /** What an action recorded at {@code now} is checked against: see {@link GameFold}. */
+  private GameState stateFor(Instant now) {
+    return GameFold.beforeEntryAt(this, now);
   }
 
   /**
@@ -185,9 +202,11 @@ public final class KumiteGame {
    * which no setting reads, is applied with a warning. A change is not an entry, so the warning is
    * returned and not stored. A wrong setting can always be fixed: the change is never refused for
    * this.
+   *
+   * @param now when the change was made, which the status is checked at
    */
-  public Recorded changeSettings(NewSettings newSettings) {
-    GameState state = state();
+  public Recorded changeSettings(NewSettings newSettings, Instant now) {
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.SETTINGS_CHANGE, state);
     Settings changed = newSettings.replacing(settings);
     List<Warning> raised = admit(EntryKind.SETTINGS_CHANGE, state);
@@ -208,7 +227,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     List<Warning> raised = admit(EntryKind.SCORE, state);
     Integer exchange = exchangeOf(score.exchange(), state);
     LateScore.check(state, now, settings, raised);
@@ -244,7 +263,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     List<Warning> raised = admit(EntryKind.PENALTY, state);
     Integer exchange = exchangeOf(penalty.exchange(), state);
     PenaltyLadder.check(state.side(penalty.side()), penalty.level(), settings, raised);
@@ -290,7 +309,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.CLOCK_ACTION, state);
     requireWellFormed(action);
     List<Warning> raised = admit(EntryKind.CLOCK_ACTION, state);
@@ -333,7 +352,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.SENSHU_RECORD, state);
     Integer exchange = exchangeOf(record.exchange(), state);
     Side holder = state.senshu().holder();
@@ -384,7 +403,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.ASSIGNMENT, state);
     requireWellFormed(assignment);
     Side side = assignment.side();
@@ -440,7 +459,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.AMENDMENT, state);
     Entry target =
         entries()
@@ -504,7 +523,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     refuseIfFinal(EntryKind.RESULT, state);
     if ((result.outcome() == Outcome.WIN) != (result.winner() != null)) {
       throw new InvalidGameRequestException(
@@ -552,7 +571,7 @@ public final class KumiteGame {
     if (replay.isPresent()) {
       return replay.get();
     }
-    GameState state = state();
+    GameState state = stateFor(now);
     List<Warning> raised = admit(EntryKind.of(change.kind()), state);
     if (change.kind().isAdminOnly(state.status())) {
       if (role != ActingRole.ADMIN) {
@@ -588,7 +607,7 @@ public final class KumiteGame {
       Instant now,
       List<Warning> raised) {
     list.add(entry.apply(next(entryId, before, recordedBy, now, raised)));
-    if (before.status() == GameStatus.DECIDED && suggestionNowDiffers(before, state())) {
+    if (before.status() == GameStatus.DECIDED && suggestionNowDiffers(before, stateFor(now))) {
       raised.add(Warning.SUGGESTION_DIFFERS_FROM_RESULT);
       list.set(list.size() - 1, entry.apply(next(entryId, before, recordedBy, now, raised)));
     }

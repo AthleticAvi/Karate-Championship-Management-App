@@ -64,7 +64,10 @@ import com.management.testsupport.FakeRepositories;
 import com.management.testsupport.InMemoryMongo;
 import com.management.testsupport.TestClock;
 import com.management.testsupport.TestGames;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -144,6 +147,10 @@ class KumiteGameServiceTest {
   }
 
   private KumiteGameService service(KumiteGameProperties properties) {
+    return service(properties, TestClock.FIXED);
+  }
+
+  private KumiteGameService service(KumiteGameProperties properties, Clock clock) {
     return new KumiteGameService(
         repository,
         new KumiteGameWriter(repository, TestGames.rules()),
@@ -151,7 +158,7 @@ class KumiteGameServiceTest {
         referees,
         properties,
         TestGames.rules(),
-        TestClock.FIXED);
+        clock);
   }
 
   private final KumiteGameService service = service(properties(Duration.ofMinutes(2), 3));
@@ -319,13 +326,13 @@ class KumiteGameServiceTest {
   }
 
   /**
-   * The versions are read without folding the history: a caller answering 304 needs nothing more.
-   * The fold, when asked for, reads nothing, so the read shows exactly the records the versions
-   * describe and a body matches its tag. Folds are counted through the result rules, which every
-   * fold of a game that is not VOIDED asks.
+   * The versions are read without the full fold: a caller answering 304 needs only them and whether
+   * the clock passed zero, which asks no result rule. The fold, when asked for, reads nothing, so
+   * the read shows exactly the records the versions describe and a body matches its tag. Folds are
+   * counted through the result rules, which every fold of a game that is not VOIDED asks.
    */
   @Test
-  void getVersioned_foldsNothing_andTheReadFoldsWhatItReadWithoutReadingAgain() {
+  void getVersioned_asksNoResultRule_andTheReadFoldsWhatItReadWithoutReadingAgain() {
     final String gameId = created();
     given(athletes.findAllVersioned(anyCollection()))
         .willReturn(Map.of(TestGames.AKA_ATHLETE, new Versioned<>(KENJI, 4)));
@@ -348,7 +355,7 @@ class KumiteGameServiceTest {
             TestClock.FIXED);
 
     VersionedGameRead versioned = watched.getVersioned(gameId);
-    assertThat(folds).as("the versions alone fold nothing").hasValue(0);
+    assertThat(folds).as("the versions ask no result rule").hasValue(0);
     clearInvocations(repository, athletes, referees);
 
     GameRead read = watched.read(versioned);
@@ -381,6 +388,37 @@ class KumiteGameServiceTest {
 
     assertThat(versioned.gameVersion()).isEqualTo(7);
     assertThat(service.read(versioned).version()).isEqualTo(versioned.gameVersion());
+  }
+
+  /**
+   * The game started at {@link TestClock#NOW} with 2 minutes, and nothing was sent since. Read 121
+   * s later, its clock has passed zero: the versions say so, and the read, folded at their instant,
+   * shows the time up. Nothing is written.
+   */
+  @Test
+  void getVersioned_saysWhenTheClockPassedZero_andTheReadIsFoldedAtItsInstant() {
+    String gameId = created();
+    service.recordClockAction(
+        gameId,
+        new NewClockAction("c1", Timer.MAIN, null, ClockActionKind.START, 120_000, null, null),
+        null,
+        TestGames.SCOREKEEPER);
+    given(athletes.findAllVersioned(anyCollection())).willReturn(Map.of());
+    given(referees.findAllVersioned(anyCollection())).willReturn(Map.of());
+    Instant later = TestClock.NOW.plusSeconds(121);
+    KumiteGameService afterZero =
+        service(properties(Duration.ofMinutes(2), 3), Clock.fixed(later, ZoneOffset.UTC));
+    long stored = storage.findById(KumiteGameDocument.class, gameId).orElseThrow().getVersion();
+
+    assertThat(service.getVersioned(gameId).pastZero()).isFalse();
+    VersionedGameRead versioned = afterZero.getVersioned(gameId);
+
+    assertThat(versioned.pastZero()).isTrue();
+    assertThat(versioned.readAt()).isEqualTo(later);
+    assertThat(versioned.gameVersion()).isEqualTo(stored);
+    GameRead read = afterZero.read(versioned);
+    assertThat(read.state().status()).isEqualTo(GameStatus.TIME_UP);
+    assertThat(read.serverTime()).isEqualTo(later);
   }
 
   /** One failing result rule must not take every game down with it. */
