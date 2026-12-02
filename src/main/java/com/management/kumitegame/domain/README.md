@@ -233,14 +233,30 @@ it runs, the time left, and the instant that was true. All times are whole milli
 | Action | Runs after | Time left after | Exchange |
 |---|---|---|---|
 | START | yes | unchanged | +1, main clock only, unless it was running |
-| PAUSE | no | the time shown | unchanged |
+| PAUSE | no | the time shown, within the PAUSE range | unchanged |
 | RESTART | no | the duration, or the medical time | unchanged |
 | ADD_TIME | unchanged | plus the amount | unchanged |
 | SET_TIME | no | the amount | unchanged |
 | TIME_UP | no | 0 | unchanged |
 
-- **The time shown is the fact.** Every clock action carries what the screen showed, and the server
-  warns when it is further from the derived clock than the tolerance.
+- **The time shown is checked, and a PAUSE is bounded by it.** Every clock action carries what the
+  screen showed, and the server warns when it is further from the derived clock than the tolerance.
+- **The PAUSE range.** A PAUSE of a running clock stops at the time shown when it lies from the
+  derived time less `timeShownToleranceMs`, up to the smaller of the derived time plus
+  `pauseDelayLimitMs` and the time left at the clock's last action. Outside it, the clock stops at
+  the derived time and the PAUSE warns `TIME_SHOWN_OUT_OF_TOLERANCE`. So network delay up to the
+  limit is honoured, and a client can never add time by pausing. A PAUSE is never refused: the clock
+  must stop. The limit is in the settings snapshot, 1 s by default: see `[facts]` in
+  `src/main/java/com/management/config/README.md`.
+- **The range is folded, not stored.** The entry keeps the time shown as sent, so the history and a
+  retry show it, while the clock folds the bounded time. A settings change before the start folds
+  an earlier medical PAUSE with the new tolerance, as `SETTINGS_CHANGE_AFTER_ENTRIES` says.
+- **The last action moves the bound.** A START on a running clock, such as a double tap, or an
+  ADD_TIME while it runs, takes the time left when it reached the server, so a PAUSE straight after
+  it is bound by that time. A PAUSE of a clock whose derived time reached zero before the TIME_UP
+  keeps up to the limit above zero.
+- **A game created before the limit existed has none.** Its PAUSE keeps the time shown, and warns
+  outside the tolerance, as it always did.
 - **TIME_UP is the screen's report of zero.** A second one changes nothing. Time put back after
   zero returns the game to FIGHTING, but only if the clock then has time left: SET_TIME to 0 stays
   TIME_UP.
@@ -283,7 +299,7 @@ change is not an entry, so its warning is only returned.
 
 | Warning | When | Article |
 |---|---|---|
-| `TIME_SHOWN_OUT_OF_TOLERANCE` | A clock action's time shown is outside the tolerance | |
+| `TIME_SHOWN_OUT_OF_TOLERANCE` | A clock action's time shown is outside the tolerance. For a PAUSE of a running clock, outside the PAUSE range instead, and the clock stopped at the derived time: see `[clock]` | |
 | `CLOCK_REMAINING_OUT_OF_TOLERANCE` | A score's, penalty's or SENSHU record's clock remaining is outside it. Not checked for an earlier exchange a video review names | |
 | `SCORE_BEFORE_START`, `SCORE_AFTER_RESULT` | The status matrix | |
 | `SCORE_AFTER_LATE_SCORE_WINDOW` | A score in TIME_UP later than the window after the zero | 8.10 |
@@ -329,9 +345,9 @@ retries. The check runs per game, inside the versioned save:
 - **A new field raises the schema version too.** A build that does not know a field ignores it on
   read and drops it on its next save, so after a rollback the data is gone. Raised, the older build
   refuses the game instead. Shape 2 added `senshuRecords`, shape 3 `statusChanges`, shape 4
-  `suggested` on each result, shape 5 `panelLimit` in the settings, and shape 6 `exchangeNamed` on
-  each score, penalty and SENSHU record; an older game reads with none, or as filled in for
-  `exchangeNamed`.
+  `suggested` on each result, shape 5 `panelLimit` in the settings, shape 6 `exchangeNamed` on
+  each score, penalty and SENSHU record, and shape 7 `pauseDelayLimitMs` in the settings; an older
+  game reads with none, or as filled in for `exchangeNamed`.
 - **The type hint follows the package.** Spring Data stores each document's class name in `_class`,
   so moving a document class changes it on every later write. A document whose name no longer loads
   still reads, through the declared type.
