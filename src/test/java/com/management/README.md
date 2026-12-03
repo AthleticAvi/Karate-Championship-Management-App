@@ -45,7 +45,9 @@ back after each drop, with a low cost hash, so hundreds of requests stay cheap. 
 started by hand gets the same Admin through `startApplication`.
 
 Logging restarts with each application started by hand, which removes any appender a test added
-before the start. Such a test reads `CapturedOutput` instead, or it passes with nothing to check.
+before the start. Such a test reads `CapturedOutput` instead, or it passes with nothing to check. That
+output is JSON after any test under `prod`, so a backslash or quote in it is escaped: match text that
+has none, such as a Windows folder's own name rather than its path.
 
 ## [contexts] Integration contexts
 
