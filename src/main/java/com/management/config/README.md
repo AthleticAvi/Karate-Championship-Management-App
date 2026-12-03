@@ -34,6 +34,8 @@ see `[datastore]`.
 
 `CorsProperties`: see `[cors]`.
 
+`UiFolderCheck`: see `[ui]`.
+
 `FirstAdminProperties`: see `[accounts]`.
 
 `AuditingConfiguration`: see `[auditing]`.
@@ -264,9 +266,20 @@ key, so there is no record here. The value is a Spring resource location, such a
 `file:C:/kumite/ui/`. The default is relative, so it is read from the working directory: started from
 the jar's folder, it is the `ui` folder beside the jar.
 
-The value replaces the framework's classpath locations, so nothing inside the jar is served. A
-missing folder does not stop startup, and logs nothing: every page and file answers 404 until it
-exists.
+The value replaces the framework's classpath locations, so nothing inside the jar is served.
+
+| The folder at startup | Result |
+|---|---|
+| Holds `index.html` | Starts, logs nothing |
+| Holds no readable `index.html` | Starts, one warning naming the folder. Every page answers 404 until the file is there |
+| Does not exist | Starts, one warning naming the folder, `UI_LOCATION` and the key. Every page and file answers 404 until it exists |
+
+Startup never stops on it, even on a path the file system refuses: the API works without a UI, and a
+hosted server may serve none.
+`UiFolderCheck` logs once the application is ready, and names the folder as resolved, so a relative
+one shows as the working directory makes it. It reads the folder from the framework's own binding,
+`WebProperties`. A value naming several folders warns only when none holds `index.html`, once for
+each. A folder filled after startup is served with no restart, and the warning is not taken back.
 
 ## [stream] A game's stream
 
