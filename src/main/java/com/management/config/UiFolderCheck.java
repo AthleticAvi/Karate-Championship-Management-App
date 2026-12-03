@@ -1,6 +1,7 @@
 package com.management.config;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.util.Arrays;
 import java.util.List;
 import org.slf4j.Logger;
@@ -50,13 +51,13 @@ class UiFolderCheck {
     for (Resource folder : folders) {
       if (folder.exists()) {
         log.warn(
-            "The UI folder {} holds no index.html, so every page answers 404. Copy the UI build"
-                + " into it.",
+            "The UI folder {} holds no readable index.html, so every page answers 404. Copy the"
+                + " UI build into it.",
             nameOf(folder));
       } else {
         log.warn(
-            "The UI folder {} does not exist, so every page answers 404. Set UI_LOCATION to the"
-                + " folder of the UI build.",
+            "The UI folder {} does not exist, so every page answers 404. Set UI_LOCATION"
+                + " (spring.web.resources.static-locations) to the folder of the UI build.",
             nameOf(folder));
       }
     }
@@ -70,12 +71,16 @@ class UiFolderCheck {
     }
   }
 
-  /** The absolute, normalised path of a folder on disk, or the framework's description of it. */
+  /**
+   * The absolute, normalised path of a folder on disk, or the framework's description of it, also
+   * for a path the file system refuses, such as a quote in it on Windows: the check never stops
+   * startup.
+   */
   private static String nameOf(Resource folder) {
     if (folder.isFile()) {
       try {
         return folder.getFile().toPath().toAbsolutePath().normalize().toString();
-      } catch (IOException notOnDisk) {
+      } catch (IOException | InvalidPathException notOnDisk) {
         return folder.getDescription();
       }
     }

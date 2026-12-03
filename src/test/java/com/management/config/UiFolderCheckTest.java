@@ -65,7 +65,8 @@ class UiFolderCheckTest {
           assertThat(line.getFormattedMessage())
               .contains(missing.toString())
               .contains("does not exist")
-              .contains("UI_LOCATION");
+              .contains("UI_LOCATION")
+              .contains("spring.web.resources.static-locations");
         });
   }
 
@@ -82,7 +83,7 @@ class UiFolderCheckTest {
           assertThat(line.getLevel()).isEqualTo(Level.WARN);
           assertThat(line.getFormattedMessage())
               .contains(empty.toString())
-              .contains("holds no index.html");
+              .contains("holds no readable index.html");
         });
   }
 
@@ -107,6 +108,19 @@ class UiFolderCheckTest {
                 .contains(Path.of(relative).toAbsolutePath().toString()));
   }
 
+  /**
+   * A character the file system refuses, as {@code |} is on Windows, still gets the warning: the
+   * check never stops startup.
+   */
+  @Test
+  void folderWithCharacterTheFileSystemRefuses_logsOneWarningNamingIt() {
+    check("file:bad|name-" + temp.getFileName() + "/");
+
+    assertThat(lines.list)
+        .singleElement()
+        .satisfies(line -> assertThat(line.getFormattedMessage()).contains("bad|name"));
+  }
+
   /** The framework serves {@code index.html} from the first folder that holds it. */
   @Test
   void severalFolders_oneWithIndex_logsNothing() throws IOException {
@@ -127,6 +141,8 @@ class UiFolderCheckTest {
         .satisfiesExactly(
             first -> assertThat(first).contains(missing.toString()).contains("does not exist"),
             second ->
-                assertThat(second).contains(empty.toString()).contains("holds no index.html"));
+                assertThat(second)
+                    .contains(empty.toString())
+                    .contains("holds no readable index.html"));
   }
 }
