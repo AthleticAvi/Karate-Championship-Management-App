@@ -14,10 +14,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
 
@@ -32,6 +35,7 @@ import org.springframework.context.ConfigurableApplicationContext;
  * <p>Over real HTTP, because a page forwards to {@code index.html}, and only a real server follows
  * the forward and puts it through the security chain again.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class SinglePageAppIT extends IntegrationTestBase {
 
   /** What a browser sends for a page. */
@@ -111,15 +115,21 @@ class SinglePageAppIT extends IntegrationTestBase {
   }
 
   /**
-   * A build copied in after startup is served at once, at {@code /} too, with no restart. Started
-   * by hand, because the folder must be empty when the application starts.
+   * A folder with no page at startup is named in a warning, and a build copied in after startup is
+   * served at once, at {@code /} too, with no restart. Started by hand, because the folder must be
+   * empty when the application starts. The output, because logging restarts with the application.
    */
   @Test
-  void folderFilledAfterStartup_isServedWithNoRestart(@TempDir Path folder) throws Exception {
+  void folderFilledAfterStartup_isServedWithNoRestart(@TempDir Path folder, CapturedOutput output)
+      throws Exception {
     try (ConfigurableApplicationContext application =
         startApplication(
             replicaSetUri(),
             Map.of("spring.web.resources.static-locations", folder.toUri().toString()))) {
+      assertThat(output.getAll().lines().filter(line -> line.contains(folder.toString())))
+          .singleElement()
+          .satisfies(line -> assertThat(line).contains("WARN").contains("holds no index.html"));
+
       Files.writeString(folder.resolve(PAGE), placeholder(PAGE));
 
       for (String page : new String[] {"/", "/control"}) {
