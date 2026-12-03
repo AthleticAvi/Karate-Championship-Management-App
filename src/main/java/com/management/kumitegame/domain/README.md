@@ -264,7 +264,7 @@ it runs, the time left, and the instant that was true. All times are whole milli
 
 | Action | Runs after | Time left after | Exchange |
 |---|---|---|---|
-| START | yes | unchanged | +1, main clock only, unless it was running. In TIME_UP, the main clock changes nothing: see `[status]` |
+| START | yes, but the main clock in TIME_UP: see `[status]` | unchanged | +1, main clock only, unless it was running or the game is TIME_UP |
 | PAUSE | no | the time shown, within the PAUSE range | unchanged |
 | RESTART | no | the duration, or the medical time | unchanged |
 | ADD_TIME | unchanged | plus the amount | unchanged |
