@@ -365,6 +365,9 @@ public final class KumiteGame {
     refuseIfFinal(EntryKind.CLOCK_ACTION, state);
     requireWellFormed(action);
     List<Warning> raised = admit(EntryKind.CLOCK_ACTION, state);
+    if (action.timer() == Timer.MAIN && action.action().isStartAfterTimeUp(state.status())) {
+      raised.add(Warning.START_AFTER_TIME_UP);
+    }
     raised.addAll(also);
     ClockTolerance.checkTimeShown(
         state.clock(action.timer(), action.side()),

@@ -213,6 +213,9 @@ final class GameFold {
               settings.medicalTimeMs()));
       return;
     }
+    if (action.action().isStartAfterTimeUp(status)) {
+      return;
+    }
     boolean wasRunning = mainClock.running();
     Instant reachedZero = mainClock.zeroBefore(at, 0);
     mainClock =
