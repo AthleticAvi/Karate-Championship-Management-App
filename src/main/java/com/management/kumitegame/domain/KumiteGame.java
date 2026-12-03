@@ -660,15 +660,30 @@ public final class KumiteGame {
    * this game, so nothing is written. The warnings answer in the order of the steps. A retry of a
    * command that landed replays every step, a skipped TIME_UP included, so it writes nothing.
    *
+   * <p><strong>Refused:</strong> two steps sharing an id, which no retry could tell apart, and an
+   * approval on record with a step before it that is not. The approval is recorded last and only
+   * with the rest, so its id on record means the ending landed: a new step then would leave the
+   * game with a result no approval follows.
+   *
    * @param role the role the signed-in account acts under, as an APPROVE sent alone passes it
    */
   public Recorded recordEnding(NewEnding ending, ActingRole role, String recordedBy, Instant now) {
+    if (Stream.of(ending.timeUpId(), ending.result().id(), ending.approvalId()).distinct().count()
+        != 3) {
+      throw new InvalidGameRequestException("Each step of an ending needs an id of its own.");
+    }
     Recorded timeUp =
         isOnRecord(ending.timeUpId()) || stateFor(now).status() == GameStatus.FIGHTING
             ? recordClockAction(ending.timeUp(), recordedBy, now)
             : Recorded.nothing();
     Recorded result = recordResult(ending.result(), recordedBy, now);
     Recorded approval = recordStatusChange(ending.approval(), role, recordedBy, now);
+    if (approval.replayed() && !(timeUp.replayed() && result.replayed())) {
+      throw new ActionRefusedException(
+          "Entry id "
+              + ending.approvalId()
+              + " already approved this game: an ending is retried with every step as first sent.");
+    }
     List<Warning> raised = new ArrayList<>(timeUp.raisedWarnings());
     raised.addAll(result.raisedWarnings());
     raised.addAll(approval.raisedWarnings());

@@ -814,7 +814,7 @@ class KumiteGameServiceTest {
     assertThat(published).isEmpty();
   }
 
-  /** The approval is refused after the TIME_UP and the result were applied: none of them lands. */
+  /** The approval, under the START's id, is refused after the other steps applied: none lands. */
   @Test
   void ending_withRefusedLastStep_writesNothing() {
     String gameId = started();
@@ -822,7 +822,7 @@ class KumiteGameServiceTest {
     assertThatThrownBy(() ->
             service.recordEnding(
                 gameId,
-                ending("r1"),
+                ending("c1"),
                 service.get(gameId).version(),
                 ActingRole.SCOREKEEPER,
                 TestGames.SCOREKEEPER))

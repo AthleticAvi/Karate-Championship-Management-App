@@ -231,9 +231,9 @@ class EndingTest {
         .hasMessageContaining("APPROVED");
   }
 
-  /** The approval is the last step, refused after the TIME_UP and the result were applied. */
+  /** No retry could tell two steps under one id apart. */
   @Test
-  void approvalWithTheResultsId_isRefused() {
+  void stepsSharingAnId_areRefused() {
     start();
 
     assertThatThrownBy(() ->
@@ -244,7 +244,50 @@ class EndingTest {
                     new NewResult("r1", Outcome.WIN, Side.AKA, ResultReason.KIKEN, null, false),
                     "r1"),
                 at(60)))
+        .isInstanceOf(InvalidGameRequestException.class)
+        .hasMessageContaining("id of its own");
+  }
+
+  /** The approval is the last step, refused after the TIME_UP and the result were applied. */
+  @Test
+  void approvalWithAnEarlierEntrysId_isRefused() {
+    start();
+
+    assertThatThrownBy(() ->
+            end(
+                new NewEnding(
+                    "t1",
+                    60_000,
+                    new NewResult("r1", Outcome.WIN, Side.AKA, ResultReason.KIKEN, null, false),
+                    "c1"),
+                at(60)))
         .isInstanceOf(ActionRefusedException.class)
-        .hasMessageContaining("r1");
+        .hasMessageContaining("c1");
+  }
+
+  /**
+   * After an Admin reopens an ended game, an ending with a new result under the old approval's id
+   * would leave the result unapproved: refused.
+   */
+  @Test
+  void newResult_underAnApprovalOnRecord_isRefused() {
+    start();
+    end(kiken(60_000), at(60));
+    game.recordStatusChange(
+        new NewStatusChange("o1", StatusChangeKind.REOPEN, "protest accepted"),
+        ActingRole.ADMIN,
+        "admin",
+        at(70));
+
+    assertThatThrownBy(() ->
+            end(
+                new NewEnding(
+                    "t1",
+                    60_000,
+                    new NewResult("r2", Outcome.WIN, Side.AO, ResultReason.KIKEN, null, false),
+                    "a1"),
+                at(80)))
+        .isInstanceOf(ActionRefusedException.class)
+        .hasMessageContaining("a1");
   }
 }

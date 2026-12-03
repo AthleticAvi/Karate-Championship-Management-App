@@ -219,6 +219,14 @@ while DECIDED, or any medical timer action.
   - **A retry replays every step.** A TIME_UP whose id is on record answers as a retry; one skipped
     the first time is skipped again. One whose result was recorded alone earlier under the same id
     replays that step and records the rest.
+  - **Refused:** two steps under one id, a 400, since no retry could tell them apart; and an
+    approval whose id is on record while a step before it is new, a 409. The approval is recorded
+    last and only with the rest, so a new result under it, such as after an Admin's reopen, would
+    stand unapproved.
+  - **The result follows the TIME_UP,** exactly as the three actions sent in turn. So a
+    disqualification recorded with time left is checked against the suggestion the time up
+    brings, and can warn `RESULT_DIFFERS_FROM_SUGGESTION` where the same result sent alone while
+    FIGHTING would not.
 
 `EntryKind` holds which actions each status accepts:
 

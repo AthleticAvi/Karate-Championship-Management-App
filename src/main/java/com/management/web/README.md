@@ -679,8 +679,8 @@ They may use `domain` enums, and `Account.USERNAME_PATTERN`, so the rule for a u
   `expectedVersion`; `ClockActionRequest` takes it for SET_TIME only. `KumiteGameResponse` carries
   `version`.
 - `EndingRequest` is flat: the fields of a TIME_UP, a result and an APPROVE, each step with an id
-  of its own, `timeUpId`, `resultId` and `approvalId`. `timeUpId` is required even when no TIME_UP
-  is recorded, and is then never checked. Its `raisedWarnings` are every step's, in the order of the
+  of its own, `timeUpId`, `resultId` and `approvalId`. The three ids must differ, or it answers 400.
+  `timeUpId` is required even when no TIME_UP is recorded. Its `raisedWarnings` are every step's, in the order of the
   steps, with no entry named: the full view shows which entry raised each.
 - `@Schema` on them feeds the API description and nothing else: see `[description]`.
 - Requests stop at the gateway. No `service` package imports them: a strict rule,
