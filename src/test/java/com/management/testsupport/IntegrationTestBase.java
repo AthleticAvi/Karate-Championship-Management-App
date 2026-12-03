@@ -245,6 +245,7 @@ public abstract class IntegrationTestBase {
     Map<String, String> all = new LinkedHashMap<>();
     all.put("server.port", "0");
     all.put("spring.mongodb.uri", uri);
+    all.put("spring.web.resources.static-locations", uiPlaceholder());
     all.putAll(firstAdminSettings());
     all.putAll(settings);
     String[] args =

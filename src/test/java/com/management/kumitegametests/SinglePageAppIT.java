@@ -126,9 +126,13 @@ class SinglePageAppIT extends IntegrationTestBase {
         startApplication(
             replicaSetUri(),
             Map.of("spring.web.resources.static-locations", folder.toUri().toString()))) {
-      assertThat(output.getAll().lines().filter(line -> line.contains(folder.toString())))
+      assertThat(output.getAll().lines().filter(line -> line.contains("UiFolderCheck")))
           .singleElement()
-          .satisfies(line -> assertThat(line).contains("WARN").contains("holds no index.html"));
+          .satisfies(line ->
+              assertThat(line)
+                  .contains("WARN")
+                  .contains(folder.toString())
+                  .contains("holds no readable index.html"));
 
       Files.writeString(folder.resolve(PAGE), placeholder(PAGE));
 
