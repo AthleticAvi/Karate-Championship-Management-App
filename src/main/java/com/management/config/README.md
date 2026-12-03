@@ -271,10 +271,11 @@ The value replaces the framework's classpath locations, so nothing inside the ja
 | The folder at startup | Result |
 |---|---|
 | Holds `index.html` | Starts, logs nothing |
-| Holds no `index.html` | Starts, one warning naming the folder. Every page answers 404 until the file is there |
-| Does not exist | Starts, one warning naming the folder and `UI_LOCATION`. Every page and file answers 404 until it exists |
+| Holds no readable `index.html` | Starts, one warning naming the folder. Every page answers 404 until the file is there |
+| Does not exist | Starts, one warning naming the folder, `UI_LOCATION` and the key. Every page and file answers 404 until it exists |
 
-Startup never stops on it: the API works without a UI, and a hosted server may serve none.
+Startup never stops on it, even on a path the file system refuses: the API works without a UI, and a
+hosted server may serve none.
 `UiFolderCheck` logs once the application is ready, and names the folder as resolved, so a relative
 one shows as the working directory makes it. It reads the folder from the framework's own binding,
 `WebProperties`. A value naming several folders warns only when none holds `index.html`, once for
