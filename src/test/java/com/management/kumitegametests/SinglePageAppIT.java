@@ -117,7 +117,8 @@ class SinglePageAppIT extends IntegrationTestBase {
   /**
    * A folder with no page at startup is named in a warning, and a build copied in after startup is
    * served at once, at {@code /} too, with no restart. Started by hand, because the folder must be
-   * empty when the application starts. The output, because logging restarts with the application.
+   * empty when the application starts. The output, because logging restarts with the application,
+   * and only the folder's own name, because an earlier test under {@code prod} leaves it JSON.
    */
   @Test
   void folderFilledAfterStartup_isServedWithNoRestart(@TempDir Path folder, CapturedOutput output)
@@ -131,7 +132,7 @@ class SinglePageAppIT extends IntegrationTestBase {
           .satisfies(line ->
               assertThat(line)
                   .contains("WARN")
-                  .contains(folder.toString())
+                  .contains(folder.getFileName().toString())
                   .contains("holds no readable index.html"));
 
       Files.writeString(folder.resolve(PAGE), placeholder(PAGE));
