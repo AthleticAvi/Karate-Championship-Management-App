@@ -402,6 +402,65 @@ class KumiteGameTest {
       assertThat(game.state(T0).timeUpAt()).isNull();
     }
 
+    /**
+     * A START at 0:00, such as a late double tap at the buzzer, is recorded with a warning. The
+     * clock stays stopped at zero and no exchange opens, so a later score takes the last one.
+     */
+    @Test
+    void startAfterTimeUp_isRecordedWithWarning_andChangesNothing() {
+      start();
+      clock(ClockActionKind.TIME_UP, 0, null, at(120));
+
+      Recorded late = clock(ClockActionKind.START, 0, null, at(121));
+
+      assertThat(late.raisedWarnings()).containsExactly(Warning.START_AFTER_TIME_UP);
+      assertThat(game.entriesInOrder().getLast().entry().meta().raisedWarnings())
+          .containsExactly(Warning.START_AFTER_TIME_UP);
+      assertStoppedAtZeroInTheFirstExchange(at(120));
+    }
+
+    /** The scorekeeper's tap at 0:00 meets a clock the server ran out, with no TIME_UP sent. */
+    @Test
+    void startAfterDerivedTimeUp_isRecordedWithWarning_andChangesNothing() {
+      start();
+
+      Recorded late = clock(ClockActionKind.START, 0, null, at(125));
+
+      assertThat(late.raisedWarnings()).containsExactly(Warning.START_AFTER_TIME_UP);
+      assertStoppedAtZeroInTheFirstExchange(at(120));
+    }
+
+    private void assertStoppedAtZeroInTheFirstExchange(Instant timeUpAt) {
+      GameState state = game.state(at(130));
+      assertThat(state.status()).isEqualTo(GameStatus.TIME_UP);
+      assertThat(state.timeUpAt()).isEqualTo(timeUpAt);
+      assertThat(state.mainClock().running()).isFalse();
+      assertThat(state.mainClock().remainingAt(at(130))).isZero();
+      assertThat(state.exchange()).isEqualTo(1);
+      score(Side.AKA, ScoreLevel.YUKO, null, at(130));
+      assertThat(((Score) game.entriesInOrder().getLast().entry()).exchange()).isEqualTo(1);
+    }
+
+    /** Time put back after a START at 0:00 leaves the clock stopped until the next START. */
+    @ParameterizedTest
+    @CsvSource({"ADD_TIME, 10000", "RESTART, ", "SET_TIME, 30000"})
+    void timePutBackAfterStartAtZero_returnsToFighting_withTheClockStopped(
+        ClockActionKind action, @Nullable Long amount) {
+      start();
+      clock(ClockActionKind.TIME_UP, 0, null, at(120));
+      clock(ClockActionKind.START, 0, null, at(121));
+
+      clock(action, 0, amount, at(130));
+
+      GameState state = game.state(at(140));
+      assertThat(state.status()).isEqualTo(GameStatus.FIGHTING);
+      assertThat(state.timeUpAt()).isNull();
+      assertThat(state.mainClock().running()).isFalse();
+      assertThat(state.exchange()).isEqualTo(1);
+      clock(ClockActionKind.START, state.mainClock().remainingAt(at(140)), null, at(140));
+      assertThat(game.state(at(140)).exchange()).isEqualTo(2);
+    }
+
     /** A START on a clock already running, such as a double tap, opens no new exchange. */
     @Test
     void startWhileRunning_opensNoExchange() {

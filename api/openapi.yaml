@@ -2816,6 +2816,7 @@ components:
             - CHUI_OVER_LIMIT
             - HANSOKU_WITHOUT_HANSOKU_CHUI
             - CLOCK_ACTION_AFTER_RESULT
+            - START_AFTER_TIME_UP
             - CLOCK_INTERRUPTED
             - ASSIGNMENT_AFTER_START
             - SETTINGS_CHANGE_AFTER_ENTRIES
@@ -2853,6 +2854,7 @@ components:
           - CHUI_OVER_LIMIT
           - HANSOKU_WITHOUT_HANSOKU_CHUI
           - CLOCK_ACTION_AFTER_RESULT
+          - START_AFTER_TIME_UP
           - CLOCK_INTERRUPTED
           - ASSIGNMENT_AFTER_START
           - SETTINGS_CHANGE_AFTER_ENTRIES
@@ -3085,6 +3087,7 @@ components:
             - CHUI_OVER_LIMIT
             - HANSOKU_WITHOUT_HANSOKU_CHUI
             - CLOCK_ACTION_AFTER_RESULT
+            - START_AFTER_TIME_UP
             - CLOCK_INTERRUPTED
             - ASSIGNMENT_AFTER_START
             - SETTINGS_CHANGE_AFTER_ENTRIES

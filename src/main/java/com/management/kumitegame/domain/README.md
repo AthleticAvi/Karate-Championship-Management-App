@@ -183,6 +183,15 @@ Only the main clock and the status changes move the status: the clock never ends
 not in the table changes no status, such as START in TIME_UP, TIME_UP before the start, a result
 while DECIDED, or any medical timer action.
 
+- **A main-clock START in TIME_UP changes nothing.** A late double tap at the buzzer is recorded
+  with `START_AFTER_TIME_UP`, but the clock stays stopped at zero and no exchange opens, so a later
+  score or penalty takes the last exchange. It holds for a time up the clock reached on its own
+  too. Time put back still returns the game to FIGHTING, with the clock stopped until the next
+  START. Only the game's own status counts: while DECIDED, a START warns
+  `CLOCK_ACTION_AFTER_RESULT` and starts the clock as any START does. Stored history folds under this rule, so
+  a game stored with such a START reads one exchange fewer from it on, and the entry carries no
+  warning.
+
 - **The status before the result** is where the clock has taken it. A clock action while DECIDED
   is recorded with a warning and leaves the game DECIDED, but moves the status a reopen returns
   to. A game decided by KIKEN before the start, then started, reopens to FIGHTING, so its rules
@@ -234,7 +243,7 @@ while DECIDED, or any medical timer action.
 |---|---|---|---|---|---|---|
 | score | warn | yes | yes, warn after the late-score window | warn | refuse | refuse |
 | penalty | yes | yes | yes | yes | refuse | refuse |
-| clock action | yes | yes | yes | warn | refuse | refuse |
+| clock action | yes | yes | yes; warn for a main-clock START, which changes nothing | warn | refuse | refuse |
 | SENSHU record | warn | yes | yes | warn | refuse | refuse |
 | amendment | yes | yes | yes | yes | refuse | refuse |
 | assignment | yes | warn | warn | warn | refuse | refuse |
@@ -255,7 +264,7 @@ it runs, the time left, and the instant that was true. All times are whole milli
 
 | Action | Runs after | Time left after | Exchange |
 |---|---|---|---|
-| START | yes | unchanged | +1, main clock only, unless it was running |
+| START | yes, but the main clock in TIME_UP: see `[status]` | unchanged | +1, main clock only, unless it was running or the game is TIME_UP |
 | PAUSE | no | the time shown, within the PAUSE range | unchanged |
 | RESTART | no | the duration, or the medical time | unchanged |
 | ADD_TIME | unchanged | plus the amount | unchanged |
@@ -379,6 +388,7 @@ change is not an entry, so its warning is only returned.
 | `SENSHU_HOLDER_AVOIDING_COMBAT` | A penalty to the holder, in the final window, that names an avoiding-combat infraction, whatever its level. Not checked without an infraction | 12.2.8, 10.4.16 |
 | `SENSHU_HOLDER_WITHOUT_UNOPPOSED_SCORE` | A CANCEL of the holder's score that leaves the holder no standing score in an exchange where the opponent has none. A score before the start belongs to no exchange | 12.2.2 |
 | `CLOCK_ACTION_AFTER_RESULT`, `ASSIGNMENT_AFTER_START`, `RESULT_BEFORE_START`, `RESULT_WHILE_DECIDED` | The status matrix | |
+| `START_AFTER_TIME_UP` | A main-clock START in TIME_UP. The clock stays stopped at zero and no exchange opens: see `[status]` | |
 | `CLOCK_INTERRUPTED` | The PAUSE the application appends at a restart to a main clock left running, at the time it had at the entry recorded last: see `[clock]` | |
 | `SETTINGS_CHANGE_AFTER_ENTRIES` | A settings change after any entry but an assignment: those entries are now folded with the new values, and their stored warnings were raised under the old ones. Returned, never stored | |
 | `RESULT_DIFFERS_FROM_SUGGESTION` | A result that does not agree with the suggestion. Never KIKEN; with no suggestion, anything but SHIKKAKU | 12.2 |

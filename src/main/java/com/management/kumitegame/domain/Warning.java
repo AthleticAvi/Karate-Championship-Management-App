@@ -19,6 +19,11 @@ public enum Warning {
   HANSOKU_WITHOUT_HANSOKU_CHUI,
   CLOCK_ACTION_AFTER_RESULT,
   /**
+   * A main-clock START once the game is TIME_UP, such as a late double tap at the buzzer. The clock
+   * stays stopped at zero and no exchange opens.
+   */
+  START_AFTER_TIME_UP,
+  /**
    * The main clock was left running when the application stopped, and was paused at the time it had
    * at the entry recorded last. The scorekeeper confirms the time.
    */
