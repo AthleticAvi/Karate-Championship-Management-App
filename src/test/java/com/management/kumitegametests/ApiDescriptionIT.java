@@ -174,6 +174,11 @@ class ApiDescriptionIT {
         .containsExactly("200", "400", "401", "403", "404", "409", "413", "415", "500");
     assertThat(response("post", GAME + "/status-changes", "409").get("description").asString())
         .contains("current", "expectedVersion");
+    assertThat(statusesOf(operation("post", GAME + "/endings")))
+        .as("no step of an ending is an Admin's move, so it states no 403")
+        .containsExactly("200", "400", "401", "404", "409", "413", "415", "500");
+    assertThat(response("post", GAME + "/endings", "409").get("description").asString())
+        .contains("current", "expectedVersion");
     assertThat(statusesOf(operation("get", REFEREE))).containsExactly("200", "401", "404", "500");
     assertThat(statusesOf(operation("put", REFEREE)))
         .containsExactly("200", "400", "401", "403", "404", "409", "413", "415", "500");
@@ -286,6 +291,7 @@ class ApiDescriptionIT {
             "AmendmentRequest",
             "ResultRequest",
             "StatusChangeRequest",
+            "EndingRequest",
             "KumiteGameRequest")) {
       assertThat(schema(request).get("properties").propertyNames())
           .doesNotContain("recordedBy", "recordedAt", "order");
@@ -294,7 +300,8 @@ class ApiDescriptionIT {
 
   @Test
   void signedInIdentity_staysOutOfTheParameters() {
-    for (String path : List.of(GAME + "/scores", GAME + "/results", GAME + "/status-changes")) {
+    for (String path :
+        List.of(GAME + "/scores", GAME + "/results", GAME + "/status-changes", GAME + "/endings")) {
       List<String> names = new ArrayList<>();
       operation("post", path).get("parameters").forEach(p -> names.add(p.get("name").asString()));
 
@@ -556,7 +563,8 @@ class ApiDescriptionIT {
   /** An absolute action needs the version it was chosen against; an append takes none. */
   @Test
   void absoluteActions_requireTheVersionTheyWereChosenAgainst() {
-    for (String request : List.of("SettingsRequest", "ResultRequest", "StatusChangeRequest")) {
+    for (String request :
+        List.of("SettingsRequest", "ResultRequest", "StatusChangeRequest", "EndingRequest")) {
       assertThat(namesOf(schema(request).get("required"))).contains("expectedVersion");
       assertThat(
               schema(request)
@@ -1364,6 +1372,13 @@ class ApiDescriptionIT {
             "StatusChangeRequest",
             """
             {"id": "w1", "kind": "APPROVE", "reason": null, "expectedVersion": 0}
+            """),
+        Map.entry(
+            "EndingRequest",
+            """
+            {"timeUpId": "w1", "timeShownMs": 0, "resultId": "w2", "outcome": "WIN",
+             "winner": "AKA", "reason": "POINTS", "reasonDetail": null,
+             "bothDisqualified": false, "approvalId": "w3", "expectedVersion": 0}
             """));
   }
 

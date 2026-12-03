@@ -76,6 +76,7 @@ class SecurityRulesSliceTest extends WebSliceTestBase {
           Map.entry("POST " + ONE_GAME + "/amendments", SCOREKEEPER),
           Map.entry("POST " + ONE_GAME + "/results", SCOREKEEPER),
           Map.entry("POST " + ONE_GAME + "/status-changes", SCOREKEEPER),
+          Map.entry("POST " + ONE_GAME + "/endings", SCOREKEEPER),
           Map.entry("GET /api/v1/me", SCOREKEEPER),
           Map.entry("POST " + ATHLETES, ADMIN),
           Map.entry("PUT " + ONE_ATHLETE, ADMIN),

@@ -13,6 +13,7 @@ import com.management.kumitegame.domain.KumiteGame;
 import com.management.kumitegame.domain.NewAmendment;
 import com.management.kumitegame.domain.NewAssignment;
 import com.management.kumitegame.domain.NewClockAction;
+import com.management.kumitegame.domain.NewEnding;
 import com.management.kumitegame.domain.NewGame;
 import com.management.kumitegame.domain.NewPenalty;
 import com.management.kumitegame.domain.NewResult;
@@ -233,6 +234,20 @@ public final class KumiteGameMapper {
 
   public static NewStatusChange toNewStatusChange(StatusChangeRequest request) {
     return new NewStatusChange(request.id(), request.kind(), request.reason());
+  }
+
+  public static NewEnding toNewEnding(EndingRequest request) {
+    return new NewEnding(
+        request.timeUpId(),
+        request.timeShownMs(),
+        new NewResult(
+            request.resultId(),
+            request.outcome(),
+            request.winner(),
+            request.reason(),
+            request.reasonDetail(),
+            request.bothDisqualified()),
+        request.approvalId());
   }
 
   private static SettingsResponse settings(Settings settings) {

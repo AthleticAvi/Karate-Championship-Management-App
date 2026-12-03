@@ -38,8 +38,9 @@ public final class ApiAccess {
    * game's changes, each the public view: a browser's stream cannot send credentials. A game's full
    * view, with who recorded what and the warnings, is a Scorekeeper's or an Admin's. Athletes
    * follow the referee levels. A status change admits both, because which role a move needs depends
-   * on the game's status: the game refuses an Admin's move from a Scorekeeper. Any account may ask
-   * who it is, which is how a client checks credentials.
+   * on the game's status: the game refuses an Admin's move from a Scorekeeper. An ending admits
+   * both, as the result and the approval it records do. Any account may ask who it is, which is how
+   * a client checks credentials.
    */
   public static final List<Rule> RULES =
       List.of(
@@ -61,6 +62,7 @@ public final class ApiAccess {
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.AMENDMENTS, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.RESULTS, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.STATUS_CHANGES, Level.SCOREKEEPER),
+          new Rule(HttpMethod.POST, ONE_GAME + ApiPaths.ENDINGS, Level.SCOREKEEPER),
           new Rule(HttpMethod.GET, ME, Level.SCOREKEEPER),
           new Rule(HttpMethod.POST, ATHLETES, Level.ADMIN),
           new Rule(HttpMethod.PUT, ONE_ATHLETE, Level.ADMIN),

@@ -35,6 +35,7 @@ import com.management.kumitegame.domain.InvalidGameRequestException;
 import com.management.kumitegame.domain.KumiteGame;
 import com.management.kumitegame.domain.NewAmendment;
 import com.management.kumitegame.domain.NewClockAction;
+import com.management.kumitegame.domain.NewEnding;
 import com.management.kumitegame.domain.NewGame;
 import com.management.kumitegame.domain.NewPenalty;
 import com.management.kumitegame.domain.NewResult;
@@ -1066,6 +1067,38 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
         .recordStatusChange("game-1", expected, VERSION, ActingRole.SCOREKEEPER, "kenta");
   }
 
+  /** Each step's fields go to its own step, and the recorder comes from the account. */
+  @Test
+  void ending_isMappedWhole_andAnswersTheGame() throws Exception {
+    NewEnding expected =
+        new NewEnding(
+            "t1",
+            0,
+            new NewResult("r1", Outcome.WIN, Side.AO, ResultReason.KIKEN, "10 seconds", true),
+            "a1");
+    given(
+            kumiteGameService()
+                .recordEnding("game-1", expected, VERSION, ActingRole.SCOREKEEPER, "kenta"))
+        .willReturn(voided());
+
+    mockMvc
+        .perform(
+            post(GAME + "/endings", "game-1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"timeUpId": "t1", "timeShownMs": 0, "resultId": "r1", "outcome": "WIN",
+                     "winner": "AO", "reason": "KIKEN", "reasonDetail": "10 seconds",
+                     "bothDisqualified": true, "approvalId": "a1", "expectedVersion": 7}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.game.status").value("VOIDED"));
+
+    then(kumiteGameService())
+        .should()
+        .recordEnding("game-1", expected, VERSION, ActingRole.SCOREKEEPER, "kenta");
+  }
+
   /** The role comes from the signed-in account, by the account role's name. */
   @Test
   @WithMockUser(username = "aiko", roles = "ADMIN")
@@ -1149,7 +1182,10 @@ class KumiteGameControllerSliceTest extends WebSliceTestBase {
             + " 1000}",
         "POST|results|{\"id\": \"r1\", \"outcome\": \"DRAW\", \"reason\": \"HIKIWAKE\","
             + " \"bothDisqualified\": false}",
-        "POST|status-changes|{\"id\": \"z1\", \"kind\": \"APPROVE\"}"
+        "POST|status-changes|{\"id\": \"z1\", \"kind\": \"APPROVE\"}",
+        "POST|endings|{\"timeUpId\": \"t1\", \"timeShownMs\": 0, \"resultId\": \"r1\","
+            + " \"outcome\": \"DRAW\", \"reason\": \"HIKIWAKE\", \"bothDisqualified\": false,"
+            + " \"approvalId\": \"a1\"}"
       })
   void absoluteActionWithoutVersion_isRefusedNamingTheField(
       String method, String resource, String body) throws Exception {

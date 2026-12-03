@@ -129,6 +129,7 @@ One game is one document, so every action is one atomic write, with no transacti
 | Score, penalty, clock action but SET_TIME, SENSHU record, assignment, amendment, the PAUSE of a clock left running | One `kumiteGame` document | `KumiteGame`: refusals, then warnings | Version, bounded retry | `w=majority` |
 | SET_TIME, result, settings change | One `kumiteGame` document | `KumiteGame`: the status matrix | `expectedVersion` equals the stored one, then the versioned save; no retry; 409 with the game as it stands | `w=majority` |
 | Approve, reopen, void | One `kumiteGame` document | `KumiteGame`: the status move and the role | `expectedVersion` equals the stored one, then the versioned save; no retry; 409 with the game as it stands | `w=majority` |
+| Ending: TIME_UP while FIGHTING, result, approve | One `kumiteGame` document, all three entries or none | `KumiteGame`: each step's own checks, in order | `expectedVersion` equals the stored one, then the versioned save; no retry; 409 with the game as it stands | `w=majority` |
 | Create a game | One new `kumiteGame` document | Athletes and referees exist, read first; `KumiteGame`: each referee once, the panel within its limit | Insert | `w=majority` |
 | Create, update an athlete or referee | One document | The domain type | Version | `w=majority` |
 | Delete an athlete or referee | One document | No game names it, read first | None | `w=majority` |
@@ -154,6 +155,10 @@ One game is one document, so every action is one atomic write, with no transacti
   which writes nothing. A settings change has no entry id, so one sent again after it landed
   answers 409.
 - **A retried entry writes nothing.** The writer skips the save when the domain answers a replay.
+- **An ending is one action of three steps.** Each step appends to the game the writer read, and a
+  step the game refuses throws before the save, so the steps before it are discarded with that
+  game. It answers as a replay only when every step does: a TIME_UP it skips counts as one, so a
+  retry of an ending that landed on a game already time up still writes nothing.
 - **A write that lands is published once, after the save.** `KumiteGameService` publishes it when
   the writer returns, never inside an attempt, so an append retried after a lost race publishes
   once, and a replay, a refusal or a 409 publishes nothing. The listeners run on the writer's

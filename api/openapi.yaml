@@ -1498,6 +1498,115 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
       security:
       - basicAuth: []
+  /api/v1/kumite-games/{gameId}/endings:
+    post:
+      tags:
+      - kumite-game-controller
+      operationId: recordEnding
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EndingRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordedResponse"
+        "409":
+          description: "Conflict. Refused, or the game changed since expectedVersion:\
+            \ then `current` holds the game as it now stands"
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "400":
+          description: Bad Request
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: Not Found
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "413":
+          description: Content Too Large
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "415":
+          description: Unsupported Media Type
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: Internal Server Error
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "401":
+          description: Unauthorized
+          headers:
+            X-Correlation-ID:
+              description: Ties this answer to the server's log lines
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      security:
+      - basicAuth: []
   /api/v1/kumite-games/{gameId}/clock-actions:
     post:
       tags:
@@ -3641,6 +3750,82 @@ components:
       - id
       - level
       - side
+    EndingRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        timeUpId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        timeShownMs:
+          type: integer
+          format: int64
+          minimum: 0
+        resultId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        outcome:
+          type: string
+          enum:
+          - WIN
+          - DRAW
+          - NO_RESULT
+        winner:
+          type:
+          - string
+          - "null"
+          enum:
+          - AKA
+          - AO
+          - null
+        reason:
+          type: string
+          enum:
+          - LEAD
+          - POINTS
+          - SENSHU
+          - IPPON
+          - WAZA_ARI
+          - HANTEI
+          - HIKIWAKE
+          - HANSOKU
+          - SHIKKAKU
+          - KIKEN
+          - DOUBLE_DISQUALIFICATION
+        reasonDetail:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+        bothDisqualified:
+          type: boolean
+        approvalId:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: "[^\\t\\n\\u000B\\f\\r\\u001C-\\u001F \\u1680\\u2000-\\u2006\\\
+            u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+        expectedVersion:
+          type: integer
+          format: int64
+          description: The game's version the screen showed. A stale one answers 409
+            with the game as it now stands
+      required:
+      - approvalId
+      - bothDisqualified
+      - expectedVersion
+      - outcome
+      - reason
+      - resultId
+      - timeShownMs
+      - timeUpId
     ClockActionRequest:
       type: object
       additionalProperties: false

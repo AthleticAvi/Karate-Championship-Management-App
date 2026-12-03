@@ -35,8 +35,9 @@ a game, by recording a result, and only an Admin annuls one.
   - The entries `Score`, `Penalty`, `Assignment`, `ClockAction`, `SenshuRecord`, `Amendment`,
     `Result`, `StatusChange`, each with an `EntryMeta`, composed rather than inherited. `Settings`, the rule values a game runs under.
   - Business inputs `NewGame`, `NewSettings`, `NewScore`, `NewPenalty`, `NewClockAction`,
-    `NewSenshuRecord`, `NewAssignment`, `NewAmendment`, `NewResult`, `NewStatusChange`: what the
-    client sent, mapped by the gateway. `ActingRole`, the role the signed-in account acts under.
+    `NewSenshuRecord`, `NewAssignment`, `NewAmendment`, `NewResult`, `NewStatusChange`,
+    `NewEnding`: what the client sent, mapped by the gateway. `ActingRole`, the role the signed-in
+    account acts under.
   - Derived values `GameState`, `SideState`, `ClockState`, `SenshuState`, `GameWarning`, folded by
     `GameFold`. `SenshuFold` replays the SENSHU records. `EffectiveScores` derives each side's
     `EffectiveScore`.
@@ -204,6 +205,28 @@ while DECIDED, or any medical timer action.
   checked first, so a move the status refuses is a 409 whoever asks.
 - **Approve, reopen and void are absolute:** not retried, so a lost race answers 409 with the game
   as it now stands. An entry id sent again still replays.
+- **An ending records the end of a game in one write:** a TIME_UP on the main clock, the result,
+  then APPROVE, all at one instant, through `KumiteGame.recordEnding`. Each step is the action sent
+  alone, with its checks, warnings and retry, so a step refused refuses the ending and nothing is
+  written. The result is checked against the game at its time up, so it takes the suggestion the
+  time up brings.
+  - **The TIME_UP is recorded only while FIGHTING,** the one status it moves. A game already time
+    up, by a TIME_UP sent or by the clock run out past the tolerance, gets no second one. Nor does a
+    game NOT_STARTED, such as a walkover by KIKEN, or one already DECIDED, whose new result
+    supersedes the one standing with `RESULT_WHILE_DECIDED`.
+  - **A TIME_UP while FIGHTING with time left sets the clock to 0,** as a TIME_UP sent alone does,
+    so a game ended early by a disqualification reads as time up before its result.
+  - **A retry replays every step.** A TIME_UP whose id is on record answers as a retry; one skipped
+    the first time is skipped again. One whose result was recorded alone earlier under the same id
+    replays that step and records the rest.
+  - **Refused:** two steps under one id, a 400, since no retry could tell them apart; and an
+    approval whose id is on record while a step before it is new, a 409. The approval is recorded
+    last and only with the rest, so a new result under it, such as after an Admin's reopen, would
+    stand unapproved.
+  - **The result follows the TIME_UP,** exactly as the three actions sent in turn. So a
+    disqualification recorded with time left is checked against the suggestion the time up
+    brings, and can warn `RESULT_DIFFERS_FROM_SUGGESTION` where the same result sent alone while
+    FIGHTING would not.
 
 `EntryKind` holds which actions each status accepts:
 

@@ -369,15 +369,48 @@ public class KumiteGameController {
       @Valid @RequestBody StatusChangeRequest change,
       Principal principal,
       HttpServletRequest request) {
-    ActingRole role =
-        request.isUserInRole(ActingRole.ADMIN.name()) ? ActingRole.ADMIN : ActingRole.SCOREKEEPER;
     return answer(
         kumiteGameService.recordStatusChange(
             gameId,
             KumiteGameMapper.toNewStatusChange(change),
             change.expectedVersion(),
-            role,
+            roleOf(request),
             principal.getName()));
+  }
+
+  /**
+   * Ends the game in one write: a TIME_UP while FIGHTING, the result, then APPROVE. Absolute: made
+   * against the version sent, so a stale one answers 409 with the game as it now stands. A step the
+   * game refuses refuses the whole ending, and nothing is written.
+   */
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(
+      responseCode = "409",
+      description = CURRENT_GAME,
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+              schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
+  @PostMapping("/{gameId}" + ApiPaths.ENDINGS)
+  public RecordedResponse recordEnding(
+      @PathVariable String gameId,
+      @Valid @RequestBody EndingRequest ending,
+      Principal principal,
+      HttpServletRequest request) {
+    return answer(
+        kumiteGameService.recordEnding(
+            gameId,
+            KumiteGameMapper.toNewEnding(ending),
+            ending.expectedVersion(),
+            roleOf(request),
+            principal.getName()));
+  }
+
+  /** The role the signed-in account acts under, found by the account role's name. */
+  private static ActingRole roleOf(HttpServletRequest request) {
+    return request.isUserInRole(ActingRole.ADMIN.name())
+        ? ActingRole.ADMIN
+        : ActingRole.SCOREKEEPER;
   }
 
   private RecordedResponse answer(Recording recording) {
