@@ -7,9 +7,13 @@
 # is what actually protects the repository. This hook exists for the checks that are auto-fixable and
 # most likely to fail CI for a reason nobody needed to think about: formatting and stale indexes.
 #
-# Only auto-fixable checks run here. Analyser findings and the workflow term check have no fix to
-# apply, so a hook could only block on them, which moves an interruption earlier without preventing
-# anything.
+# Only checks whose usual failure has an automatic fix run here. The index check can also report a
+# structure problem, which has none, but those are rare. Analyser findings and the workflow term
+# check have no fix to apply, so a hook could only block on them, which moves an interruption earlier
+# without preventing anything.
+#
+# Both checks read the working tree, not the commits being pushed. Commit what they fix, or CI fails
+# where the hook passed.
 #
 # Why pre-push and not pre-commit. A pre-commit hook that formats has to put the result back into the
 # commit, and the only way to do that is to stage files mid-commit. `git add <path>` stages the whole
@@ -66,12 +70,12 @@ fi
 
 cat >&2 <<'MESSAGE'
 
-pre-push: stale index or structure problem above. Nothing has been pushed.
+pre-push: the index check failed, see above. Nothing has been pushed.
 
   Fix a stale index:  node context/tools/index.ts
   Then:               git add -u && git commit --amend --no-edit   (or a new commit)
 
-A structure problem has no automatic fix: correct the doc it names.
+A structure problem or an error has no automatic fix: correct what it names.
 To push anyway: git push --no-verify
 MESSAGE
 
