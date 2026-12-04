@@ -43,7 +43,7 @@ a pom. To move versions, change both. Direct goals such as `mvn spotless:check` 
 
 The Node version is in `.node-version`, read by `actions/setup-node`. It holds the major, and CI sets
 `check-latest`, so it takes the latest release in it. The tools need 24.2 or later: below that they
-do nothing and exit 0.
+can exit 0 without checking anything. A local version manager reading `24` may pick an older 24.x.
 
 ## [coverage] Coverage
 

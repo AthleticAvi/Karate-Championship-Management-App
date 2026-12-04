@@ -53,7 +53,7 @@ MESSAGE
   exit 1
 fi
 
-# Below Node 24.2 the context tools do nothing and exit 0, so an older Node would pass silently.
+# Below Node 24.2 the context tools can exit 0 without checking, so an older Node could pass silently.
 version=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\)\.\([0-9]*\)\..*/\1 \2/p')
 major=${version% *}
 minor=${version#* }
@@ -73,7 +73,7 @@ cat >&2 <<'MESSAGE'
 pre-push: the index check failed, see above. Nothing has been pushed.
 
   Fix a stale index:  node context/tools/index.ts
-  Then:               git add -u && git commit --amend --no-edit   (or a new commit)
+  Then:               git add the files it lists as updated, and commit them
 
 A structure problem or an error has no automatic fix: correct what it names.
 To push anyway: git push --no-verify

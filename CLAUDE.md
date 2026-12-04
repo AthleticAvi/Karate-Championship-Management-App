@@ -65,8 +65,8 @@ another. Services depend one way: `KumiteGameService -> AthleteService, RefereeS
 Java **25** everywhere (`pom.xml`, `.java-version`, local JDK, CI). Enforcer fails any other JDK. Spring Boot **4.1.2**, Spring Security 7, Maven, embedded Tomcat.
 Jackson 3, JUnit 6, Testcontainers 2, MongoDB driver 5.8. MongoDB 8.0 in Docker, a one-member replica set. springdoc
 3.2 for the API description, which brings Jackson 2 beside Jackson 3. Frontend not started.
-Node **24.2** or later (`.node-version`, CI), for the context checks only: older versions skip the
-check and pass.
+Node **24.2** or later, for the context checks only: below it they can exit 0 without checking.
+`.node-version` holds the major for CI, which takes its latest release.
 
 ## Commands
 
