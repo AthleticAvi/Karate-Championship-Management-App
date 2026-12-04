@@ -21,8 +21,7 @@ generic rules are in `context/workflow/tooling/static-analysis.md`.
 
 All run inside `mvn verify`, except the context checks, which run on Node beside it. No two tools
 have authority over the same category: a finding reported twice is a bug in this setup, not
-thoroughness. One stated exception: the docs tests and the context checks overlap while both exist,
-so the two gates agree.
+thoroughness.
 
 | Tool | Owns | Configured in | Mode | Baseline |
 |---|---|---|---|---|
@@ -33,9 +32,9 @@ so the two gates agree.
 | **javac** | Compiler warnings | `pom.xml`, `-Xlint:all,-serial` | Report only | 0 |
 | **JaCoCo** | Coverage, merged across both suites | `pom.xml`, `jacoco-maven-plugin` | **Enforced floor** | LINE **90%**, BRANCH **80%** |
 | **ArchUnit** | Layer boundaries and cycles | `ArchitectureTest`, `config/archunit/frozen` | Strict, a frozen ratchet when needed | 0 frozen rules |
-| **Docs tests** | Indexes, scaffold, generic workflow, em dashes, Java version in step | `RepositoryDocsTest` | **Enforced** | 0 |
+| **Docs tests** | Java version in step, rules the READMEs cite exist | `RepositoryDocsTest` | **Enforced** | 0 |
 | **Enforcer** | The JDK running the build | `pom.xml`, `maven-enforcer-plugin` | **Enforced**, exact major | n/a |
-| **Context checks** | Indexes, doc structure, generic workflow, run with Node outside `mvn verify` | `context/tools/index.ts --check`, `context/tools/terms.ts`, `context/workflow.json` | **Enforced** in CI | 0 |
+| **Context checks** | Indexes, doc structure, generic workflow, em dashes, run with Node outside `mvn verify` | `context/tools/index.ts --check`, `context/tools/terms.ts`, `context/workflow.json` | **Enforced** in CI | 0 |
 
 The Java version is in two files, tied by a test. `java.version` in `pom.xml` drives the build and
 the Enforcer rule. `.java-version` is what `actions/setup-java` reads, because that action cannot read

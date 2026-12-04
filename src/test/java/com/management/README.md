@@ -34,7 +34,7 @@ must be running for `mvn verify`: integration tests start their own MongoDB thro
 | `kumitegame.domain`, `kumitegame.rules`, `kumitegame.data`, `kumitegame.web`, `athlete.data`, `referee.data`, `filters`, `config`, `web` | Unit tests for those packages. A test moves with the package it mirrors. `KumiteGameTest` proves the status matrix, the clock table, every warning and the retry rules, and `EndingTest` the ending in one command. `SuggestedResultChainTest` proves each step of the chain in each format, and `SuggestionTest` the suggestion inside a game, and what the result that stands decides: the effective score and who is disqualified |
 | `testsupport` | Base classes, builders and fakes: `IntegrationTestBase`, which also names the placeholder UI build in `ui-placeholder` under the test resources as the UI folder, in the shared context and in an application started by hand, so neither warns about it, supplies the weak MongoDB containers `DatastoreRefusalIT` needs and starts and calls an application by hand, `WebSliceTestBase`, which also mocks every feature service for every slice and binds the game settings, `TestClock`, `TestGames`, a fresh game, the default settings written out, and the real result rules, built by a container from the rules package so their order is the beans' `@Order`, `FakeRepositories` and `InMemoryMongo`, which keep a document's version as saved and never move it, so every document reads at version 0, a test that needs another stubs the stored document's version, a stale version in a service test is a made-up one, and a version made stale by a real write is proven in an integration test, and `FeatureWeb`, which finds the controllers and API shapes in each feature's `web` package |
 | `architecture` | `ArchitectureTest`, the layer rules |
-| `docs` | Index generator, commit message check, and the tests that hold the docs to the scaffold |
+| `docs` | Commit message check, and the tests that hold the project's docs to the Java version and the cited rules |
 
 ## [accounts] Accounts in tests
 
@@ -57,9 +57,9 @@ context start. A test that needs a fixed time otherwise passes a clock of its ow
 
 ## [docs-tools] Docs tools
 
-`docs/IndexGenerator.java` and `docs/CommitMessageCheck.java` are single-file programs that also run
-with `java`, so each must stay one file with only JDK imports.
+`docs/CommitMessageCheck.java` is a single-file program that also runs with `java`, so it must stay
+one file with only JDK imports.
 
-The reference check treats any backticked `.md` path as a committed file, and it reads the working
-tree. A git-ignored file therefore passes locally and fails in CI, so write ignored files as plain
-text.
+The reference check in `context/tools/index.ts` treats any backticked `.md` path as a committed
+file, and it reads the working tree. A git-ignored file therefore passes locally and fails in CI, so
+write ignored files as plain text.
