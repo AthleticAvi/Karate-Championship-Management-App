@@ -7,6 +7,9 @@ hooks/** text eol=lf
 # Markdown stays LF on every platform, so generated indexes compare equal on Windows and in CI.
 *.md text eol=lf
 
+# The shared context workflow, its tools and manifest compare byte for byte with the library.
+context/** text eol=lf
+
 # ArchUnit's frozen violations compare line by line.
 config/archunit/** text eol=lf
 
