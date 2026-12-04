@@ -19,8 +19,10 @@ generic rules are in `context/workflow/tooling/static-analysis.md`.
 
 ## [registry] Tool registry
 
-All run inside `mvn verify`. No two tools have authority over the same category: a finding reported
-twice is a bug in this setup, not thoroughness.
+All run inside `mvn verify`, except the context checks, which run on Node beside it. No two tools
+have authority over the same category: a finding reported twice is a bug in this setup, not
+thoroughness. One stated exception: the docs tests and the context checks overlap while both exist,
+so the two gates agree.
 
 | Tool | Owns | Configured in | Mode | Baseline |
 |---|---|---|---|---|
@@ -33,10 +35,15 @@ twice is a bug in this setup, not thoroughness.
 | **ArchUnit** | Layer boundaries and cycles | `ArchitectureTest`, `config/archunit/frozen` | Strict, a frozen ratchet when needed | 0 frozen rules |
 | **Docs tests** | Indexes, scaffold, generic workflow, em dashes, Java version in step | `RepositoryDocsTest` | **Enforced** | 0 |
 | **Enforcer** | The JDK running the build | `pom.xml`, `maven-enforcer-plugin` | **Enforced**, exact major | n/a |
+| **Context checks** | Indexes, doc structure, generic workflow, run with Node outside `mvn verify` | `context/tools/index.ts --check`, `context/tools/terms.ts`, `context/workflow.json` | **Enforced** in CI | 0 |
 
 The Java version is in two files, tied by a test. `java.version` in `pom.xml` drives the build and
 the Enforcer rule. `.java-version` is what `actions/setup-java` reads, because that action cannot read
 a pom. To move versions, change both. Direct goals such as `mvn spotless:check` skip Enforcer.
+
+The Node version is in `.node-version`, read by `actions/setup-node`. It holds the major, and CI sets
+`check-latest`, so it takes the latest release in it. The tools need 24.2 or later: below that they
+can exit 0 without checking anything. A local version manager reading `24` may pick an older 24.x.
 
 ## [coverage] Coverage
 
@@ -79,22 +86,26 @@ to recompile prints no findings, so count after `mvn clean verify`.
 
 The build sets `core.hooksPath` to the versioned `hooks/` folder on the first `mvn` run.
 
-- `hooks/pre-push` runs `spotless:check` and names `mvn spotless:apply` as the fix.
+- `hooks/pre-push` runs `spotless:check` and names `mvn spotless:apply` as the fix. Then it runs
+  `node context/tools/index.ts --check` and names `node context/tools/index.ts` as the fix. With no
+  Node, or one older than 24.2, it warns and skips the index check.
 - `hooks/commit-msg` runs the commit message check.
 
-Both are conveniences: CI is what protects the repository. Only the formatter runs on push, because
-analyser findings are not auto-fixable. It reports rather than fixes because a formatter in
-pre-commit has to stage files mid-commit, which silently commits unstaged edits. `.gitattributes`
-pins `hooks/**` to LF. To stop using hooks: `git config --unset core.hooksPath`.
+Both are conveniences: CI is what protects the repository. Only the formatter and the index check
+run on push, because their usual failure has an automatic fix; analyser and `terms.ts` findings have
+none. Both read the working tree, not the commits being pushed, so commit what they fix. The hook
+reports rather than fixes because a formatter in pre-commit has to stage files mid-commit, which
+silently commits unstaged edits. `.gitattributes` pins `hooks/**` to LF. To stop using hooks: `git config --unset core.hooksPath`.
 
 ## [ci] CI jobs
 
-One job per concern, in `.github/workflows/ci.yml`. Together they are `mvn verify` plus the commit
-message check.
+One job per concern, in `.github/workflows/ci.yml`. Together they are `mvn verify`, the two context
+checks and the commit message check.
 
 | Job | Runs |
 |---|---|
 | Static checks | Enforcer, Spotless, Checkstyle, compile with Error Prone |
+| Context checks | `index.ts --check` and `terms.ts`, on the Node in `.node-version` |
 | Commit messages | The commit message check, on pull requests |
 | Unit tests | The `*Test` suite |
 | Integration tests | The `*IT` suite |

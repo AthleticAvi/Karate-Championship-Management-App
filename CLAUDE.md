@@ -65,7 +65,8 @@ another. Services depend one way: `KumiteGameService -> AthleteService, RefereeS
 Java **25** everywhere (`pom.xml`, `.java-version`, local JDK, CI). Enforcer fails any other JDK. Spring Boot **4.1.2**, Spring Security 7, Maven, embedded Tomcat.
 Jackson 3, JUnit 6, Testcontainers 2, MongoDB driver 5.8. MongoDB 8.0 in Docker, a one-member replica set. springdoc
 3.2 for the API description, which brings Jackson 2 beside Jackson 3. Frontend not started.
-Node **24.2** or later, for the context checks only: older versions skip the check and pass.
+Node **24.2** or later, for the context checks only: below it they can exit 0 without checking.
+`.node-version` holds the major for CI, which takes its latest release.
 
 ## Commands
 
@@ -73,16 +74,18 @@ MongoDB must be running in Docker to start the application. Docker must be runni
 
 ```
 mvn spring-boot:run                  run the application
-mvn verify                           THE GATE: every check and both test suites
+mvn verify                           GATE: every Java check and both test suites
 mvn test                             fast suite only, no integration tests
 mvn test -Dtest=ClassName#method     one unit or slice test
 mvn verify -Dit.test=ClassName       one integration test, after the fast suite
 mvn spotless:apply                   fix formatting
 node context/tools/index.ts          regenerate indexes after editing docs
-node context/tools/index.ts --check  fail on a stale index or a structure problem
-node context/tools/terms.ts          fail on a project or stack term in the workflow
+node context/tools/index.ts --check  GATE: fail on a stale index or a structure problem
+node context/tools/terms.ts          GATE: fail on a project or stack term in the workflow
 ```
 
+THE GATE is the three lines marked GATE: `mvn verify` plus the two context checks. CI runs each.
+Where the workflow says one command is the gate, it means these three here.
 Run the `node` commands from the repo root.
 
 ## Hard rules

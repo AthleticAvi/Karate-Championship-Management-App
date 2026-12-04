@@ -1,14 +1,19 @@
 #!/bin/sh
 #
-# Checks formatting before anything leaves the machine.
+# Checks formatting and the doc indexes before anything leaves the machine.
 #
 # This is a convenience, not a gate. context/workflow/tooling/static-analysis.md is explicit that a gate which
 # runs only locally does not exist -- CI runs the full build on every push and pull request, and that
-# is what actually protects the repository. This hook exists because formatting is the one check that
-# is auto-fixable and the one most likely to fail CI for a reason nobody needed to think about.
+# is what actually protects the repository. This hook exists for the checks that are auto-fixable and
+# most likely to fail CI for a reason nobody needed to think about: formatting and stale indexes.
 #
-# Only the formatter runs here. Analyser findings are not auto-fixable, so a hook could only block on
-# them, which moves an interruption earlier without preventing anything.
+# Only checks whose usual failure has an automatic fix run here. The index check can also report a
+# structure problem, which has none, but those are rare. Analyser findings and the workflow term
+# check have no fix to apply, so a hook could only block on them, which moves an interruption earlier
+# without preventing anything.
+#
+# Both checks read the working tree, not the commits being pushed. Commit what they fix, or CI fails
+# where the hook passed.
 #
 # Why pre-push and not pre-commit. A pre-commit hook that formats has to put the result back into the
 # commit, and the only way to do that is to stage files mid-commit. `git add <path>` stages the whole
@@ -34,11 +39,8 @@ fi
 
 echo "pre-push: checking formatting..."
 
-if mvn -q --no-transfer-progress spotless:check; then
-  exit 0
-fi
-
-cat >&2 <<'MESSAGE'
+if ! mvn -q --no-transfer-progress spotless:check; then
+  cat >&2 <<'MESSAGE'
 
 pre-push: formatting violations above. Nothing has been pushed.
 
@@ -46,6 +48,34 @@ pre-push: formatting violations above. Nothing has been pushed.
   Then:      git add -u && git commit --amend --no-edit   (or a new commit)
 
 The formatter is deterministic, so applying it produces exactly what CI expects.
+To push anyway: git push --no-verify
+MESSAGE
+  exit 1
+fi
+
+# Below Node 24.2 the context tools can exit 0 without checking, so an older Node could pass silently.
+version=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\)\.\([0-9]*\)\..*/\1 \2/p')
+major=${version% *}
+minor=${version#* }
+if [ "${major:-0}" -lt 24 ] || { [ "$major" -eq 24 ] && [ "$minor" -lt 2 ]; }; then
+  echo "pre-push: no Node 24.2 or later found, skipping the index check. CI will still run it." >&2
+  exit 0
+fi
+
+echo "pre-push: checking the doc indexes..."
+
+if node context/tools/index.ts --check; then
+  exit 0
+fi
+
+cat >&2 <<'MESSAGE'
+
+pre-push: the index check failed, see above. Nothing has been pushed.
+
+  Fix a stale index:  node context/tools/index.ts
+  Then:               git add the files it lists as updated, and commit them
+
+A structure problem or an error has no automatic fix: correct what it names.
 To push anyway: git push --no-verify
 MESSAGE
 

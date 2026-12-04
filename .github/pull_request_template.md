@@ -17,7 +17,7 @@ once. No blocks of text. -->
 State the command you ran and what happened, in one line. "Tests attempted" is not a result. Link
 one PR comment for any further evidence.
 
-- [ ] `mvn verify` passes
+- [ ] `mvn verify`, `node context/tools/index.ts --check` and `node context/tools/terms.ts` pass
 - [ ] Each new test was proven to fail when its behaviour breaks
 - [ ] `/code-review` run, findings handled
 - [ ] `/security-review` run, findings handled
