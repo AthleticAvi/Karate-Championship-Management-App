@@ -24,7 +24,7 @@ A pull request is merged when all of these hold:
 - It resolves exactly one issue.
 - The diff does what the description says it does: no more, no less.
 - The change is covered by tests that would fail without it.
-- `mvn verify` passes.
+- `mvn verify` and the two context checks, `node context/tools/index.ts --check` and `node context/tools/terms.ts`, pass.
 - It follows the standards in [`context/workflow/`](context/workflow/).
 - It touches no file that the issue does not require.
 
@@ -58,7 +58,7 @@ The overriding rule: **reuse first, framework first.** If Spring Boot or the JDK
 
 ## Local setup
 
-Requirements: **JDK 25**, Maven, Docker. The local JDK must match the build: the compiler flags for Error Prone are JDK-sensitive.
+Requirements: **JDK 25**, Maven, Docker, and **Node 24.2** or later for the context checks. The local JDK must match the build: the compiler flags for Error Prone are JDK-sensitive.
 
 ```bash
 # MongoDB must be running before the application starts. Initiate the replica set once.
@@ -83,7 +83,7 @@ Do not add a test that depends on a database running on your machine. Tests that
 2. **Branch off `main`**, named `<type>/<issue-number>-<task-name>`, such as `feature/12-user-login`. Types: `feature`, `bug`, `change`, `enhancement`, `docs`, `chore`.
 3. Make your change, with tests. Start each commit message with an action verb, such as `Add login form`: see [`commits.md`](context/workflow/git/commits.md). CI checks this.
 4. If the change touches the API, update the API contract, `api/openapi.yaml`, in the same pull request. It is generated from the code and never edited by hand: `mvn verify -Dit.test=ApiContractIT -Dapi-contract.write=true` rewrites it, and `mvn verify` fails while it differs from the code.
-5. Run `mvn verify` and make sure it passes.
+5. Run `mvn verify`, `node context/tools/index.ts --check` and `node context/tools/terms.ts` from the repo root, and make sure all three pass. If the index check fails, `node context/tools/index.ts` regenerates the indexes.
 6. Push to your fork and open a pull request against `main`.
 
 Keep your branch focused. If you discover a second problem while working, open an issue for it rather than fixing it in the same pull request.
