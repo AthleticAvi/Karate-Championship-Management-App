@@ -95,8 +95,7 @@ Both are conveniences: CI is what protects the repository. Only the formatter an
 run on push, because their usual failure has an automatic fix; analyser and `terms.ts` findings have
 none. Both read the working tree, not the commits being pushed, so commit what they fix. The hook
 reports rather than fixes because a formatter in pre-commit has to stage files mid-commit, which
-silently commits unstaged edits. `.gitattributes`
-pins `hooks/**` to LF. To stop using hooks: `git config --unset core.hooksPath`.
+silently commits unstaged edits. `.gitattributes` pins `hooks/**` to LF. To stop using hooks: `git config --unset core.hooksPath`.
 
 ## [ci] CI jobs
 
