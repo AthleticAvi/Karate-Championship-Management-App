@@ -12,6 +12,14 @@ READMEs below.
 **Told to work a milestone or a parent issue autonomously?** You are the orchestrator: read
 `context/workflow/delivery/agent-runs/orchestrated.md` and follow it.
 
+## Technologies
+
+These technology folders of the workflow apply. Technology folders not named here do not apply.
+
+- `context/workflow/languages/java/`
+- `context/workflow/web-frameworks/spring-boot/`
+- `context/workflow/databases/mongodb/`
+
 ## Route by domain
 
 | Need | Read |

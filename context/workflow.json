@@ -1,0 +1,28 @@
+{
+  "name": "karate-backend",
+  "library": "F:/Dev/projects/context-workflow",
+  "base": "267ba3aa5bc5f1040e95b0e7535f57f90f83382f",
+  "docRoots": [
+    "src",
+    "config"
+  ],
+  "projectTerms": [
+    "kumite",
+    "karate",
+    "championship",
+    "ippon",
+    "waza-ari",
+    "wazari",
+    "yuko",
+    "hansoku",
+    "senshu",
+    "kiken",
+    "com.management",
+    "com/management"
+  ],
+  "technologies": [
+    "languages/java",
+    "web-frameworks/spring-boot",
+    "databases/mongodb"
+  ]
+}
