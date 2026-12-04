@@ -105,7 +105,10 @@ class RepositoryDocsTest {
     List<Path> docs = new ArrayList<>();
     for (String folder : List.of("src", "config")) {
       try (Stream<Path> paths = Files.walk(ROOT.resolve(folder))) {
-        paths.filter(path -> path.getFileName().toString().equals("README.md")).forEach(docs::add);
+        paths
+            .filter(path -> path.getFileName().toString().equals("README.md"))
+            .sorted()
+            .forEach(docs::add);
       }
     }
     for (String name : List.of("README.md", "CONTRIBUTING.md")) {
