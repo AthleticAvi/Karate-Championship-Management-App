@@ -65,6 +65,7 @@ another. Services depend one way: `KumiteGameService -> AthleteService, RefereeS
 Java **25** everywhere (`pom.xml`, `.java-version`, local JDK, CI). Enforcer fails any other JDK. Spring Boot **4.1.2**, Spring Security 7, Maven, embedded Tomcat.
 Jackson 3, JUnit 6, Testcontainers 2, MongoDB driver 5.8. MongoDB 8.0 in Docker, a one-member replica set. springdoc
 3.2 for the API description, which brings Jackson 2 beside Jackson 3. Frontend not started.
+Node **24** or later, for the context checks only.
 
 ## Commands
 
@@ -77,8 +78,12 @@ mvn test                             fast suite only, no integration tests
 mvn test -Dtest=ClassName#method     one unit or slice test
 mvn verify -Dit.test=ClassName       one integration test, after the fast suite
 mvn spotless:apply                   fix formatting
-java src/test/java/com/management/docs/IndexGenerator.java    regenerate indexes after editing docs
+node context/tools/index.ts          regenerate indexes after editing docs
+node context/tools/index.ts --check  fail on a stale index or a structure problem
+node context/tools/terms.ts          fail on a project or stack term in the workflow
 ```
+
+Run the `node` commands from the repo root.
 
 ## Hard rules
 
@@ -97,7 +102,10 @@ java src/test/java/com/management/docs/IndexGenerator.java    regenerate indexes
    SOLID, KISS, reuse and patterns are in `context/workflow/design/`.
 7. **Gateways, business and data never mix.** See `context/workflow/design/layers.md`.
 8. **`context/workflow/` stays generic:** project agnostic everywhere, and stack agnostic outside
-   its technology folders. A test checks for known terms.
+   its technology folders. `context/tools/terms.ts` checks for known terms. Generic edits here
+   are fine: run `index.ts` and keep `terms.ts` passing. The engineer runs harvest and sync from
+   the library. Never hand-copy workflow files, and never edit `base` in `context/workflow.json`
+   by hand.
 9. **Record knowledge last.** Before every PR, ask what a future agent would not know.
 
 **Exception for orchestrated runs** (`context/workflow/delivery/agent-runs/orchestrated.md`), granted
