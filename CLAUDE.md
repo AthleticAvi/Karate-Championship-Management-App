@@ -85,6 +85,7 @@ node context/tools/terms.ts          GATE: fail on a project or stack term in th
 ```
 
 THE GATE is the three lines marked GATE: `mvn verify` plus the two context checks. CI runs each.
+Where the workflow says one command is the gate, it means these three here.
 Run the `node` commands from the repo root.
 
 ## Hard rules

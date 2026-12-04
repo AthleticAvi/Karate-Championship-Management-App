@@ -19,8 +19,10 @@ generic rules are in `context/workflow/tooling/static-analysis.md`.
 
 ## [registry] Tool registry
 
-All run inside `mvn verify`, except the context checks, which run on Node beside it. No two tools have authority over the same category: a finding reported
-twice is a bug in this setup, not thoroughness.
+All run inside `mvn verify`, except the context checks, which run on Node beside it. No two tools
+have authority over the same category: a finding reported twice is a bug in this setup, not
+thoroughness. One stated exception: the docs tests and the context checks overlap while both exist,
+so the two gates agree.
 
 | Tool | Owns | Configured in | Mode | Baseline |
 |---|---|---|---|---|
@@ -39,10 +41,9 @@ The Java version is in two files, tied by a test. `java.version` in `pom.xml` dr
 the Enforcer rule. `.java-version` is what `actions/setup-java` reads, because that action cannot read
 a pom. To move versions, change both. Direct goals such as `mvn spotless:check` skip Enforcer.
 
-The Node version is in `.node-version`, read by `actions/setup-node`. It holds the major, so CI takes
-the latest release in it. The tools need 24.2 or later: below that they do nothing and exit 0.
-
-The docs tests and the context checks overlap on purpose while both exist, so the two gates agree.
+The Node version is in `.node-version`, read by `actions/setup-node`. It holds the major, and CI sets
+`check-latest`, so it takes the latest release in it. The tools need 24.2 or later: below that they
+do nothing and exit 0.
 
 ## [coverage] Coverage
 
@@ -91,8 +92,10 @@ The build sets `core.hooksPath` to the versioned `hooks/` folder on the first `m
 - `hooks/commit-msg` runs the commit message check.
 
 Both are conveniences: CI is what protects the repository. Only the formatter and the index check
-run on push, because analyser and `terms.ts` findings are not auto-fixable. It reports rather than fixes because a formatter in
-pre-commit has to stage files mid-commit, which silently commits unstaged edits. `.gitattributes`
+run on push, because their usual failure has an automatic fix; analyser and `terms.ts` findings have
+none. Both read the working tree, not the commits being pushed, so commit what they fix. The hook
+reports rather than fixes because a formatter in pre-commit has to stage files mid-commit, which
+silently commits unstaged edits. `.gitattributes`
 pins `hooks/**` to LF. To stop using hooks: `git config --unset core.hooksPath`.
 
 ## [ci] CI jobs
