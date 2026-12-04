@@ -1,7 +1,6 @@
 {
   "name": "karate-backend",
-  "library": "F:/Dev/projects/context-workflow",
-  "base": "267ba3aa5bc5f1040e95b0e7535f57f90f83382f",
+  "base": "f5067ffbbf9b52c929f452899f013f0705306ced",
   "docRoots": [
     "src",
     "config"

@@ -1,5 +1,6 @@
 // Shared helpers for the context tools. Node built-ins only, so the tools run with plain
-// `node <file>.ts` (Node 24 strips the types) and need no install.
+// `node <file>.ts` and need no install. Node 24.2 or later: it strips the types and has
+// `import.meta.main`.
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -19,8 +20,6 @@ const SKIPPED = new Set([".git", "node_modules", "target", "dist", "build", "cov
 export interface Manifest {
   /** The project's name, used for harvest branch names. */
   name: string;
-  /** Where the library lives on this machine. Informational: the scripts use their own copy. */
-  library: string;
   /** The library commit the project's managed paths came from. Sync and harvest diff against it. */
   base: string;
   /** Folders holding the project's domain READMEs, the map of project facts. */
@@ -99,15 +98,25 @@ export function readManifest(root: string): Manifest | null {
   return existsSync(path) ? (JSON.parse(read(path)) as Manifest) : null;
 }
 
+/** Writes the manifest with its known fields only: no machine-specific path is ever committed. */
 export function writeManifest(root: string, manifest: Manifest): void {
-  write(join(root, MANIFEST), JSON.stringify(manifest, null, 2) + "\n");
+  const { name, base, docRoots, projectTerms, technologies } = manifest;
+  const clean = { name, base, docRoots, projectTerms, technologies };
+  write(join(root, MANIFEST), JSON.stringify(clean, null, 2) + "\n");
 }
 
-/** The configuration a check runs with: the manifest, else defaults, then command-line flags. */
+/**
+ * The configuration a check runs with: the manifest, then command-line flags. Without a
+ * manifest a check would pass while checking less, so it stops, unless `--no-manifest` asks
+ * for the defaults explicitly (a project not yet installed).
+ */
 export function settings(root: string, args: string[]): Manifest {
-  const manifest: Manifest = readManifest(root) ?? {
+  const found = readManifest(root);
+  if (found === null && !args.includes("--no-manifest")) {
+    fail(`${MANIFEST} not found: install first (ONBOARDING.md [install]), or pass --no-manifest`);
+  }
+  const manifest: Manifest = found ?? {
     name: "",
-    library: "",
     base: "",
     docRoots: [],
     projectTerms: [],
