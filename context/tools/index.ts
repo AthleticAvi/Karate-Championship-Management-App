@@ -195,6 +195,15 @@ function technologyFolderProblems(workflow: string): string[] {
   return problems;
 }
 
+/**
+ * True when the text names the path as a whole: `languages/java` or `languages/java/...`, but
+ * not `languages/javascript`.
+ */
+export function namesPath(text: string, path: string): boolean {
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![A-Za-z0-9_./-])${escaped}(?![A-Za-z0-9_-])`).test(text);
+}
+
 /** Every way the workflow and the docs break the rules. */
 export function structureProblems(root: string, config: Manifest): string[] {
   const problems: string[] = [];
@@ -222,7 +231,7 @@ export function structureProblems(root: string, config: Manifest): string[] {
       if (!isDirectory(join(workflow, technology))) {
         problems.push(`manifest: technology ${technology} is not a workflow folder`);
       }
-      if (!text.includes(technology)) {
+      if (!namesPath(text, technology)) {
         problems.push(`${ROUTER}: does not name the technology folder ${technology}`);
       }
     }

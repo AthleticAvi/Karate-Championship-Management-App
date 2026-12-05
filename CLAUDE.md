@@ -14,11 +14,12 @@ READMEs below.
 
 ## Technologies
 
-These technology folders of the workflow apply. Technology folders not named here do not apply.
+These technology folders under `context/workflow/` apply. Technology folders not named here do
+not apply.
 
-- `context/workflow/languages/java/`
-- `context/workflow/web-frameworks/spring-boot/`
-- `context/workflow/databases/mongodb/`
+- `languages/java/`
+- `web-frameworks/spring-boot/`
+- `databases/mongodb/`
 
 ## Route by domain
 
