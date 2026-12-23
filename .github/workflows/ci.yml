@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 # One job per concern, so a failure names what broke. Together they are `mvn verify`,
-# the two context checks and the commit message check. See [ci] in config/README.md
+# the launcher's own build, the two context checks and the commit message check. See [ci] in config/README.md
 # before changing a job.
 jobs:
   static:
@@ -221,11 +221,59 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The laptop's launcher has a pom of its own and runs on Windows alone: see launcher/README.md.
+  # The runner's own mongod.exe stands in for the bundled one, so nothing is downloaded.
+  launcher:
+    name: Launcher
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version-file: .java-version
+          distribution: temurin
+          cache: maven
+
+      - name: Build the application as the installer lays it out
+        run: |
+          mvn -B --no-transfer-progress package -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true
+          mkdir -p "$RUNNER_TEMP/build"
+          cp target/karate-championship-*-SNAPSHOT.jar "$RUNNER_TEMP/build/app.jar"
+          java -Djarmode=tools -jar "$RUNNER_TEMP/build/app.jar" extract --destination "$RUNNER_TEMP/app"
+
+      - name: Build the launcher and run it for real
+        run: |
+          mongod=$(ls -d "/c/Program Files/MongoDB/Server/"*/bin/mongod.exe | sort -V | tail -1)
+          "$mongod" --version | head -1
+          mvn -B --no-transfer-progress -f launcher/pom.xml verify \
+            -Dlauncher.it.required=true \
+            "-Dlauncher.it.app=$(cygpath -m "$RUNNER_TEMP/app")" \
+            "-Dlauncher.it.mongod=$(cygpath -m "$mongod")"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launcher-test-reports
+          path: |
+            launcher/target/surefire-reports/*
+            launcher/target/failsafe-reports/*
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The one required status check, so jobs can change without touching branch protection.
   gate:
     name: Build and test
     if: always()
-    needs: [static, context, commits, unit, integration, coverage]
+    needs: [static, context, commits, unit, integration, coverage, launcher]
     runs-on: ubuntu-22.04
     timeout-minutes: 2
 
