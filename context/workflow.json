@@ -3,7 +3,8 @@
   "base": "f5067ffbbf9b52c929f452899f013f0705306ced",
   "docRoots": [
     "src",
-    "config"
+    "config",
+    "launcher"
   ],
   "projectTerms": [
     "kumite",
