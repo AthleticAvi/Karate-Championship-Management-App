@@ -4,7 +4,8 @@
   "docRoots": [
     "src",
     "config",
-    "launcher"
+    "launcher",
+    "installer"
   ],
   "projectTerms": [
     "kumite",
