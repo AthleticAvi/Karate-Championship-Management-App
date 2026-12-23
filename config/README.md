@@ -40,6 +40,12 @@ The Java version is in two files, tied by a test. `java.version` in `pom.xml` dr
 the Enforcer rule. `.java-version` is what `actions/setup-java` reads, because that action cannot read
 a pom. To move versions, change both. Direct goals such as `mvn spotless:check` skip Enforcer.
 
+**The launcher is built apart,** with `mvn -f launcher/pom.xml verify`, and the root build does not
+touch it. It has a pom of its own with the same tools at zero findings and no coverage floor:
+Enforcer, Spotless, Checkstyle with the rulesets here, Error Prone and NullAway. The versions are in
+both poms, and `LauncherPomTest` fails if they differ. How and why: `[build]` in
+`launcher/README.md`.
+
 The Node version is in `.node-version`, read by `actions/setup-node`. It holds the major, and CI sets
 `check-latest`, so it takes the latest release in it. The tools need 24.2 or later: below that they
 can exit 0 without checking anything. A local version manager reading `24` may pick an older 24.x.
@@ -98,8 +104,8 @@ silently commits unstaged edits. `.gitattributes` pins `hooks/**` to LF. To stop
 
 ## [ci] CI jobs
 
-One job per concern, in `.github/workflows/ci.yml`. Together they are `mvn verify`, the two context
-checks and the commit message check.
+One job per concern, in `.github/workflows/ci.yml`. Together they are `mvn verify`, the
+launcher's build, the two context checks and the commit message check.
 
 | Job | Runs |
 |---|---|
@@ -108,6 +114,7 @@ checks and the commit message check.
 | Commit messages | The commit message check, on pull requests |
 | Unit tests | The `*Test` suite |
 | Integration tests | The `*IT` suite |
+| Launcher | The launcher's own build and tests, on Windows, with the real application and a real MongoDB |
 | Coverage | Merges the data from both suites and checks the floor, after both |
 | Build and test | Passes only if the jobs above did |
 
