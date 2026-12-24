@@ -128,13 +128,21 @@ final class SwingScreen implements OperatorScreen {
     }
   }
 
+  /**
+   * Does not wait for the failure message to be read, and leaves the window alone: the program
+   * still runs, and must still be watched and stopped.
+   */
   @Override
   public void openControl(URI address) {
     try {
       EdgeWindow.open(address, install.browserProfile());
     } catch (IOException e) {
       log.log(Level.WARNING, "Edge could not be opened", e);
-      tell(Message.BROWSER_FAILED, address.toString());
+      EventQueue.invokeLater(() ->
+          ask(
+              new BilingualText(Message.BROWSER_FAILED, address.toString()),
+              JOptionPane.INFORMATION_MESSAGE,
+              Message.CLOSE.label()));
     }
   }
 

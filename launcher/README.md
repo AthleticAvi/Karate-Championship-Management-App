@@ -59,7 +59,7 @@ The launcher creates `data\` and `logs\`. The runtime needs `java.desktop`, `jav
 
 | Command | Does | Exit code |
 |---|---|---|
-| `runtime\bin\javaw.exe -jar launcher.jar` | Starts everything. Already running: opens the control screen again | 0, or 1 after showing a failure |
+| `runtime\bin\javaw.exe -jar launcher.jar` | Starts everything. Already running: opens the control screen again. A failure still on screen: closes it and starts again | 0, or 1 after showing a failure |
 | `runtime\bin\javaw.exe -jar launcher.jar --stop` | Closes a running launcher, waits until it and MongoDB have exited, and stops a leftover MongoDB. Shows nothing | 0 when nothing runs any more, 1 when it did not stop in 90 seconds |
 
 Give both paths in full: `"C:\KarateScore\runtime\bin\javaw.exe" -jar "C:\KarateScore\launcher.jar"`.
@@ -96,6 +96,8 @@ A stop closes the application, then MongoDB.
   The operating system closes the job, so no code needs to run.
 - **Only the install's own `mongod.exe` is ever stopped,** matched by its full path. Another program
   on a port gets a message and is left alone.
+- **A leftover is ended by force when `app.jar` or `lib\` is gone,** because the MongoDB driver went with
+  them. Its journal repairs the data on the next start.
 - **`shutdown` needs no `force`** on this one-member set, tested on MongoDB 8.0.34. Ending MongoDB by
   force is the last resort when it does not obey in 30 seconds, and the launcher log says so.
 - **The first Admin's password** goes to the application as a system property inside the process, so

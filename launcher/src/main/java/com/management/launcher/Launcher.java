@@ -74,13 +74,15 @@ public final class Launcher {
     if (!running.claim()) {
       LauncherLog.writeTo(install.logs(), "launcher-second");
       running.send(RunningLauncher.Request.OPEN);
-      if (Waiting.until(
-          () -> !running.isWaiting(RunningLauncher.Request.OPEN),
-          settings.request(),
-          () -> false)) {
-        return SUCCEEDED;
-      }
-      if (!running.claim()) {
+      boolean reacted =
+          Waiting.until(
+              () -> running.tryClaim() || !running.isWaiting(RunningLauncher.Request.OPEN),
+              settings.request(),
+              () -> false);
+      if (!running.isClaimed()) {
+        if (reacted) {
+          return SUCCEEDED;
+        }
         screen.tell(Message.NOT_ANSWERING, "");
         return FAILED;
       }
@@ -93,7 +95,7 @@ public final class Launcher {
     LauncherLog.capturePrinting(install.logs().resolve("console.log"));
     Session session = new Session(install, settings, commands, screen);
     Runtime.getRuntime().addShutdownHook(new Thread(() -> stopOnExit(session), "stop-on-exit"));
-    Thread.ofPlatform().daemon().name("launcher-requests").start(this::takeRequests);
+    Thread.ofPlatform().daemon().name("launcher-requests").start(() -> takeRequests(session));
     try {
       return session.run() ? SUCCEEDED : FAILED;
     } finally {
@@ -107,9 +109,17 @@ public final class Launcher {
     session.stop();
   }
 
-  private void takeRequests() {
+  /**
+   * A session that has ended has nothing to open. Its last message is closed instead, so this
+   * process exits and the one that asked can start the program again.
+   */
+  private void takeRequests(Session session) {
     while (true) {
-      if (running.take(RunningLauncher.Request.OPEN)) {
+      if (session.hasEnded()) {
+        if (running.isWaiting(RunningLauncher.Request.OPEN)) {
+          screen.dismiss();
+        }
+      } else if (running.take(RunningLauncher.Request.OPEN)) {
         commands.requestOpen();
       }
       if (running.take(RunningLauncher.Request.STOP)) {
@@ -137,17 +147,9 @@ public final class Launcher {
       return SUCCEEDED;
     }
     LauncherLog.writeTo(install.logs(), "launcher-stop");
-    if (!running.claim()) {
-      ProcessHandle launcher = running.process().orElse(null);
-      running.send(RunningLauncher.Request.STOP);
-      if (launcher != null && !MongoServer.hasExited(launcher, settings.stop())) {
-        log.severe("The running launcher did not stop in time");
-        return FAILED;
-      }
-      if (!running.claim()) {
-        log.severe("The install folder is still in use");
-        return FAILED;
-      }
+    if (!running.claim() && !running.takeOver(settings.stop())) {
+      log.severe("The running launcher did not stop in time");
+      return FAILED;
     }
     MongoServer.stopLeftovers(install, settings);
     return SUCCEEDED;

@@ -169,6 +169,34 @@ class LauncherIT {
     assertThat(seen()).contains("told STOPPED_BY_ITSELF");
   }
 
+  /** The message says to open the program again, so doing that must work without closing it. */
+  @Test
+  void start_whileTheLastFailureIsStillOnScreen_startsAgain() throws Exception {
+    final Process failed = launchHoldingMessages(ANSWER);
+    awaitSeen("opened");
+    mongods().getFirst().destroyForcibly();
+    awaitSeen("told STOPPED_BY_ITSELF");
+    assertThat(failed.isAlive()).isTrue();
+
+    Files.delete(seen);
+    launch();
+    awaitSeen("opened");
+
+    assertThat(failed.waitFor(EXIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
+    assertThat(mongods()).hasSize(1);
+  }
+
+  @Test
+  void stop_withLeftoverAndNoApplication_stopsItWithoutTheDriver() throws Exception {
+    Files.createDirectories(root.resolve("data"));
+    final Process leftover = mongod(root.resolve("mongodb/bin/mongod.exe"));
+    Files.delete(root.resolve("app.jar"));
+
+    assertThat(askToStop()).isZero();
+
+    assertThat(leftover.isAlive()).isFalse();
+  }
+
   @Test
   void start_withLeftoverOfItsOwn_stopsItFirst() throws Exception {
     Process leftover = mongod(root.resolve("mongodb/bin/mongod.exe"));
@@ -226,7 +254,16 @@ class LauncherIT {
    * The launcher with the scripted screen. Its working directory is not the install, on purpose.
    */
   private Process launch(String... answers) throws IOException {
+    return launchWith(java(), answers);
+  }
+
+  private Process launchHoldingMessages(String... answers) throws IOException {
     List<String> command = java();
+    command.add("-D" + ScriptedScreen.HOLD_MESSAGES + "=true");
+    return launchWith(command, answers);
+  }
+
+  private Process launchWith(List<String> command, String... answers) throws IOException {
     command.add("--enable-native-access=ALL-UNNAMED");
     command.add("-cp");
     command.add(root.resolve("launcher.jar") + File.pathSeparator + testClasses());
