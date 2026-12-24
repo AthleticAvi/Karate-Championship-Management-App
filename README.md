@@ -90,6 +90,19 @@ mvn spring-boot:run -Dspring-boot.run.profiles=prod
 Maven and never reaches the application. Use the plugin's own `-Dspring-boot.run.profiles`. It also
 wins over `SPRING_PROFILES_ACTIVE`.
 
+## The offline laptop
+
+The launcher starts MongoDB, the application and the control window from one shortcut on a Windows
+laptop with no Java, MongoDB or Docker installed. It has a pom of its own, so the server never
+carries it, and the commands above do not build it:
+
+```bash
+mvn -f launcher/pom.xml verify
+```
+
+The real start and stop are tested only on Windows, given an extracted application and a `mongod.exe`:
+see [`launcher/README.md`](launcher/README.md), which also has the installed folder and the commands.
+
 ## Documentation
 
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)**: how to contribute. Read this before opening a pull request.
