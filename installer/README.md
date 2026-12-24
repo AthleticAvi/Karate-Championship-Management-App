@@ -71,7 +71,8 @@ handed out.
 
 ## [uninstall] Uninstalling
 
-Asks whether to keep the data, then stops the program as above, and removes nothing if it cannot. Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` of this install
+Asks whether to keep the data, then stops the program as above, and removes nothing if it cannot.
+Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` of this install
 only. An Edge window still open holds files in `data\`, so it asks to close them and try again.
 
 ## [mongodb] The bundled MongoDB
@@ -103,4 +104,5 @@ KarateChampionship-Setup-<version>.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR="<test
 ```
 
 Cover a fresh install, a higher version over a running program, a launcher that does not stop, a
-damaged `launcher.jar`, and an uninstall that keeps the data and one that deletes it. A silent install never starts the program.
+damaged `launcher.jar`, and an uninstall that keeps the data and one that deletes it. A silent install
+never starts the program.
