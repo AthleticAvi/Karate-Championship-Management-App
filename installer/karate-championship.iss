@@ -9,6 +9,8 @@
 #define ArabicName "برنامج بطولة الكاراتيه"
 ; One name in both languages, so an update in the other language never adds a second shortcut.
 #define BothNames ArabicName + " - " + EnglishName
+; What the program writes. The launcher finds the same folder by itself, in InstallFolder.java.
+#define DataFolder "{commonappdata}\KarateScore"
 ; Identifies the installed program. Changing it breaks updating: see [update] in the README.
 #define Id "{84D003ED-3D7D-4344-A481-73CA53AE0FBA}"
 
@@ -23,10 +25,10 @@ VersionInfoProductName={#EnglishName}
 VersionInfoDescription={#EnglishName} Setup
 OutputDir={#OutputDir}
 OutputBaseFilename=KarateChampionship-Setup-{#Version}
-DefaultDirName={sd}\KarateScore
+DefaultDirName={autopf}\Karate Championship
 DisableDirPage=yes
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 SetupArchitecture=x64
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
@@ -36,8 +38,6 @@ SetupMutex=KarateChampionshipSetup
 CloseApplications=no
 ; Cancelling half way would leave no working program.
 AllowCancelDuringInstall=no
-; Guards an elevated setup. This one is not, and the program it starts at the end would inherit it.
-RedirectionGuard=no
 ; Always asks, with Arabic chosen, whatever the language of Windows is.
 ShowLanguageDialog=yes
 LanguageDetectionMethod=none
@@ -62,6 +62,8 @@ arabic.StartNow=تشغيل البرنامج الآن
 english.StartNow=Start the program now
 arabic.NewerInstalled=الإصدار المثبت على هذا الكمبيوتر (%1) أحدث من هذا الإصدار ({#Version}). لم يتغير أي شيء. استخدم ملف التثبيت الأحدث.
 english.NewerInstalled=The version installed on this computer (%1) is newer than this one ({#Version}). Nothing was changed. Use the newer setup file.
+arabic.OldInstalled=الإصدار 0.0.1 مثبت على هذا الكمبيوتر، ويجب إلغاء تثبيته أولًا. لم يتغير أي شيء.%n%nافتح «التطبيقات المثبتة» في إعدادات Windows، وألغِ تثبيت البرنامج، ثم شغّل ملف التثبيت هذا مرة أخرى.%n%nلن تنتقل البيانات القديمة إلى هذا الإصدار.
+english.OldInstalled=Version 0.0.1 is installed on this computer, and has to be uninstalled first. Nothing was changed.%n%nOpen Installed apps in Windows Settings, uninstall the program, then run this setup file again.%n%nThe old data does not move to this version.
 arabic.FolderNotEnglish=يجب أن يحتوي اسم مجلد التثبيت على أحرف إنجليزية وأرقام فقط. لم يتغير أي شيء. المجلد:%n%1
 english.FolderNotEnglish=The name of the install folder must have only English letters and digits. Nothing was changed. The folder:%n%1
 arabic.CannotStop=لم نتمكن من إغلاق البرنامج، لذلك لم يتغير أي شيء. أغلق البرنامج من أيقونته بجانب الساعة، أو أعد تشغيل الكمبيوتر، ثم حاول مرة أخرى.
@@ -76,6 +78,10 @@ arabic.DeleteData=حذف البيانات نهائيًا%nلا يمكن استع
 english.DeleteData=Delete the data for good%nIt cannot be brought back
 arabic.DataInUse=لم نتمكن من حذف كل البيانات. أغلق نوافذ البرنامج المفتوحة في متصفح Edge، ثم حاول مرة أخرى. المجلد:%n%1
 english.DataInUse=Not all of the data could be deleted. Close the program's open Edge windows, then try again. The folder:%n%1
+
+; Every account of the PC runs the program, so each may write here, and none to the program itself.
+[Dirs]
+Name: "{#DataFolder}"; Permissions: users-modify
 
 ; launcher.jar goes first and comes back last, so while it is there the program is complete.
 [InstallDelete]
@@ -93,17 +99,25 @@ Source: "{#Layout}\launcher.jar"; DestDir: "{app}"; Flags: ignoreversion
 ; The setup did not make the folder when it installs over data that was kept, so it needs telling.
 [UninstallDelete]
 Type: dirifempty; Name: "{app}"
+Type: dirifempty; Name: "{#DataFolder}"
 
 [Icons]
 Name: "{autodesktop}\{#BothNames}"; Filename: "{app}\runtime\bin\javaw.exe"; Parameters: "-jar ""{app}\launcher.jar"""; WorkingDir: "{app}"
 Name: "{autoprograms}\{#BothNames}"; Filename: "{app}\runtime\bin\javaw.exe"; Parameters: "-jar ""{app}\launcher.jar"""; WorkingDir: "{app}"
 
 [Run]
-Filename: "{app}\runtime\bin\javaw.exe"; Parameters: "-jar ""{app}\launcher.jar"""; WorkingDir: "{app}"; Description: "{cm:StartNow}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\runtime\bin\javaw.exe"; Parameters: "-jar ""{app}\launcher.jar"""; WorkingDir: "{app}"; Description: "{cm:StartNow}"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [Code]
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#Id}_is1';
+
+{ Version 0.0.1 was installed for one user, in a folder of its own. Beside this one it would hold the
+  ports. The folder is checked too: the administrator who runs this setup can be another user. }
+function IsOldInstalled: Boolean;
+begin
+  Result := RegKeyExists(HKCU, UninstallKey) or FileExists(ExpandConstant('{sd}\KarateScore\launcher.jar'));
+end;
 
 { An older program must not open data that a newer one has written. }
 function InitializeSetup: Boolean;
@@ -112,7 +126,13 @@ var
   Installed, Ours: Int64;
 begin
   Result := True;
-  if RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', InstalledText)
+  if IsOldInstalled then
+  begin
+    Log('Refused: version 0.0.1 is installed');
+    SuppressibleMsgBox(CustomMessage('OldInstalled'), mbError, MB_OK, IDOK);
+    Result := False;
+  end
+  else if RegQueryStringValue(HKLM, UninstallKey, 'DisplayVersion', InstalledText)
     and StrToVersion(InstalledText, Installed) and StrToVersion('{#Version}', Ours)
     and (ComparePackedVersion(Installed, Ours) > 0) then
   begin
@@ -213,7 +233,7 @@ begin
   end;
   if DeleteData then
   begin
-    DeleteFolder(ExpandConstant('{app}\data'));
-    DeleteFolder(ExpandConstant('{app}\logs'));
+    DeleteFolder(ExpandConstant('{#DataFolder}\data'));
+    DeleteFolder(ExpandConstant('{#DataFolder}\logs'));
   end;
 end;
