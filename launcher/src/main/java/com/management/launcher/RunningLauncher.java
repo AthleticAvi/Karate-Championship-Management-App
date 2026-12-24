@@ -9,8 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.jspecify.annotations.Nullable;
@@ -80,6 +82,45 @@ final class RunningLauncher {
     return true;
   }
 
+  /** Whether {@link #claim} has succeeded here. */
+  boolean isClaimed() {
+    return claimed != null;
+  }
+
+  /** {@link #claim}, for asking again and again: a failure to ask counts as not yet. */
+  boolean tryClaim() {
+    try {
+      return claim();
+    } catch (IOException e) {
+      log.log(Level.WARNING, "The folder could not be claimed yet", e);
+      return false;
+    }
+  }
+
+  /**
+   * Asks the running launcher to stop, and claims the folder once its process has ended. Asks again
+   * until then, because a launcher that is only starting drops the requests it finds.
+   *
+   * @return false when it did not end within {@code limit}
+   */
+  boolean takeOver(Duration limit) {
+    AtomicReference<@Nullable ProcessHandle> holder = new AtomicReference<>();
+    boolean taken =
+        Waiting.until(
+            () -> {
+              holder.set(process().orElse(null));
+              if (tryClaim()) {
+                return true;
+              }
+              askToStop();
+              return false;
+            },
+            limit,
+            () -> false);
+    ProcessHandle launcher = holder.get();
+    return taken && (launcher == null || MongoServer.hasExited(launcher, limit));
+  }
+
   /** The process that last claimed the folder, when it is still there. */
   Optional<ProcessHandle> process() {
     try {
@@ -87,6 +128,14 @@ final class RunningLauncher {
     } catch (IOException | NumberFormatException e) {
       log.log(Level.INFO, "The running launcher left no process id", e);
       return Optional.empty();
+    }
+  }
+
+  private void askToStop() {
+    try {
+      send(Request.STOP);
+    } catch (IOException e) {
+      log.log(Level.WARNING, "The stop request could not be written yet", e);
     }
   }
 

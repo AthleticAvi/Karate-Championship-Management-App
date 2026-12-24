@@ -117,6 +117,9 @@ final class MongoServer {
         } else {
           kill(leftover, settings.mongoStop());
         }
+      } catch (LinkageError noDriver) {
+        log.log(Level.WARNING, "No MongoDB driver to stop it cleanly with", noDriver);
+        kill(leftover, settings.mongoStop());
       }
     }
   }

@@ -22,7 +22,11 @@ import org.jspecify.annotations.Nullable;
  */
 final class ScriptedScreen implements OperatorScreen {
 
+  /** Set to true, {@link #tell} waits as a message does that nobody closes. */
+  static final String HOLD_MESSAGES = "scripted.hold-messages";
+
   private final Path seen;
+  private volatile boolean dismissed;
   private final Deque<FirstAdmin> answers = new ArrayDeque<>();
 
   private ScriptedScreen(Path seen, List<String> answers) {
@@ -78,11 +82,14 @@ final class ScriptedScreen implements OperatorScreen {
   @Override
   public void tell(Message message, String detail) {
     write("told " + message);
+    while (Boolean.getBoolean(HOLD_MESSAGES) && !dismissed) {
+      Waiting.pause();
+    }
   }
 
   @Override
   public void dismiss() {
-    // Nothing here waits for an answer.
+    dismissed = true;
   }
 
   @Override

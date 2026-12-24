@@ -19,6 +19,7 @@ final class Session {
   private final OperatorScreen screen;
   private final Application application;
   private @Nullable MongoServer mongo;
+  private volatile boolean ended;
 
   Session(
       InstallFolder install, LauncherSettings settings, Commands commands, OperatorScreen screen) {
@@ -39,6 +40,7 @@ final class Session {
       }
       screen.showProgress(Message.STOPPING);
       stop();
+      ended = true;
       if (cancelled && !commands.isStopRequested()) {
         screen.tell(Message.ADMIN_NEEDED, "");
       }
@@ -52,6 +54,11 @@ final class Session {
     }
   }
 
+  /** Whether everything is stopped, and at most a last message is still on the screen. */
+  boolean hasEnded() {
+    return ended;
+  }
+
   private boolean fail(Message message, String detail, Throwable cause) {
     log.log(Level.SEVERE, "The program failed", cause);
     try {
@@ -59,6 +66,7 @@ final class Session {
     } catch (RuntimeException | LinkageError e) {
       log.log(Level.SEVERE, "Stopping after the failure failed too", e);
     }
+    ended = true;
     if (!commands.isStopRequested()) {
       screen.tell(message, detail);
     }
