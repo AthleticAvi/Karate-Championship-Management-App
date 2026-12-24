@@ -26,7 +26,7 @@ class RunningLauncherTest {
 
   @BeforeEach
   void setUp() throws IOException {
-    InstallFolder install = new InstallFolder(root);
+    InstallFolder install = new InstallFolder(root, root);
     Files.createDirectories(install.data());
     first = new RunningLauncher(install);
     second = new RunningLauncher(install);
@@ -57,7 +57,7 @@ class RunningLauncherTest {
     CompletableFuture<Boolean> taken;
     try (FileChannel holder =
         FileChannel.open(
-            new InstallFolder(root).data().resolve("launcher.lock"),
+            new InstallFolder(root, root).data().resolve("launcher.lock"),
             StandardOpenOption.CREATE,
             StandardOpenOption.WRITE)) {
       holder.lock();

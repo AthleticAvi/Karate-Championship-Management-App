@@ -52,8 +52,9 @@ enum Message {
       "A program file is damaged or blocked. Install the program again. The data will not be"
           + " deleted."),
   FOLDER_NOT_WRITABLE(
-      "لا يستطيع البرنامج الكتابة في مجلده. تأكد من وجود مساحة فارغة على القرص، ثم أعد التشغيل.",
-      "The program cannot write to its folder. Check that the disk has free space, then start"
+      "لا يستطيع البرنامج الكتابة في مجلد البيانات. تأكد من وجود مساحة فارغة على القرص، ثم"
+          + " أعد التشغيل.",
+      "The program cannot write to its data folder. Check that the disk has free space, then start"
           + " again."),
   PORT_TAKEN(
       "برنامج آخر يستخدم منفذًا يحتاجه هذا البرنامج. أعد تشغيل الكمبيوتر، ثم افتح البرنامج.",

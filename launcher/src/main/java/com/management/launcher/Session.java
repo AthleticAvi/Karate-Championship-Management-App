@@ -101,7 +101,7 @@ final class Session {
     try {
       install.createFolders();
     } catch (IOException e) {
-      throw new LauncherException(Message.FOLDER_NOT_WRITABLE, install.root().toString(), e);
+      throw new LauncherException(Message.FOLDER_NOT_WRITABLE, install.written().toString(), e);
     }
   }
 
