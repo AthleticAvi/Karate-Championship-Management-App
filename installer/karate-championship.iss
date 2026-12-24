@@ -133,8 +133,25 @@ begin
       Result := False;
 end;
 
+{ Windows refuses to open a program for writing while it runs. Any other refusal counts as running
+  too, because the file could not be replaced either. }
+function IsInUse(Path: String): Boolean;
+var
+  Stream: TFileStream;
+begin
+  Result := False;
+  if FileExists(Path) then
+    try
+      Stream := TFileStream.Create(Path, fmOpenReadWrite or fmShareExclusive);
+      Stream.Free;
+    except
+      Result := True;
+    end;
+end;
+
 { Whether nothing of the program runs any more. The launcher closes itself and MongoDB, and its exit
-  code says so. Without its files there is nothing that could be running. }
+  code says so. A damaged launcher fails too, with nothing running, and must not block its own repair
+  or removal, so a failure counts only while Java or MongoDB is in use. }
 function StopProgram: Boolean;
 var
   Java, Launcher: String;
@@ -148,6 +165,8 @@ begin
     Result := Exec(Java, '-jar "' + Launcher + '" --stop', ExpandConstant('{app}'), SW_HIDE,
       ewWaitUntilTerminated, ExitCode) and (ExitCode = 0);
     Log('Stopping the program, exit code ' + IntToStr(ExitCode));
+    if not Result then
+      Result := not IsInUse(Java) and not IsInUse(ExpandConstant('{app}\mongodb\bin\mongod.exe'));
   end;
 end;
 
@@ -178,17 +197,21 @@ begin
       Exit;
 end;
 
-{ Runs after the operator confirmed, and before any file is removed. }
+{ Runs after the operator confirmed, and before any file is removed. The question comes before the
+  stop: while it is open, the program could be started again. }
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DeleteData: Boolean;
 begin
   if CurUninstallStep <> usUninstall then
     Exit;
+  DeleteData := MayDeleteData;
   if not StopProgram then
   begin
     SuppressibleMsgBox(CustomMessage('CannotStop'), mbError, MB_OK, IDOK);
     Abort;
   end;
-  if MayDeleteData then
+  if DeleteData then
   begin
     DeleteFolder(ExpandConstant('{app}\data'));
     DeleteFolder(ExpandConstant('{app}\logs'));

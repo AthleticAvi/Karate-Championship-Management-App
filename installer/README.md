@@ -57,8 +57,9 @@ handed out.
 
 ## [update] Updating
 
-1. Runs the installed launcher's `--stop` and waits. On any exit code but 0 it says so, exits with 7,
-   and has replaced nothing.
+1. Runs the installed launcher's `--stop` and waits. If that fails while `javaw.exe` or `mongod.exe` of
+   this install is in use, it says so, exits with 7, and has replaced nothing. If neither is in use, the
+   install is damaged rather than running, and the setup goes on and repairs it.
 2. Deletes `launcher.jar`, `app.jar`, `lib\`, `runtime\`, `mongodb\` and `ui\`, then copies the new ones.
    `data\` and `logs\` are never touched.
 
@@ -70,8 +71,7 @@ handed out.
 
 ## [uninstall] Uninstalling
 
-Stops the program as above, and removes nothing if it cannot. Then it asks whether to keep the data.
-Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` of this install
+Asks whether to keep the data, then stops the program as above, and removes nothing if it cannot. Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` of this install
 only. An Edge window still open holds files in `data\`, so it asks to close them and try again.
 
 ## [mongodb] The bundled MongoDB
@@ -102,5 +102,5 @@ with the test ports from `[commands]` in `launcher/README.md`.
 KarateChampionship-Setup-<version>.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR="<test folder>" /LOG="<file>"
 ```
 
-Cover a fresh install, a higher version over a running program, a launcher that does not stop, and an
-uninstall that keeps the data and one that deletes it. A silent install never starts the program.
+Cover a fresh install, a higher version over a running program, a launcher that does not stop, a
+damaged `launcher.jar`, and an uninstall that keeps the data and one that deletes it. A silent install never starts the program.
