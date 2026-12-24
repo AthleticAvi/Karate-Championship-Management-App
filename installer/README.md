@@ -51,6 +51,9 @@ handed out.
 - **Data and logs go to `C:\ProgramData\KarateScore`,** which every account may write to. So the
   program works for whoever is signed in, and any account can change the data, but not the program.
   `/DIR` does not move this folder.
+- **One account at a time.** With "Switch user" the first account stays signed in and keeps the program:
+  a click in the second opens the control screen on the first one's desktop. Sign out instead, which
+  stops the program.
 - **Refuses while v0.0.1 is installed.** That one went to `C:\KarateScore`, for one user. Its data is
   not moved: uninstall it first, and the new version starts empty.
 - **Refuses a folder name with other than ASCII characters.** Java's launcher reads its command line in
