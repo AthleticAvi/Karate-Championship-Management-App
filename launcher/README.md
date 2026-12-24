@@ -63,9 +63,9 @@ The launcher creates `data\` and `logs\`. The runtime needs `java.desktop`, `jav
 | `runtime\bin\javaw.exe -jar launcher.jar --stop` | Closes a running launcher, waits until it and MongoDB have exited, and stops a leftover MongoDB. Shows nothing | 0 when nothing runs any more, 1 when it did not stop in 90 seconds |
 
 Give both paths in full: `"C:\KarateScore\runtime\bin\javaw.exe" -jar "C:\KarateScore\launcher.jar"`.
-An installer runs `--stop` and waits for it before it replaces or removes a file. On exit code 1 it
-replaces nothing. The Edge windows stay open: they hold only `data\edge`, so an uninstaller that
-deletes the data asks for them to be closed first.
+The installer runs `--stop` and waits for it before it replaces or removes a file. On exit code 1 it
+replaces nothing: see `[update]` in `installer/README.md`. The Edge windows stay open: they hold only
+`data\edge`, so an uninstaller that deletes the data asks for them to be closed first.
 
 For testing, a system property before `-jar` changes a setting in `launcher.properties`, such as
 `-Dlauncher.app-port=8887`. A data folder keeps the MongoDB port it was created with, because the

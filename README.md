@@ -103,6 +103,8 @@ mvn -f launcher/pom.xml verify
 The real start and stop are tested only on Windows, given an extracted application and a `mongod.exe`:
 see [`launcher/README.md`](launcher/README.md), which also has the installed folder and the commands.
 
+One setup file puts all of it on the laptop. How to build it: [`installer/README.md`](installer/README.md).
+
 ## Documentation
 
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)**: how to contribute. Read this before opening a pull request.
