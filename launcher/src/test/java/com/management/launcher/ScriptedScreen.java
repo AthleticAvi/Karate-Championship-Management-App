@@ -43,7 +43,7 @@ final class ScriptedScreen implements OperatorScreen {
         new ScriptedScreen(Path.of(values.get(1)), Files.readAllLines(Path.of(values.get(2))));
     System.exit(
         new Launcher(
-                new InstallFolder(Path.of(values.getFirst())),
+                InstallFolder.at(Path.of(values.getFirst())),
                 LauncherSettings.load(System.getProperties()),
                 new Commands(),
                 screen)

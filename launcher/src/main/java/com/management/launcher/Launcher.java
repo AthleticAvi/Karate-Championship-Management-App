@@ -63,8 +63,8 @@ public final class Launcher {
       }
       return startOrOpen();
     } catch (IOException e) {
-      log.log(Level.SEVERE, "The install folder cannot be used", e);
-      screen.tell(Message.FOLDER_NOT_WRITABLE, install.root().toString());
+      log.log(Level.SEVERE, "The data folder cannot be used", e);
+      screen.tell(Message.FOLDER_NOT_WRITABLE, install.written().toString());
       return FAILED;
     }
   }

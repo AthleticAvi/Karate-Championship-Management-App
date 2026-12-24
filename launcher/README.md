@@ -32,8 +32,10 @@ touch this folder.
 
 ## [layout] Installed layout
 
-One folder, `C:\KarateScore` by default. The launcher finds it from its own jar, never from the
-working directory or the user profile.
+The program is in `C:\Program Files\Karate Championship`, which the launcher finds from its own jar. What
+it writes is in `C:\ProgramData\KarateScore`, because only an administrator can write to the first.
+Neither depends on the working directory or the user profile. `-Dlauncher.data-folder=<path>` moves
+the second, for a test.
 
 | Path | What | On an upgrade |
 |---|---|---|
@@ -42,8 +44,8 @@ working directory or the user profile.
 | `launcher.jar` | This module | Replaced |
 | `app.jar`, `lib\` | The application, extracted: see below | Replaced. Delete `lib\` first, so no old library stays |
 | `ui\` | The UI build, with `index.html` | Replaced |
-| `data\` | `db` (MongoDB), `edge` (the browser profile), `tomcat`, and the lock and request files | **Kept** |
-| `logs\` | See `[logs]` | Kept |
+| `data\`, in the data folder | `db` (MongoDB), `edge` (the browser profile), `tomcat`, and the lock and request files | **Kept** |
+| `logs\`, in the data folder | See `[logs]` | Kept |
 
 `app.jar` is not the jar the build makes, but that jar extracted, named `app.jar` first:
 
@@ -62,7 +64,8 @@ The launcher creates `data\` and `logs\`. The runtime needs `java.desktop`, `jav
 | `runtime\bin\javaw.exe -jar launcher.jar` | Starts everything. Already running: opens the control screen again. A failure still on screen: closes it and starts again | 0, or 1 after showing a failure |
 | `runtime\bin\javaw.exe -jar launcher.jar --stop` | Closes a running launcher, waits until it and MongoDB have exited, and stops a leftover MongoDB. Shows nothing | 0 when nothing runs any more, 1 when it did not stop in 90 seconds |
 
-Give both paths in full: `"C:\KarateScore\runtime\bin\javaw.exe" -jar "C:\KarateScore\launcher.jar"`.
+Give both paths in full:
+`"C:\Program Files\Karate Championship\runtime\bin\javaw.exe" -jar "C:\Program Files\Karate Championship\launcher.jar"`.
 The installer runs `--stop` and waits for it before it replaces or removes a file. On exit code 1 it
 replaces nothing: see `[update]` in `installer/README.md`. The Edge windows stay open: they hold only
 `data\edge`, so an uninstaller that deletes the data asks for them to be closed first.

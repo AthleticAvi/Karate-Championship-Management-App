@@ -20,7 +20,7 @@
 
   <groupId>com.management</groupId>
   <artifactId>karate-championship-launcher</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>1.0.0-SNAPSHOT</version>
   <name>karate-championship-launcher</name>
   <description>Starts and stops MongoDB and the application on the offline laptop</description>
 

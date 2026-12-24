@@ -13,9 +13,9 @@
 
 ## [purpose] Purpose
 
-Builds one setup file that puts the program, Java and MongoDB on a Windows 11 laptop with no internet
-and no administrator. Running a later setup file updates the program and keeps the data. What gets
-installed and how it starts and stops: `launcher/README.md`.
+Builds one setup file that puts the program, Java and MongoDB on a Windows 11 laptop with no internet.
+Running a later setup file updates the program and keeps the data. What gets installed and how it
+starts and stops: `launcher/README.md`.
 
 | File | Does |
 |---|---|
@@ -45,8 +45,17 @@ handed out.
 
 ## [install] What the setup does
 
-- **Installs per user** to `C:\KarateScore`, with no folder question. `/DIR="<path>"` changes it, for a
-  test or a full disk. Give it a folder of its own.
+- **Installs for every account of the PC** to `C:\Program Files\Karate Championship`, with no folder
+  question. Windows asks for an administrator to install, update and uninstall, and never to run the
+  program. `/DIR="<path>"` changes the folder. Give it one of its own.
+- **Data and logs go to `C:\ProgramData\KarateScore`,** which every account may write to. So the
+  program works for whoever is signed in, and any account can change the data, but not the program.
+  `/DIR` does not move this folder.
+- **One account at a time.** With "Switch user" the first account stays signed in and keeps the program:
+  a click in the second opens the control screen on the first one's desktop. Sign out instead, which
+  stops the program.
+- **Refuses while v0.0.1 is installed.** That one went to `C:\KarateScore`, for one user. Its data is
+  not moved: uninstall it first, and the new version starts empty.
 - **Refuses a folder name with other than ASCII characters.** Java's launcher reads its command line in
   the Windows code page, so on most machines it cannot open a jar under an Arabic path. Spaces work.
 - **Arabic first:** the language question always shows, with Arabic chosen. The Arabic file is one of
@@ -72,13 +81,14 @@ handed out.
 ## [uninstall] Uninstalling
 
 Asks whether to keep the data, then stops the program as above, and removes nothing if it cannot.
-Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` of this install
-only. An Edge window still open holds files in `data\`, so it asks to close them and try again.
+Keep is the default, and a silent uninstall keeps it. Delete removes `data\` and `logs\` in
+`C:\ProgramData\KarateScore`. An Edge window still open holds files in `data\`, so it asks to close
+them and try again.
 
 ## [mongodb] The bundled MongoDB
 
 `mongod.exe` with its licence files and a pointer to its source. The four Visual C++ DLLs come from the
-Microsoft installer inside the same zip, because running that needs an administrator.
+Microsoft installer inside the same zip and stay beside it, so nothing is installed into Windows.
 
 To move to another version, change the version and SHA-256 at the top of `build.ps1`, taking the hash
 from MongoDB's own `.sha256` file. If the build then stops at the DLLs, the packages inside
@@ -106,3 +116,5 @@ KarateChampionship-Setup-<version>.exe /VERYSILENT /SUPPRESSMSGBOXES /DIR="<test
 Cover a fresh install, a higher version over a running program, a launcher that does not stop, a
 damaged `launcher.jar`, and an uninstall that keeps the data and one that deletes it. A silent install
 never starts the program.
+
+Each needs an administrator, and uses the real data folder: never check on a PC whose data matters.

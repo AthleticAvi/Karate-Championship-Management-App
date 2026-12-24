@@ -47,15 +47,18 @@ class LauncherIT {
   private final List<Process> started = new ArrayList<>();
   private final HttpClient client = HttpClient.newHttpClient();
   private Path root;
+  private Path written;
   private Path seen;
+  private List<String> installed;
 
   @BeforeEach
   void layOutAnInstall() throws IOException {
-    Path app = given("launcher.it.app");
+    final Path app = given("launcher.it.app");
     final Path mongod = given("launcher.it.mongod");
 
     // A space, because nothing may depend on the path having none.
     root = folder.resolve("Karate Score");
+    written = folder.resolve("Shared data");
     seen = folder.resolve("seen.txt");
     copy(app, root);
     Files.copy(Path.of(System.getProperty("launcher.it.jar")), root.resolve("launcher.jar"));
@@ -63,6 +66,9 @@ class LauncherIT {
     Files.copy(mongod, root.resolve("mongodb/bin/mongod.exe"));
     Files.createDirectories(root.resolve("ui"));
     Files.writeString(root.resolve("ui/index.html"), "<title>control</title>");
+    try (Stream<Path> files = Files.walk(root)) {
+      installed = files.map(root::relativize).map(Path::toString).toList();
+    }
   }
 
   private static Path given(String property) {
@@ -124,8 +130,9 @@ class LauncherIT {
     assertThat(read("mongod.log")).doesNotContain("Unclean shutdown");
     assertThat(askToStop()).isZero();
     assertThat(askToStop()).as("with nothing running").isZero();
+    assertThat(root).as("an administrator's folder, never written to").satisfies(this::isUnchanged);
 
-    try (Stream<Path> logs = Files.list(root.resolve("logs"))) {
+    try (Stream<Path> logs = Files.list(written.resolve("logs"))) {
       for (Path log : logs.toList()) {
         assertThat(Files.readString(log)).as(log.toString()).doesNotContain(PASSWORD);
       }
@@ -188,7 +195,7 @@ class LauncherIT {
 
   @Test
   void stop_withLeftoverAndNoApplication_stopsItWithoutTheDriver() throws Exception {
-    Files.createDirectories(root.resolve("data"));
+    Files.createDirectories(written.resolve("data"));
     final Process leftover = mongod(root.resolve("mongodb/bin/mongod.exe"));
     Files.delete(root.resolve("app.jar"));
 
@@ -283,12 +290,13 @@ class LauncherIT {
     return stop.exitValue();
   }
 
-  private static List<String> java() {
+  private List<String> java() {
     return new ArrayList<>(
         List.of(
             Path.of(System.getProperty("java.home"), "bin", "java.exe").toString(),
             "-Dlauncher.app-port=" + APP_PORT,
-            "-Dlauncher.mongo-port=" + MONGO_PORT));
+            "-Dlauncher.mongo-port=" + MONGO_PORT,
+            "-D" + InstallFolder.WRITTEN + "=" + written));
   }
 
   private Process mongod(Path program) throws IOException {
@@ -337,8 +345,14 @@ class LauncherIT {
     }
   }
 
+  private void isUnchanged(Path program) throws IOException {
+    try (Stream<Path> files = Files.walk(program)) {
+      assertThat(files.map(program::relativize).map(Path::toString)).isEqualTo(installed);
+    }
+  }
+
   private String read(String log) throws IOException {
-    return Files.readString(root.resolve("logs").resolve(log));
+    return Files.readString(written.resolve("logs").resolve(log));
   }
 
   private List<ProcessHandle> mongods() {
